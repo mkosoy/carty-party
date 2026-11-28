@@ -652,6 +652,30 @@ export async function driveScene(game) {
           o.start(t); o.stop(t + 1.9);
         });
       }, 1900));
+      // the tune itself — jingle bells chorus, music-box triangle tone
+      // semitones rel E4: E E E- E E E- | E G C D E---
+      const melody = [
+        [0, 1], [0, 1], [0, 2], [0, 1], [0, 1], [0, 2],
+        [0, 1], [3, 1], [-4, 1], [-2, 1], [0, 3], [null, 1],
+        [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [0, 1], [0, 1], [0, 1],
+        [0, 1], [-2, 1], [-2, 1], [0, 1], [-2, 2], [3, 2], [null, 2],
+      ];
+      let mi = 0, beatT = 0;
+      nodes.ivs.push(setInterval(() => {
+        const t = AC.currentTime;
+        if (t < beatT) return;
+        const [semi, beats] = melody[mi % melody.length];
+        mi++;
+        beatT = t + beats * 0.32;
+        if (semi === null) return;
+        const o = AC.createOscillator();
+        o.type = 'triangle'; o.frequency.value = N2(semi, 330);
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + beats * 0.32 + 0.12);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + beats * 0.32 + 0.15);
+      }, 60));
     } else if (idx === 1) {
       // The Drive classic rock: chugging power-chord riff
       const riff = [0, 0, 3, 0, 5, 3, 0, -2];

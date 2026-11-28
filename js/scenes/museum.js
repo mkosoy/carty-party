@@ -26,10 +26,41 @@ export async function museumScene(game) {
   for (const [w, h, d, x, z] of [
     [36, 8, 0.4, 0, -11], [36, 8, 0.4, 0, 11], [0.4, 8, 22, -18, 0], [0.4, 8, 22, 18, 0],
   ]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(0x4a4640));
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(0x6a6258));
     wall.position.set(x, h / 2, z);
     scene.add(wall);
   }
+  // pilaster columns + clerestory windows — the real NASM great-hall rhythm.
+  // flat walls read drab; the real museum has vertical stone bays and high glass.
+  const pilMat = mat(0x7a7268);
+  for (const px of [-15, -9, -3, 3, 9, 15]) {
+    for (const pz of [-10.7, 10.7]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.55, 8, 0.35), pilMat);
+      pil.position.set(px, 4, pz);
+      scene.add(pil);
+    }
+  }
+  for (const pz of [-6, 0, 6]) {
+    for (const px of [-17.7, 17.7]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.35, 8, 0.55), pilMat);
+      pil.position.set(px, 4, pz);
+      scene.add(pil);
+    }
+  }
+  // clerestory window strips — cool daylight glow high on the long walls
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xbfd8e8 });
+  for (const wz of [-10.85, 10.85]) {
+    for (const wx of [-12, -6, 0, 6, 12]) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.4), winMat);
+      win.position.set(wx, 6.6, wz);
+      if (wz > 0) win.rotation.y = Math.PI;
+      scene.add(win);
+    }
+  }
+  // warm accent lighting so the hall reads golden rather than dim grey
+  const warm = new THREE.PointLight(0xffe8c0, 22, 30, 1.6);
+  warm.position.set(0, 6.4, 0);
+  scene.add(warm);
   // tall exhibit banners down the walls — the real Udvar-Hazy/Air&Space look
   function banner(x, z, ry, lines, bg, fg) {
     const c = document.createElement('canvas');
@@ -378,6 +409,13 @@ export async function museumScene(game) {
   // Wright Flyer mash-game: pedal-power the 1903 crate — mash fast enough and she lifts
   const wg = { active: false, mashes: 0, t: 0, lift: 0, cooldown: 0 };
   window.__museumWright = wg;
+  window.addEventListener('keydown', (e) => { if (wg.active && (e.key === 'e' || e.key === 'E')) wg.mashes++; });
+  // mobile: the E/action button is #action-btn — count its taps too
+  document.addEventListener('touchstart', (e) => {
+    if (!wg.active) return;
+    const t = e.target;
+    if (t && (t.id === 'action-btn' || (t.closest && t.closest('#action-btn')))) wg.mashes++;
+  }, { passive: true });
   interactions.add({ pos: new THREE.Vector3(-5.5, 0, 6.5), radius: 2.2, label: 'Pedal the Wright Flyer', action: async () => {
     if (wg.active || wg.cooldown > 0) return;
     wg.active = true;
@@ -499,9 +537,6 @@ export async function museumScene(game) {
   return {
     update(dt) {
       window.__sceneHooks = { interactions, player, christian: hero, self: this };
-      // mash counting must eat interact presses BEFORE the interaction system
-      // does — otherwise the flag is consumed as a trigger and pedals never count
-      if (wg.active && input.consumeInteract()) wg.mashes++;
       player.update(dt);
       // ambient big quiet hall — air handling hush
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 180, x: 0, z: 0, maxDist: 24, gain: 0.025, rate: 5 }); } catch {} }
@@ -619,9 +654,9 @@ export async function museumScene(game) {
       if (wg.active) {
         wg.t += dt;
         // prop spin rate follows mashing; lift builds past a threshold
-        const rate = Math.min(1, wg.mashes / 45);
+        const rate = Math.min(1, wg.mashes / 30);
         if (flyer.userData.prop) flyer.userData.prop.rotation.x += dt * (2 + rate * 26);
-        const targetLift = wg.mashes > 38 && wg.t > 2 ? 0.85 : rate > 0.4 ? 0.3 : 0;
+        const targetLift = wg.mashes >= 26 && wg.t > 2 ? 0.85 : wg.mashes >= 12 ? 0.3 : 0;
         wg.lift += (targetLift - wg.lift) * Math.min(1, dt * 2.5);
         flyer.position.y = 0.15 + wg.lift;
         flyer.rotation.z = Math.sin(wg.t * 9) * 0.012 * (0.3 + rate);
@@ -631,7 +666,7 @@ export async function museumScene(game) {
           wg.active = false;
           flyer.position.y = 0.15;
           flyer.rotation.z = 0;
-          const won = wg.mashes > 38;
+          const won = wg.mashes >= 26;
           player.frozen = true;
           dialogue.play(won
             ? [{ speaker: 'Mark', text: 'LIFTOFF! Twelve seconds at Kitty Hawk and six in the Smithsonian! The brothers are applauding in the marble.' }, { speaker: 'Christian', text: 'My legs are the twentieth century now.' }]

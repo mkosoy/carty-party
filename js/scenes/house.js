@@ -153,8 +153,33 @@ export async function houseScene(game) {
   const mirrorT = new THREE.CanvasTexture(mirrorC);
   mirrorT.colorSpace = THREE.SRGBColorSpace;
   const mirror = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.6), new THREE.MeshStandardMaterial({ map: mirrorT, roughness: 0.3, metalness: 0.4 }));
-  mirror.position.set(-4.2, 2.1, -5.94);
+  mirror.position.set(-4.2, 2.1, -5.82);
   ground.add(mirror);
+  // ---- REAL family photos in frames — the actual pictures, hanging in the house ----
+  function framedPhoto(url, x, y, z, w, ry = 0, parent = ground) {
+    const tex = new THREE.TextureLoader().load(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const asp = 1.25; // frames slightly portrait-ish landscape mix; plane uses w x w/asp
+    const ph = new THREE.Mesh(new THREE.PlaneGeometry(w, w / asp), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+    ph.position.set(x, y, z);
+    ph.rotation.y = ry;
+    parent.add(ph);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, w / asp + 0.1, 0.045), mat(0x2a1e14));
+    fr.position.set(x, y, z - (ry === 0 ? 0.03 : 0));
+    fr.rotation.y = ry;
+    if (ry !== 0) fr.position.x -= 0.03;
+    else fr.position.z -= 0.03;
+    parent.add(fr);
+    return ph;
+  }
+  // the bow photo hangs right where it was taken — by the stairs
+  framedPhoto('assets/frames/bow-photo.jpg', 5.2, 2.0, 5.82, 0.85);
+  // the girls on the snowy bench — living room wall
+  framedPhoto('assets/frames/bench-girls.jpg', 0.55, 2.75, -5.82, 0.8);
+  // the halloween costume shot — hallway upstairs energy, ground floor east wall
+  framedPhoto('assets/frames/halloween.jpg', 7.82, 2.1, 1.5, 0.8, -Math.PI / 2);
+  // the wedding photo — near the dining area
+  framedPhoto('assets/frames/wedding.jpg', 3.8, 2.15, -5.82, 0.75);
   // floral still-life in dark wood frame — hangs over the console table
   const flC = document.createElement('canvas');
   flC.width = 128; flC.height = 96;
@@ -170,7 +195,7 @@ export async function houseScene(game) {
   const flT = new THREE.CanvasTexture(flC);
   flT.colorSpace = THREE.SRGBColorSpace;
   const floral = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), new THREE.MeshStandardMaterial({ map: flT, roughness: 0.85 }));
-  floral.position.set(1.8, 2.2, -5.94);
+  floral.position.set(1.8, 2.2, -5.82);
   ground.add(floral);
   // cream tufted armchair with the red accent pillow — sits right of the trunk
   const armMat = mat(0xd8c8a8);

@@ -431,12 +431,21 @@ export async function miamiScene(game) {
   e24glow.position.set(0, 4.0, -10.5);
   scene.add(e24glow);
 
+  // THE DANCE-OFF — follow the moves in time with the bass. 12 rounds, tightening windows.
+  const doff = { active: false, round: 0, hits: 0, need: -1, windowEnd: 0, cooldown: 0 };
+  window.__miamiDanceoff = doff;
+  const MOVES = ['wave', 'sway', 'pump', 'spin'];
   interactions.add({
-    pos: new THREE.Vector3(0, 0, 0), radius: 3.0, label: 'The dance floor',
+    pos: new THREE.Vector3(0, 0, 0), radius: 3.0, label: 'DANCE-OFF!',
     action: async () => {
-      await dialogue.play([
-        { speaker: 'Christian', text: 'The floor is literally vibrating. E11EVEN does not do anything at half volume.' },
-      ]);
+      if (doff.active || doff.cooldown > 0) return;
+      doff.active = true;
+      doff.round = 0;
+      doff.hits = 0;
+      doff.need = -1;
+      doff.cooldown = 20;
+      doff._lastPress = performance.now();
+      setObjective('DANCE-OFF — match the move before the beat drops!', 5000);
     },
   });
   interactions.add({
@@ -601,6 +610,58 @@ interactions.add({
         promptEl.classList.add('hidden');
       }
       if (nearI && !player.frozen && input.consumeInteract()) nearI.action();
+      // dance-off game logic — match the prompted move inside the window
+      if (doff.cooldown > 0) doff.cooldown -= dt;
+      if (doff.active) {
+        if (!this._doffUi) {
+          const ui = document.createElement('div');
+          ui.className = 'scene-dom-extra';
+          ui.style.cssText = 'position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);font-size:44px;font-weight:bold;color:#fff;text-shadow:0 0 24px #ff2a68,0 2px 8px #000;z-index:45;pointer-events:none;font-family:Arial,sans-serif;text-align:center';
+          document.body.appendChild(ui);
+          this._doffUi = ui;
+        }
+        const now = performance.now();
+        if (doff.need < 0 && doff.round < 12) {
+          doff.need = Math.floor(Math.random() * 4);
+          doff.windowEnd = now + Math.max(950, 1500 - doff.round * 45);
+          this._doffUi.textContent = MOVES[doff.need].toUpperCase() + '!';
+          this._doffUi.style.opacity = '1';
+          showObjective((doff.round + 1) + '/12 — ' + MOVES[doff.need].toUpperCase() + '!', 1600);
+        } else if (doff.need >= 0) {
+          const pressed = window.__danceMoveT > (doff._lastPress || 0);
+          if (pressed) {
+            doff._lastPress = window.__danceMoveT;
+            if (window.__danceMove === doff.need) {
+              doff.hits++;
+              this._doffUi.textContent = '✓';
+              this._doffUi.style.color = '#7dff9a';
+              setTimeout(() => { if (this._doffUi) this._doffUi.style.color = '#fff'; }, 250);
+            } else {
+              this._doffUi.textContent = '✗';
+              this._doffUi.style.color = '#ff5a5a';
+              setTimeout(() => { if (this._doffUi) this._doffUi.style.color = '#fff'; }, 250);
+            }
+            doff.need = -1;
+            doff.round++;
+          } else if (now > doff.windowEnd) {
+            doff.need = -1;
+            doff.round++;
+          }
+        }
+        if (doff.round >= 12 && doff.need < 0) {
+          doff.active = false;
+          if (this._doffUi) { this._doffUi.remove(); this._doffUi = null; }
+          const h = doff.hits;
+          player.frozen = true;
+          dialogue.play(h >= 9
+            ? [{ speaker: 'Olivia', text: 'BRONCO. ' + h + ' of 12. The floor is yours. Even the lasers stopped to watch.' }, { speaker: 'Tre', text: 'Philly fam has officially adopted him. There is no paperwork. It just happens.' }]
+            : h >= 5
+              ? [{ speaker: 'Olivia', text: h + ' of 12 — respectable! Miami respects effort almost as much as it respects neon.' }]
+              : [{ speaker: 'Olivia', text: h + ' of 12. Okay bronco. We drill at the swap. Again — feel the bass, BE the bass.' }]).then(() => { player.frozen = false; });
+          if (h >= 9) try { localStorage.setItem('cp-done-miami', '1'); } catch {}
+          setObjective('E11EVEN — dance-off at the floor, explore the club, find the vintage camera');
+        }
+      }
       // the stage is a raised platform: ramp her up inside its circle
       const sd = Math.hypot(olivia.group.position.x, olivia.group.position.z + 4.5);
       const groundY = sd < 2.8 ? 0.55 : 0;

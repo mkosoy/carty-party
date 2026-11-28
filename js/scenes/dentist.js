@@ -48,6 +48,59 @@ export async function dentistScene(game) {
   crown(14, 0, 4.84, 0);
   crown(10, -6.84, 0, Math.PI / 2);
   crown(10, 6.84, 0, Math.PI / 2);
+  // eye-level wall life: dental posters, diploma frames, cabinet banks — the
+  // walls are what you stare at in a small room, they can't be bare
+  function poster(x, z, ry, lines, bg, fg) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 170;
+    const x2 = c.getContext('2d');
+    x2.fillStyle = bg; x2.fillRect(0, 0, 128, 170);
+    x2.fillStyle = fg;
+    x2.font = 'bold 15px Arial'; x2.textAlign = 'center';
+    lines.forEach((ln, li) => x2.fillText(ln, 64, 56 + li * 22));
+    x2.fillStyle = 'rgba(255,255,255,.25)';
+    x2.beginPath(); x2.arc(64, 30, 16, 0, 7); x2.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.04), mat(0x2a2620));
+    frame.position.set(x, 1.9, z); frame.rotation.y = ry;
+    scene.add(frame);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.85), new THREE.MeshBasicMaterial({ map: t }));
+    art.position.set(x, 1.9, z); art.rotation.y = ry;
+    art.translateZ(0.03);
+    scene.add(art);
+  }
+  poster(-4.5, -4.78, 0, ['BRUSH', 'TWICE', 'DAILY'], '#2a5a8a', '#e8f0f8');
+  poster(-2.5, -4.78, 0, ['FLOSS', 'OR', 'ELSE'], '#3e7a7a', '#f0f8f0');
+  poster(4.2, -4.78, 0, ['DR. FRITZ', 'DDS', '★★★★★'], '#8a6a2a', '#fff8e8');
+  poster(-6.78, -2, Math.PI / 2, ['SMILE', ':)'], '#c87a3a', '#fff');
+  poster(-6.78, 0.5, Math.PI / 2, ['X-RAY', 'NOTICE'], '#5a5a6a', '#e8e8f0');
+  poster(6.78, 1.5, -Math.PI / 2, ['RINSE', 'SPIT', 'REPEAT'], '#3e7a7a', '#f0f8f0');
+  // cabinet bank along the south wall — dental offices are full of storage
+  for (const cx of [2.2, 3.4, 4.6]) {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.45), mat(0xd8d4c8));
+    cab.position.set(cx, 2.7, -4.55);
+    scene.add(cab);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), mat(0x888888));
+    handle.position.set(cx, 2.55, -4.31);
+    scene.add(handle);
+  }
+  // the classic waiting-room fish tank on the west wall
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: 0x2a6a9a, transparent: true, opacity: 0.75, roughness: 0.1 }));
+  tank.position.set(-6.4, 1.5, 3.2);
+  scene.add(tank);
+  const tankStand = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.55), mat(0x3a3230));
+  tankStand.position.set(-6.4, 0.65, 3.2);
+  scene.add(tankStand);
+  const fish = [];
+  for (let fi = 0; fi < 3; fi++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), mat([0xff8a3a, 0xffd23a, 0xff5a5a][fi]));
+    f.rotation.z = Math.PI / 2;
+    f.position.set(-6.4, 1.5, 3.2);
+    scene.add(f);
+    fish.push({ m: f, ph: fi * 2.1, sp: 0.5 + fi * 0.2 });
+  }
+  window.__dentistFish = fish;
   // ceiling
   const ceilingD = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.15, 10.2), mat(0xdcd8ce));
   ceilingD.position.y = 3.65;
@@ -705,6 +758,15 @@ export async function dentistScene(game) {
       // ambient waiting room hush
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 240, x: 0, z: 0, maxDist: 20, gain: 0.02, rate: 5 }); } catch {} }
       if (this._amb) this._amb.update(player.person.group.position.x, player.person.group.position.z);
+      // fish lazy circles in the tank
+      if (window.__dentistFish) {
+        const ft = performance.now() / 1000;
+        for (const f of window.__dentistFish) {
+          const a = ft * f.sp + f.ph;
+          f.m.position.set(-6.4 + Math.sin(a) * 0.45, 1.5 + Math.sin(a * 1.7) * 0.18, 3.2 + Math.cos(a) * 0.12);
+          f.m.rotation.y = a + Math.PI / 2;
+        }
+      }
       followCam.update(dt, olivia.group.position);
       const near = interactions.nearest(olivia.group.position);
       const prompt = document.getElementById('interact-prompt');

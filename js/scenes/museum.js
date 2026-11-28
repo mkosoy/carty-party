@@ -311,6 +311,16 @@ export async function museumScene(game) {
   flyer.add(skid2);
   flyer.position.set(-5.5, 0.15, 6.5);
   flyer.rotation.y = -0.5;
+  // propeller for the mash-game — twin blades on the nose
+  const propG = new THREE.Group();
+  for (const pa of [0, Math.PI / 2]) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.1), mat(0x6a4a2e));
+    blade.rotation.x = pa;
+    propG.add(blade);
+  }
+  propG.position.set(1.5, 0.6, 0);
+  flyer.add(propG);
+  flyer.userData.prop = propG;
   scene.add(flyer);
   bounds.push({ minX: -7.2, maxX: -3.8, minZ: 5.4, maxZ: 7.6 });
   // the touchable moon rock — small dark rock on a pedestal under glass
@@ -365,11 +375,17 @@ export async function museumScene(game) {
   }
   pedestal(-4, 4.5, 0.4); pedestal(4, 4.5, -0.4); pedestal(0, -4.5, 0);
 
-  interactions.add({ pos: new THREE.Vector3(-5.5, 0, 6.5), radius: 2.2, label: 'The Wright Flyer', action: say([
-    { speaker: 'Mark', text: 'Kitty Hawk, 1903. Twelve seconds of flight and the entire twentieth century happened because of it.' },
-    { speaker: 'Christian', text: 'It looks like it is made of paper and hope.' },
-    { speaker: 'Mark', text: 'It basically is. Muslin, spruce, and two brothers who refused to lose.' },
-  ]) });
+  // Wright Flyer mash-game: pedal-power the 1903 crate — mash fast enough and she lifts
+  const wg = { active: false, mashes: 0, t: 0, lift: 0, cooldown: 0 };
+  window.__museumWright = wg;
+  interactions.add({ pos: new THREE.Vector3(-5.5, 0, 6.5), radius: 2.2, label: 'Pedal the Wright Flyer', action: async () => {
+    if (wg.active || wg.cooldown > 0) return;
+    wg.active = true;
+    wg.mashes = 0;
+    wg.t = 0;
+    wg.cooldown = 16;
+    setObjective('MASH ✦ — pedal power! Get her airborne!', 6000);
+  } });
   interactions.add({ pos: new THREE.Vector3(5.5, 0, 6.8), radius: 1.8, label: 'Touch the moon rock', action: async () => {
     player.frozen = true;
     await dialogue.play([
@@ -483,6 +499,9 @@ export async function museumScene(game) {
   return {
     update(dt) {
       window.__sceneHooks = { interactions, player, christian: hero, self: this };
+      // mash counting must eat interact presses BEFORE the interaction system
+      // does — otherwise the flag is consumed as a trigger and pedals never count
+      if (wg.active && input.consumeInteract()) wg.mashes++;
       player.update(dt);
       // ambient big quiet hall — air handling hush
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 180, x: 0, z: 0, maxDist: 24, gain: 0.025, rate: 5 }); } catch {} }
@@ -595,7 +614,33 @@ export async function museumScene(game) {
           });
         }
       }
-            const t = performance.now() / 1000;
+            // wright flyer mash-game logic
+      if (wg.cooldown > 0) wg.cooldown -= dt;
+      if (wg.active) {
+        wg.t += dt;
+        // prop spin rate follows mashing; lift builds past a threshold
+        const rate = Math.min(1, wg.mashes / 45);
+        if (flyer.userData.prop) flyer.userData.prop.rotation.x += dt * (2 + rate * 26);
+        const targetLift = wg.mashes > 38 && wg.t > 2 ? 0.85 : rate > 0.4 ? 0.3 : 0;
+        wg.lift += (targetLift - wg.lift) * Math.min(1, dt * 2.5);
+        flyer.position.y = 0.15 + wg.lift;
+        flyer.rotation.z = Math.sin(wg.t * 9) * 0.012 * (0.3 + rate);
+        const remain = Math.max(0, 6 - wg.t);
+        if (wg.t > 0.5) showObjective('pedal! pedal! — ' + wg.mashes + ' pedals · ' + remain.toFixed(0) + 's', 400);
+        if (wg.t >= 6) {
+          wg.active = false;
+          flyer.position.y = 0.15;
+          flyer.rotation.z = 0;
+          const won = wg.mashes > 38;
+          player.frozen = true;
+          dialogue.play(won
+            ? [{ speaker: 'Mark', text: 'LIFTOFF! Twelve seconds at Kitty Hawk and six in the Smithsonian! The brothers are applauding in the marble.' }, { speaker: 'Christian', text: 'My legs are the twentieth century now.' }]
+            : [{ speaker: 'Mark', text: wg.mashes + ' pedals. The flyer believes in you but gravity does not. Again — pedal harder!' }]).then(() => { player.frozen = false; });
+          if (won) try { localStorage.setItem('cp-done-wright', '1'); } catch {}
+          setObjective('Air & Space — fly the paper airplane station, and whatever you do, do not press the big red button.');
+        }
+      }
+      const t = performance.now() / 1000;
       for (const f of flyers) f.pl.position.y = f.baseY + Math.sin(t * 0.5 + f.off) * 0.08;
       for (const v of visitors) v.animateIdle(t);
     },

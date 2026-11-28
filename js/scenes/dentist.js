@@ -471,6 +471,38 @@ export async function dentistScene(game) {
   box(0.28, 0.06, 0.2, 0xd8ccb8, 4.1, 1.09, 2.75);
   box(0.16, 0.1, 0.14, 0x333333, 4.6, 1.12, 2.4);
 
+  // central brushing station — the S-curved island with blue trim where kids brush before their appointment
+  const brushGrp = new THREE.Group();
+  const bseg = [
+    [1.4, 0.0, 0.0, 0], [1.4, 1.1, -0.3, -0.4], [1.4, 2.0, -0.95, -0.75],
+  ];
+  for (const [len, sx, sz, srot] of bseg) {
+    const seg2 = new THREE.Mesh(new THREE.BoxGeometry(len, 0.98, 0.6), mat(0xb8926a));
+    seg2.position.set(sx, 0.49, sz);
+    seg2.rotation.y = srot;
+    brushGrp.add(seg2);
+    const top2 = new THREE.Mesh(new THREE.BoxGeometry(len + 0.08, 0.05, 0.68), mat(0x4a6a9a));
+    top2.position.set(sx, 1.01, sz);
+    top2.rotation.y = srot;
+    brushGrp.add(top2);
+  }
+  brushGrp.position.set(-1.8, 0, -2.6);
+  brushGrp.rotation.y = Math.PI / 2;
+  scene.add(brushGrp);
+  bounds.push({ minX: -2.5, maxX: -1.1, minZ: -3.6, maxZ: 0.4 });
+  // sinks + toothbrush cups + soap on the island
+  for (const [sx2, sz2] of [[-1.9, -1.4], [-1.9, -0.2]]) {
+    const sinkB = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.08, 12), mat(0xe8ecf0));
+    sinkB.position.set(sx2, 1.05, sz2);
+    scene.add(sinkB);
+    const faucet = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.04), mat(0x9aa2ac));
+    faucet.position.set(sx2 - 0.14, 1.12, sz2);
+    scene.add(faucet);
+  }
+  box(0.09, 0.12, 0.09, 0x3a7ac8, -1.75, 1.1, 0.15);
+  box(0.09, 0.12, 0.09, 0xc84a5a, -1.75, 1.1, 0.0);
+  box(0.06, 0.16, 0.06, 0x4a9a5a, -1.85, 1.12, -0.7);
+
   // second bay chair — real ortho offices are open-bay, chairs in a row facing the reef
   box(0.85, 0.22, 1.9, 0x2e4a7e, 4.6, 0.62, -2.7);
   box(0.85, 0.18, 0.45, 0x2e4a7e, 4.6, 0.8, -3.7);

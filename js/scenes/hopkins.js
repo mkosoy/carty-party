@@ -162,10 +162,24 @@ export async function hopkinsScene(game) {
     return new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0x40c8e0, emissive: 0x40c8e0, emissiveIntensity: 0.4, transparent: true, opacity: 0.8 }));
   }
   const sampleSpots = [[-13, -8], [13, 8], [-13, 8], [5, 8.5], [12, -8]];
+  // glowing beacon columns over each station — the vials alone are invisible
+  // across a big lab, so the beams are how players navigate to samples.
+  const beams = {};
+  const collectedIds = new Set();
   sampleSpots.forEach(([sx, sz], i) => {
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.3, 4.2, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x40e0ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.position.set(sx, 2.1, sz);
+    beam.visible = false;
+    scene.add(beam);
+    beams['sample' + i] = beam;
     pickups.add(sampleMesh(), sx, sz, 'sample' + i, () => {
       if (!st.active) return;
       st.got++;
+      collectedIds.add('sample' + i);
+      beams['sample' + i].visible = false;
       sfxChime();
             showObjective(`🧪 sample ${st.got}/5 collected`, 1800);
       if (st.got >= 5) finish(true);
@@ -180,6 +194,7 @@ export async function hopkinsScene(game) {
     if (st.done) return;
     st.done = true; st.active = false;
     hud.style.display = 'none';
+    Object.values(beams).forEach(b => { b.visible = false; });
     (async () => {
       player.frozen = true;
       if (won) await dialogue.play([
@@ -276,6 +291,7 @@ export async function hopkinsScene(game) {
       ]);
       player.frozen = false;
       st.active = true; st.timeLeft = 60;
+      Object.values(beams).forEach(b => { b.visible = true; });
       hud.style.display = 'block';
     },
   });

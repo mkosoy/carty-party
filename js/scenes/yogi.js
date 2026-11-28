@@ -498,6 +498,14 @@ export async function yogiScene(game) {
       }
 
       if (st.active) hud.innerHTML = `🍣 order ${st.round + 1}/5: <b>${st.order ? st.order.label : ''}</b> · 💰 $${st.score}`;
+      // walking away abandons the shift — dismiss everything cleanly
+      if (st.active && Math.hypot(hero.group.position.x - 3.6, hero.group.position.z - 0.5) > 6.5) {
+        st.active = false;
+        st.round = 0;
+        hud.style.display = 'none';
+        grabRing.visible = false;
+        showObjective('you walked off the belt line — the itamae takes the plates back.', 2600);
+      }
 
       const t = performance.now() / 1000;
       for (const v of visitors) v.animateIdle(t);

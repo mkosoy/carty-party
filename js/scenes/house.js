@@ -165,15 +165,15 @@ export async function houseScene(game) {
     ph.rotation.y = ry;
     parent.add(ph);
     const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, w / asp + 0.1, 0.045), mat(0x2a1e14));
-    fr.position.set(x, y, z - (ry === 0 ? 0.03 : 0));
     fr.rotation.y = ry;
-    if (ry !== 0) fr.position.x -= 0.03;
-    else fr.position.z -= 0.03;
+    // frame sits 0.03 behind the photo along the wall normal (photo faces away from wall)
+    const nx = Math.sin(ry), nz = Math.cos(ry);
+    fr.position.set(x - nx * 0.03, y, z - nz * 0.03);
     parent.add(fr);
     return ph;
   }
   // the bow photo hangs right where it was taken — by the stairs
-  framedPhoto('assets/frames/bow-photo.jpg', 5.2, 2.0, 5.82, 0.85);
+  framedPhoto('assets/frames/bow-photo.jpg', 5.2, 2.0, 5.82, 0.85, Math.PI);
   // the girls on the snowy bench — living room wall
   framedPhoto('assets/frames/bench-girls.jpg', 0.55, 2.75, -5.82, 0.8);
   // the halloween costume shot — hallway upstairs energy, ground floor east wall

@@ -22,10 +22,10 @@ export async function dentistScene(game) {
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
 
   // room: teal walls (like Fritz's photo backdrop), floor, cabinets
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 10), new THREE.MeshStandardMaterial({ map: carpet('#b8c4c8', 4, 3), roughness: 0.9 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 10), new THREE.MeshStandardMaterial({ map: carpet('#a09c90', 4, 3), roughness: 0.9 }));
   floor.receiveShadow = true;
   scene.add(floor);
-  const wallMat = new THREE.MeshStandardMaterial({ map: paintedWall('#3e7a7a', 3, 1.4), roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: paintedWall('#c9bda9', 3, 1.4), roughness: 0.85 });
   // white baseboard trim — the detail that kills the minecraft look
   function baseboard(w, x, z, ry) {
     const bb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, 0.06), mat(0xe8e4da));
@@ -135,9 +135,9 @@ export async function dentistScene(game) {
 
   // dental chair center: reclined seat + headrest + base
   box(1.0, 0.5, 1.0, 0x4a5560, 0, 0.25, 0);           // pedestal
-  const seat = box(0.9, 0.25, 2.2, 0x6a8aaa, 0, 0.65, 0.3);  // chair body
-  box(0.9, 0.2, 0.5, 0x6a8aaa, 0, 0.85, -0.85);       // headrest end
-  box(0.9, 0.18, 0.6, 0x5a7a9a, 0, 0.72, 1.35);       // leg rest
+  const seat = box(0.9, 0.25, 2.2, 0x2e4a7e, 0, 0.65, 0.3);  // chair body
+  box(0.9, 0.2, 0.5, 0x2e4a7e, 0, 0.85, -0.85);       // headrest end
+  box(0.9, 0.18, 0.6, 0x263e6a, 0, 0.72, 1.35);       // leg rest
   bounds.push({ minX: -0.8, maxX: 0.8, minZ: -1.2, maxZ: 1.8 });
 
   // big overhead dental light on articulated arm
@@ -217,9 +217,9 @@ export async function dentistScene(game) {
   scene.add(olivia.group);
 
   // dr fritz — photo face, bald + glasses look, black polo
-  const fritzFaceTex = new THREE.TextureLoader().load('assets/faces2/fritz.png');
+  const fritzFaceTex = new THREE.TextureLoader().load('assets/faces2/fritz-real.png');
   fritzFaceTex.colorSpace = THREE.SRGBColorSpace;
-  const fritz = makePerson({ photo: 'assets/faces2/fritz.png', top: 0x222222, bottom: 0x3a3a44, hair: 0x888888, hairStyle: 'receding', skin: 0xe8c0a0, name: 'Dr. Fritz', });
+  const fritz = makePerson({ photo: 'assets/faces2/fritz-real.png', top: 0x222222, bottom: 0x3a3a44, hair: 0x4a3524, hairStyle: 'receding', skin: 0xe8c0a0, name: 'Dr. Fritz', });
   fritz.group.position.set(1.8, 0, -1.2);
   fritz.group.rotation.y = Math.PI * 0.8;
   scene.add(fritz.group);
@@ -287,6 +287,166 @@ export async function dentistScene(game) {
   leaves.position.set(-6.2, 0.65, -4.2);
   leaves.scale.y = 1.4;
   scene.add(leaves);
+
+  // ======== accuracy pass: the real Frederick Fritz Orthodontics office ========
+  // signature feature: huge IN-WALL coral reef aquariums glowing blue
+  function reefCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#1a5a9a'); g.addColorStop(0.55, '#0d3a6e'); g.addColorStop(1, '#082448');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+    // light rays from the surface
+    x.fillStyle = 'rgba(140,200,255,.12)';
+    for (let r = 0; r < 4; r++) {
+      x.beginPath();
+      x.moveTo(30 + r * 60, 0); x.lineTo(52 + r * 60, 0); x.lineTo(90 + r * 55, 128); x.lineTo(60 + r * 55, 128);
+      x.fill();
+    }
+    // coral heads — pink/purple branching like the real tank
+    const corals = [[40, 108, '#c86a9a'], [95, 112, '#9a5ab8'], [150, 106, '#d8788a'], [205, 110, '#8a4a9a'], [230, 100, '#c86a9a']];
+    for (const [cx, cy, col] of corals) {
+      x.strokeStyle = col; x.lineWidth = 3; x.lineCap = 'round';
+      for (let br = 0; br < 7; br++) {
+        const a = -Math.PI / 2 + (br - 3) * 0.35;
+        x.beginPath();
+        x.moveTo(cx, cy);
+        x.lineTo(cx + Math.cos(a) * (12 + br * 2), cy + Math.sin(a) * (14 + (br % 3) * 5));
+        x.stroke();
+      }
+      x.fillStyle = col;
+      x.beginPath(); x.arc(cx, cy, 7, 0, 7); x.fill();
+    }
+    // green + yellow fish silhouettes
+    x.fillStyle = '#d8c83a';
+    x.beginPath(); x.ellipse(70, 40, 7, 3.5, 0, 0, 7); x.fill();
+    x.beginPath(); x.ellipse(180, 30, 6, 3, 0, 0, 7); x.fill();
+    x.fillStyle = '#4ac8d8';
+    x.beginPath(); x.ellipse(130, 55, 8, 4, 0, 0, 7); x.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  function reefWall(x, z, ry) {
+    // thin dark frame flat on the wall — box rotated exactly like the wave strips
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.75, 0.08), mat(0x23232a));
+    frame.position.set(x, 1.75, z);
+    frame.rotation.y = ry;
+    scene.add(frame);
+    // bright reef water — single-sided plane facing into the room, nudged proud
+    // of the wall along its normal (nx = sin ry, nz = cos ry — same math as house frames)
+    const nx = Math.sin(ry), nz = Math.cos(ry);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 1.5), new THREE.MeshBasicMaterial({ map: reefCanvas() }));
+    water.position.set(x + nx * 0.06, 1.75, z + nz * 0.06);
+    water.rotation.y = ry;
+    scene.add(water);
+    // coral relief silhouettes in front of the water for depth
+    for (let ci = 0; ci < 3; ci++) {
+      const coral = new THREE.Mesh(new THREE.ConeGeometry(0.09 + ci * 0.02, 0.4 + ci * 0.12, 5), mat([0xc86a9a, 0x9a5ab8, 0xd8788a][ci]));
+      coral.position.set(x + nx * 0.12 - nz * (ci - 1) * 0.8, 1.25, z + nz * 0.12 + nx * (ci - 1) * 0.8);
+      scene.add(coral);
+    }
+    // blue glow spilling into the room — the reef is a light source
+    const glow = new THREE.PointLight(0x3a7ac8, 5, 5.5);
+    glow.position.set(x + nx * 0.9, 1.8, z + nz * 0.9);
+    scene.add(glow);
+  }
+  // east wall reef behind the chair bay + west wall reef by reception — like the photo
+  reefWall(6.82, -0.8, -Math.PI / 2);
+  reefWall(-6.82, -1.2, Math.PI / 2);
+
+  // animated reef fish swimming across the east reef
+  const reefFish = [];
+  for (let rf = 0; rf < 4; rf++) {
+    const fm = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 6), mat([0xffd23a, 0x4ac8d8, 0xff8a5a, 0xd8d8e8][rf]));
+    fm.rotation.z = Math.PI / 2;
+    fm.position.set(6.7, 1.75, -0.8);
+    scene.add(fm);
+    reefFish.push({ m: fm, ph: rf * 1.7, sp: 0.35 + rf * 0.12 });
+  }
+  window.__reefFish = reefFish;
+
+  // wave decals — light blue waves running along the walls, straight from the photo
+  function waveStripCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 64;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 512, 64);
+    x.fillStyle = 'rgba(90,160,200,.85)';
+    x.beginPath();
+    x.moveTo(0, 40);
+    for (let px = 0; px <= 512; px += 8) x.lineTo(px, 40 + Math.sin(px * 0.045) * 12);
+    for (let px = 512; px >= 0; px -= 8) x.lineTo(px, 52 + Math.sin(px * 0.045 + 0.8) * 12);
+    x.closePath(); x.fill();
+    x.fillStyle = 'rgba(60,130,180,.6)';
+    x.beginPath();
+    x.moveTo(0, 20);
+    for (let px = 0; px <= 512; px += 8) x.lineTo(px, 20 + Math.sin(px * 0.06 + 2) * 9);
+    for (let px = 512; px >= 0; px -= 8) x.lineTo(px, 30 + Math.sin(px * 0.06 + 2.6) * 9);
+    x.closePath(); x.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const waveTex = waveStripCanvas();
+  function waveStrip(w, x, z, ry, y = 1.62) {
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.62), new THREE.MeshBasicMaterial({ map: waveTex, transparent: true }));
+    ws.position.set(x, y, z);
+    ws.rotation.y = ry;
+    scene.add(ws);
+  }
+  waveStrip(13.6, 0, -4.82, 0);
+  waveStrip(13.6, 0, 4.82, Math.PI);
+  waveStrip(9.6, -6.82, 0, Math.PI / 2);
+  waveStrip(9.6, 6.82, 0, -Math.PI / 2, 2.6);
+
+  // curved serpentine maple reception counter — the signature curved desk
+  const recepGrp = new THREE.Group();
+  const segDefs = [
+    [1.3, 0.0, 0.0, 0], [1.3, 1.05, -0.28, -0.35], [1.3, 1.95, -0.85, -0.7], [1.3, 2.5, -1.7, -1.05],
+  ];
+  for (const [len, sx, sz, srot] of segDefs) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(len, 1.02, 0.62), mat(0xb8926a));
+    seg.position.set(sx, 0.51, sz);
+    seg.rotation.y = srot;
+    recepGrp.add(seg);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.05, 0.7), mat(0x5a7086));
+    top.position.set(sx, 1.05, sz);
+    top.rotation.y = srot;
+    recepGrp.add(top);
+  }
+  recepGrp.position.set(3.4, 0, 3.1);
+  scene.add(recepGrp);
+  bounds.push({ minX: 3.0, maxX: 6.6, minZ: 1.2, maxZ: 3.3 });
+  // desk bits: phone + computer monitor + appointment book
+  box(0.3, 0.3, 0.05, 0x222630, 3.5, 1.2, 2.9).rotation.x = -0.2;
+  box(0.28, 0.06, 0.2, 0xd8ccb8, 4.1, 1.09, 2.75);
+  box(0.16, 0.1, 0.14, 0x333333, 4.6, 1.12, 2.4);
+
+  // second bay chair — real ortho offices are open-bay, chairs in a row facing the reef
+  box(0.85, 0.22, 1.9, 0x2e4a7e, 4.6, 0.62, -2.7);
+  box(0.85, 0.18, 0.45, 0x2e4a7e, 4.6, 0.8, -3.7);
+  box(0.85, 0.16, 0.5, 0x263e6a, 4.6, 0.68, -1.7);
+  box(0.9, 0.45, 0.9, 0x4a5560, 4.6, 0.24, -2.7);
+  bounds.push({ minX: 4.0, maxX: 5.2, minZ: -4.0, maxZ: -1.4 });
+
+  // ---- the team, in their black scrubs, in their real roles ----
+  // nicole — front desk, the friendly first voice, blonde
+  const nicole = makePerson({ photo: 'assets/faces2/nicole.png', top: 0x1a1a1e, bottom: 0x1a1a1e, hair: 0xd8bc78, hairStyle: 'long', skin: 0xf0cdb0, name: 'Nicole' });
+  nicole.group.position.set(4.4, 0, 3.55);
+  nicole.group.rotation.y = Math.PI;
+  scene.add(nicole.group);
+  // cynthia — orthodontic assistant, long dark hair, by the bay chairs
+  const cynthia = makePerson({ photo: 'assets/faces2/cynthia.png', top: 0x1a1a1e, bottom: 0x1a1a1e, hair: 0x3a2418, hairStyle: 'long', skin: 0xe8c8a8, name: 'Cynthia' });
+  cynthia.group.position.set(3.7, 0, -2.1);
+  cynthia.group.rotation.y = -Math.PI / 2;
+  scene.add(cynthia.group);
+  // joanne — patient liaison, short gray hair + glasses, greets near the door
+  const joanne = makePerson({ photo: 'assets/faces2/joanne.png', top: 0x1a1a1e, bottom: 0x1a1a1e, hair: 0x9a9898, hairStyle: 'short', skin: 0xeed0b8, name: 'Joanne' });
+  joanne.group.position.set(-1.6, 0, 3.7);
+  joanne.group.rotation.y = Math.PI * 0.9;
+  scene.add(joanne.group);
 
   followCam.setRoom(-6.8, 6.8, -4.8, 4.8);
   followCam.offset.set(0, 2.3, 3.9);
@@ -678,6 +838,39 @@ export async function dentistScene(game) {
     },
   });
   interactions.add({
+    pos: new THREE.Vector3(4.4, 0, 2.6), radius: 2.0, label: 'Nicole — front desk',
+    action: async () => {
+      player.frozen = true;
+      await dialogue.play([
+        { speaker: 'Nicole', text: 'Hi! Welcome in! You must be Olivia — Dr. Fritz mentioned you might be filling in today. Any questions about your appointment, I’m your first phone call and your last!' },
+        { speaker: 'Nicole', text: 'I’m a mom of three so believe me — I know how to keep a family organized through braces. Go Ravens!' },
+      ]);
+      player.frozen = false;
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(3.7, 0, -2.1), radius: 2.0, label: 'Cynthia — orthodontic assistant',
+    action: async () => {
+      player.frozen = true;
+      await dialogue.play([
+        { speaker: 'Cynthia', text: 'Hey! I’m Cynthia — I work chairside with Dr. Fritz. Don’t worry, every patient gets the smooth, comfortable, positive experience. That’s the house style.' },
+        { speaker: 'Cynthia', text: 'Fun fact: I’ve been skydiving. After that, scraping a little glunk is nothing. And yes I’ll show you my dog photos later.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-1.6, 0, 3.7), radius: 2.0, label: 'Joanne — patient liaison',
+    action: async () => {
+      player.frozen = true;
+      await dialogue.play([
+        { speaker: 'Joanne', text: 'Welcome! I’m Joanne — I guide families from the first consult all the way into treatment. Walt Whitman grad, born and raised right here.' },
+        { speaker: 'Joanne', text: 'Between you and me, the fish are the real reason half the kids agree to come in. That and my grandson thinks the reef is a TV.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(4.2, 0, -3.2), radius: 2.0, label: 'The instrument tray',
     action: async () => {
       player.frozen = true;
@@ -766,6 +959,14 @@ export async function dentistScene(game) {
           const a = ft * f.sp + f.ph;
           f.m.position.set(-6.4 + Math.sin(a) * 0.45, 1.5 + Math.sin(a * 1.7) * 0.18, 3.2 + Math.cos(a) * 0.12);
           f.m.rotation.y = a + Math.PI / 2;
+        }
+      }
+      if (window.__reefFish) {
+        const rt = performance.now() / 1000;
+        for (const f of window.__reefFish) {
+          const a = rt * f.sp + f.ph;
+          f.m.position.set(6.7 - Math.abs(Math.sin(a * 0.5)) * 0.12, 1.75 + Math.sin(a * 1.3) * 0.42, -0.8 + Math.sin(a) * 1.1);
+          f.m.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI;
         }
       }
       followCam.update(dt, olivia.group.position);

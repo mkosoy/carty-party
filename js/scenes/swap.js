@@ -680,6 +680,104 @@ export async function swapScene(game) {
   const interactions = new Interactions(scene);
   const guide = new GuideMarker(scene);
   guide.setTarget(-4, 8);
+  // ===== OUR PAST EVENTS wall — real swap season posters in neon, clickable =====
+  // neon sign over the poster row
+  const neonC = document.createElement('canvas');
+  neonC.width = 1024; neonC.height = 160;
+  const ncx = neonC.getContext('2d');
+  ncx.fillStyle = 'rgba(0,0,0,0)';
+  ncx.clearRect(0, 0, 1024, 160);
+  ncx.font = 'bold 92px Arial';
+  ncx.textAlign = 'center';
+  ncx.shadowColor = '#ff4ac8';
+  ncx.shadowBlur = 34;
+  ncx.fillStyle = '#ffd8f2';
+  ncx.fillText('OUR PAST EVENTS', 512, 108);
+  ncx.shadowBlur = 12;
+  ncx.fillStyle = '#ff8ade';
+  ncx.fillText('OUR PAST EVENTS', 512, 108);
+  const neonT = new THREE.CanvasTexture(neonC);
+  neonT.colorSpace = THREE.SRGBColorSpace;
+  const neonSign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), new THREE.MeshBasicMaterial({ map: neonT, transparent: true, side: THREE.DoubleSide }));
+  neonSign.position.set(4, 4.5, 11.7);
+  neonSign.rotation.y = Math.PI;
+  scene.add(neonSign);
+  // soft pink neon spill on the wall
+  const neonGlow = new THREE.PointLight(0xff4ac8, 14, 12, 1.6);
+  neonGlow.position.set(4, 4.2, 10.6);
+  scene.add(neonGlow);
+
+  // poster viewer overlay — tap a poster, see it big, tap anywhere/✕ to close
+  let posterOverlayOpen = false;
+  let posterClosedAt = 0;
+  function showPosterOverlay(url, title) {
+    if (posterOverlayOpen) return;
+    if (performance.now() - posterClosedAt < 1200) return;
+    posterOverlayOpen = true;
+    const ov = document.createElement('div');
+    ov.className = 'scene-dom-extra';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(10,6,10,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none';
+    const img = document.createElement('img');
+    img.src = url;
+    img.style.cssText = 'max-width:88vw;max-height:74vh;border-radius:8px;box-shadow:0 0 60px rgba(255,74,200,.35)';
+    const cap = document.createElement('div');
+    cap.textContent = title;
+    cap.style.cssText = 'color:#ffd8f2;font-family:Georgia,serif;font-size:18px;margin-top:14px;text-shadow:0 0 12px #ff4ac8';
+    const closeB = document.createElement('div');
+    closeB.textContent = '✕ close';
+    closeB.style.cssText = 'position:absolute;top:16px;right:16px;color:#fff;background:rgba(255,74,200,.4);border:1.5px solid rgba(255,255,255,.5);border-radius:14px;padding:10px 18px;font-family:Arial;font-size:16px';
+    ov.appendChild(img); ov.appendChild(cap); ov.appendChild(closeB);
+    const close = () => {
+      posterOverlayOpen = false;
+      posterClosedAt = performance.now();
+      try { document.body.removeChild(ov); } catch {}
+      window.removeEventListener('touchstart', close, true);
+      window.removeEventListener('click', close, true);
+    };
+    closeB.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); close(); }, { passive: false });
+    closeB.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+    document.body.appendChild(ov);
+    // arm tap-anywhere close after a beat so the opening tap can't instantly close it
+    setTimeout(() => {
+      if (!posterOverlayOpen) return;
+      window.addEventListener('touchstart', close, true);
+      window.addEventListener('click', close, true);
+    }, 450);
+    player.frozen = true;
+    const unfreeze = () => { player.frozen = false; };
+    // unfreeze when overlay is gone — poll since close is event-driven
+    const chk = setInterval(() => {
+      if (!ov.parentNode) {
+        try { input.consumeInteract(); } catch {}
+        player.frozen = false;
+        clearInterval(chk);
+      }
+    }, 300);
+  }
+  const eventPosters = [
+    ['assets/frames/swap-fall.jpg', 'SWAP INTO FALL — Right Proper Brewing, DC'],
+    ['assets/frames/swap-artofthe.jpg', 'The Art of the Swap — HOMME Gallery, DC'],
+    ['assets/frames/swap-may.jpg', 'Clothing Swap — HeARTwares, Baltimore'],
+    ['assets/frames/swap-oatly.jpg', 'Friendsgiving Swap x Oatly — Urby Navy Yard'],
+    ['assets/frames/swap-vintage.jpg', 'The Vintage Swap — HOMME Gallery, DC'],
+  ];
+  eventPosters.forEach(([url, title], i) => {
+    const tex = new THREE.TextureLoader().load(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.95), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.14 }));
+    const px = -3.5 + i * 3.2;
+    poster.position.set(px, 2.15, 11.72);
+    poster.rotation.y = Math.PI;
+    scene.add(poster);
+    // thin cream frame
+    const pf = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.1, 0.05), mat(0xe8e0d0));
+    pf.position.set(px, 2.15, 11.78);
+    scene.add(pf);
+    interactions.add({
+      pos: new THREE.Vector3(px, 0, 10.9), radius: 1.6, label: 'Poster: ' + title.split(' — ')[0],
+      action: () => { showPosterOverlay(url, title); },
+    });
+  });
   // Kylie's Run Club flyer by the entrance — unlocks the track race
   // ===== REAL BALTIMORE MATCH: the rowhouse soul of the swap =====
   // iconic white marble steps at the entrance — THE baltimore thing

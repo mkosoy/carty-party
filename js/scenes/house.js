@@ -140,6 +140,47 @@ export async function houseScene(game) {
     pil.rotation.x = -0.15;
     ground.add(pil);
   }
+  // ---- listing-photo living room accuracy: the big gold ornate mirror,
+  // floral still-life over the console, cream tufted armchair w/ red pillow ----
+  const mirrorC = document.createElement('canvas');
+  mirrorC.width = 128; mirrorC.height = 160;
+  const mcx = mirrorC.getContext('2d');
+  mcx.fillStyle = '#b8923a'; mcx.fillRect(0, 0, 128, 160);
+  mcx.fillStyle = '#8a6a24'; mcx.fillRect(8, 8, 112, 144);
+  const mg = mcx.createLinearGradient(0, 0, 128, 160);
+  mg.addColorStop(0, '#c8d4dc'); mg.addColorStop(0.5, '#e8ecf0'); mg.addColorStop(1, '#b8c4cc');
+  mcx.fillStyle = mg; mcx.fillRect(16, 16, 96, 128);
+  const mirrorT = new THREE.CanvasTexture(mirrorC);
+  mirrorT.colorSpace = THREE.SRGBColorSpace;
+  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.6), new THREE.MeshStandardMaterial({ map: mirrorT, roughness: 0.3, metalness: 0.4 }));
+  mirror.position.set(-4.2, 2.1, -5.94);
+  ground.add(mirror);
+  // floral still-life in dark wood frame — hangs over the console table
+  const flC = document.createElement('canvas');
+  flC.width = 128; flC.height = 96;
+  const fx = flC.getContext('2d');
+  fx.fillStyle = '#4a3828'; fx.fillRect(0, 0, 128, 96);
+  fx.fillStyle = '#2a2018'; fx.fillRect(6, 6, 116, 84);
+  for (const [fx2, fy, fc] of [[40, 45, '#c8a0b0'], [64, 38, '#d0b060'], [88, 48, '#b06070'], [52, 58, '#e0e0d0'], [76, 60, '#c04848']]) {
+    fx.fillStyle = fc;
+    fx.beginPath(); fx.arc(fx2, fy, 9, 0, Math.PI * 2); fx.fill();
+  }
+  fx.strokeStyle = '#3a5a2a'; fx.lineWidth = 3;
+  fx.beginPath(); fx.moveTo(64, 90); fx.lineTo(64, 55); fx.stroke();
+  const flT = new THREE.CanvasTexture(flC);
+  flT.colorSpace = THREE.SRGBColorSpace;
+  const floral = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), new THREE.MeshStandardMaterial({ map: flT, roughness: 0.85 }));
+  floral.position.set(1.8, 2.2, -5.94);
+  ground.add(floral);
+  // cream tufted armchair with the red accent pillow — sits right of the trunk
+  const armMat = mat(0xd8c8a8);
+  box(ground, 0.95, 0.45, 0.9, 0xd8c8a8, 0.4, 0.28, 3.3);
+  box(ground, 0.95, 0.55, 0.24, 0xd8c8a8, 0.4, 0.72, 3.75);
+  for (const ax of [-0.02, 0.82]) box(ground, 0.16, 0.55, 0.9, 0xcdbb9a, ax, 0.5, 3.3);
+  const redPil = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.12), mat(0x8a1e28));
+  redPil.position.set(0.4, 0.72, 3.55);
+  redPil.rotation.x = -0.2;
+  ground.add(redPil);
   // throw blanket draped over the couch arm
   const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.7), mat(0x9a4a5a));
   blanket.position.set(-5.45, 0.78, 2.6);
@@ -868,6 +909,75 @@ export async function houseScene(game) {
     ground.add(garl);
     const glight = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd770 : 0xff5050 }));
     glight.position.set(6.8, 0.88 + i * 0.4, 4.4 - i * 0.68);
+  // ---- photo-accurate holiday entry: the listing photos show black iron
+  // balusters, a grey runner, thick garland with red baubles — and the GIANT
+  // red satin bow the girls posed in front of. this is THE shot of the house.
+  // thick garland rope: clustered greenery along the rail line
+  for (let i = 0; i < 14; i++) {
+    const gy = 0.75 + i * 0.24, gz = 4.6 - i * 0.42;
+    for (const ox of [-0.09, 0.09]) {
+      const sprig = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 5), mat(0x1e5a2e));
+      sprig.position.set(6.8 + ox, gy + Math.sin(i * 2.1) * 0.05, gz);
+      sprig.scale.set(1, 0.65, 1);
+      ground.add(sprig);
+    }
+    if (i % 3 === 0) {
+      const bauble = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshStandardMaterial({ color: 0xc02430, roughness: 0.25, metalness: 0.6 }));
+      bauble.position.set(6.8, gy - 0.08, gz);
+      ground.add(bauble);
+    }
+  }
+  // black iron balusters replacing the visual reading of plain wood — thin dark spindles
+  for (let i = 0; i < 9; i++) {
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.85, 5), mat(0x1a1a1e));
+    spindle.position.set(6.8, 0.55 + i * 0.24, 4.55 - i * 0.42);
+    ground.add(spindle);
+  }
+  // THE GIANT RED BOW — satin loops + tails hanging down the stair wall.
+  // the single most photographed object in the real house.
+  const bowMat = new THREE.MeshStandardMaterial({ color: 0xb01a28, roughness: 0.4, metalness: 0.1 });
+  const bowGrp = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), bowMat);
+    loop.scale.set(1.0, 0.65, 0.35);
+    loop.position.set(side * 0.55, 0.35, 0);
+    loop.rotation.z = side * -0.35;
+    bowGrp.add(loop);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.08), bowMat);
+    tail.position.set(side * 0.3, -0.85, 0);
+    tail.rotation.z = side * 0.14;
+    bowGrp.add(tail);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), bowMat);
+  knot.scale.set(1, 0.8, 0.5);
+  knot.position.y = 0.3;
+  bowGrp.add(knot);
+  bowGrp.position.set(6.15, 2.6, 3.15);
+  bowGrp.rotation.y = -0.5;
+  ground.add(bowGrp);
+  // marble foyer inlay — white tile with black border, right inside the door
+  const mc = document.createElement('canvas');
+  mc.width = mc.height = 256;
+  const mx = mc.getContext('2d');
+  mx.fillStyle = '#e8e6e0';
+  mx.fillRect(0, 0, 256, 256);
+  // tile grid + black border inlay, matching the listing floor
+  mx.strokeStyle = 'rgba(120,116,108,.5)';
+  mx.lineWidth = 2;
+  for (let g = 0; g <= 256; g += 64) {
+    mx.beginPath(); mx.moveTo(g, 0); mx.lineTo(g, 256); mx.stroke();
+    mx.beginPath(); mx.moveTo(0, g); mx.lineTo(256, g); mx.stroke();
+  }
+  mx.strokeStyle = '#1c1c20';
+  mx.lineWidth = 10;
+  mx.strokeRect(18, 18, 220, 220);
+  const mtex = new THREE.CanvasTexture(mc);
+  mtex.colorSpace = THREE.SRGBColorSpace;
+  const marble = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), new THREE.MeshStandardMaterial({ map: mtex, roughness: 0.25, metalness: 0.1 }));
+  marble.rotation.x = -Math.PI / 2;
+  marble.position.set(-5.6, 0.115, 4.4);
+  ground.add(marble);
+
     ground.add(glight);
   }
   // mantel candles + greenery on the fireplace wall

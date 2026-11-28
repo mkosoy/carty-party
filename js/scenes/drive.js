@@ -957,7 +957,7 @@ export async function driveScene(game) {
       { speaker: 'Christian', text: 'Okay — car smells like winter. First stop Olivia’s, then the swap in Baltimore.' },
       { speaker: 'Christian', text: 'Let’s see what’s on the radio…' },
     ]);
-    setObjective('Cruise down the parkway — steer with the arrows, tap ✦ for radio.');
+    setObjective('Cruise down the parkway — steer with the arrows, tap 📻 for radio.');
     setTimeout(() => { try { startRadio(stationIdx); } catch {} }, 1200); // auto-start the radio
     phase = 'cruise';
   }
@@ -966,7 +966,7 @@ export async function driveScene(game) {
   let radioBanner = 0;
 
 
-  window.__sceneHint = 'steer with the arrows · grab turkeys for speed · tap ✦ — radio';
+  window.__sceneHint = 'steer with the arrows · grab turkeys for speed · 📻 switches stations';
 
   // the mormon temple on 495 — the most recognizable moco drive landmark: white spires glowing
   const temple = new THREE.Group();

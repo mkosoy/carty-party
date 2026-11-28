@@ -365,21 +365,21 @@ export async function dentistScene(game) {
   }
   function reefWall(x, z, ry) {
     // thin dark frame flat on the wall — box rotated exactly like the wave strips
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.75, 0.08), mat(0x23232a));
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 0.08), mat(0x23232a));
     frame.position.set(x, 1.75, z);
     frame.rotation.y = ry;
     scene.add(frame);
     // bright reef water — single-sided plane facing into the room, nudged proud
     // of the wall along its normal (nx = sin ry, nz = cos ry — same math as house frames)
     const nx = Math.sin(ry), nz = Math.cos(ry);
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 1.5), new THREE.MeshBasicMaterial({ map: reefCanvas() }));
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(4.95, 1.95), new THREE.MeshBasicMaterial({ map: reefCanvas() }));
     water.position.set(x + nx * 0.06, 1.75, z + nz * 0.06);
     water.rotation.y = ry;
     scene.add(water);
     // coral relief silhouettes in front of the water for depth
     for (let ci = 0; ci < 3; ci++) {
       const coral = new THREE.Mesh(new THREE.ConeGeometry(0.09 + ci * 0.02, 0.4 + ci * 0.12, 5), mat([0xc86a9a, 0x9a5ab8, 0xd8788a][ci]));
-      coral.position.set(x + nx * 0.12 - nz * (ci - 1) * 0.8, 1.25, z + nz * 0.12 + nx * (ci - 1) * 0.8);
+      coral.position.set(x + nx * 0.12 - nz * (ci - 1) * 1.5, 1.2, z + nz * 0.12 + nx * (ci - 1) * 0.8);
       scene.add(coral);
     }
     // blue glow spilling into the room — the reef is a light source

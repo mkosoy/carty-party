@@ -370,16 +370,43 @@ export async function museumScene(game) {
     { speaker: 'Christian', text: 'It looks like it is made of paper and hope.' },
     { speaker: 'Mark', text: 'It basically is. Muslin, spruce, and two brothers who refused to lose.' },
   ]) });
-  interactions.add({ pos: new THREE.Vector3(5.5, 0, 6.8), radius: 1.8, label: 'Touch the moon rock', action: say([
-    { speaker: 'Mark', text: 'That is an actual piece of the moon. Apollo brought it back. People have been touching it for fifty years.' },
-    { speaker: 'Christian', text: 'I am touching the moon. On Christmas Eve. In the same week I hung clothes at a swap.' },
-    { speaker: 'Mark', text: 'Range. You have range.' },
-  ]) });
+  interactions.add({ pos: new THREE.Vector3(5.5, 0, 6.8), radius: 1.8, label: 'Touch the moon rock', action: async () => {
+    player.frozen = true;
+    await dialogue.play([
+      { speaker: 'Christian', text: 'It’s… a rock. From the MOON. I’m touching the moon.' },
+      { speaker: 'Mark', text: 'They let you touch it. Four billion years old and you can just — put your finger on it. I’m fine. I’m not crying. There’s dust in the hall, that’s all.' },
+      { speaker: 'Christian', text: 'You’re crying at the moon rock.' },
+      { speaker: 'Mark', text: 'IT WAS IN SPACE, Christian.' },
+      { speaker: 'Christian', text: 'I am touching the moon. On Christmas Eve. In the same week I hung clothes at a swap.' },
+      { speaker: 'Mark', text: 'Range. You have range.' },
+    ]);
+    player.frozen = false;
+  } });
   interactions.add({ pos: new THREE.Vector3(3.5, 0, 1.5), radius: 2.4, label: 'Spirit of St. Louis', action: say([
     { speaker: 'Mark', text: 'Lindbergh flew that — THAT exact plane — solo across the Atlantic. Thirty-three hours. No co-pilot, no bathroom, no backup plan.' },
     { speaker: 'Christian', text: 'No bathroom?' },
     { speaker: 'Mark', text: 'THAT is what you took from this story.' },
   ]) });
+  // THE LAUNCH BUTTON — the museum's centerpiece toy: countdown, rumble, smoke, liftoff
+  const launchBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0xd82a2a, roughness: 0.3, emissive: 0x881111, emissiveIntensity: 0.7 }));
+  launchBtn.position.set(7.6, 1.05, -3.4);
+  scene.add(launchBtn);
+  const launchPed = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.0, 8), mat(0x3a3a40));
+  launchPed.position.set(7.6, 0.5, -3.4);
+  scene.add(launchPed);
+  const launch = { active: false, t: 0, smoke: [], cooldown: 0 };
+  window.__museumLaunch = launch;
+  interactions.add({ pos: new THREE.Vector3(7.6, 0, -3.4), radius: 1.7, label: 'THE BIG RED BUTTON', action: async () => {
+    if (launch.active || launch.cooldown > 0) return;
+    launch.active = true;
+    launch.t = 0;
+    launch.cooldown = 14;
+    player.frozen = true;
+    dialogue.play([
+      { speaker: 'Mark', text: 'You pressed it. You actually pressed the button that says do not press. T-minus 3… 2… 1…' },
+    ]).then(() => { player.frozen = false; });
+  }});
+
   interactions.add({ pos: new THREE.Vector3(6, 0, -5), radius: 3.4, label: 'The rocket', action: say([
     { speaker: 'Mark', text: 'Every gram on a rocket fights for its life. Engineering as a contact sport. Beautiful.' },
     { speaker: 'Christian', text: 'You get this look on your face every time. Every single time.' },
@@ -450,7 +477,7 @@ export async function museumScene(game) {
   const chatter = makeChatter(scene, visitors, ['✈️','🚀','🌕','🤔','📸']);
   setTimeout(() => phoneText('Mark', 'do NOT touch the x-15. actually you can&#39;t reach it. but don&#39;t think about it'), 6000);
   window.__sceneHint = 'WASD — move · E — interact · explore the hall';
-  setObjective('Air & Space — wander the great hall, try the paper airplane station.');
+  setObjective('Air & Space — fly the paper airplane station, and whatever you do, do not press the big red button.');
 
   setTimeout(() => phoneText('Olivia', 'tell mark if he cries at the moon rock again I am telling everyone at the swap'), 11000);
   return {
@@ -461,6 +488,58 @@ export async function museumScene(game) {
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 180, x: 0, z: 0, maxDist: 24, gain: 0.025, rate: 5 }); } catch {} }
       if (this._amb) this._amb.update(player.person.group.position.x, player.person.group.position.z);
       sat.rotation.y += dt * 0.2;
+      // rocket launch spectacle: countdown rumble, smoke ring, liftoff + reset
+      if (launch.cooldown > 0) launch.cooldown -= dt;
+      if (launch.active) {
+        launch.t += dt;
+        const lt = launch.t;
+        // rumble the whole camera a touch through the burn
+        if (window.__gameCamera && lt < 4.5) {
+          window.__gameCamera.position.x += (Math.random() - 0.5) * 0.05;
+          window.__gameCamera.position.y += (Math.random() - 0.5) * 0.04;
+        }
+        // ignition flash + smoke puffs at the base
+        if (lt > 1.2 && launch.smoke.length < 26 && Math.random() < 0.6) {
+          const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(0.3 + Math.random() * 0.3, 6, 6),
+            new THREE.MeshBasicMaterial({ color: 0xd8d8d8, transparent: true, opacity: 0.65 })
+          );
+          puff.position.set(6 + (Math.random() - 0.5) * 1.2, 0.3, -5 + (Math.random() - 0.5) * 1.2);
+          scene.add(puff);
+          launch.smoke.push({ m: puff, t: 0 });
+        }
+        for (let si = launch.smoke.length - 1; si >= 0; si--) {
+          const sm = launch.smoke[si];
+          sm.t += dt;
+          sm.m.scale.setScalar(1 + sm.t * 2.6);
+          sm.m.position.y += dt * 0.5;
+          sm.m.material.opacity = Math.max(0, 0.65 - sm.t * 0.45);
+          if (sm.t > 1.6) { scene.remove(sm.m); sm.m.geometry.dispose(); sm.m.material.dispose(); launch.smoke.splice(si, 1); }
+        }
+        // liftoff: rocket rises on a flame, hovers at the skylight, settles back
+        if (!launch.flame && lt > 1.2) {
+          launch.flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 8), new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.9 }));
+          launch.flame.rotation.x = Math.PI;
+          scene.add(launch.flame);
+        }
+        if (launch.flame) {
+          let rise = 0;
+          if (lt > 1.4 && lt < 3.4) rise = (lt - 1.4) * 1.4;
+          else if (lt >= 3.4 && lt < 4.6) rise = 2.8;
+          else if (lt >= 4.6 && lt < 6.6) rise = 2.8 - (lt - 4.6) * 1.4;
+          rocket.position.y = rise;
+          launch.flame.position.set(6, rise - 0.8, -5);
+          launch.flame.visible = lt > 1.4 && lt < 6.4;
+          launch.flame.scale.y = 1 + Math.sin(lt * 30) * 0.25;
+          rocket.rotation.y += dt * 0.4;
+        }
+        if (lt >= 6.8) {
+          launch.active = false;
+          rocket.position.y = 0;
+          if (launch.flame) { scene.remove(launch.flame); launch.flame.geometry.dispose(); launch.flame.material.dispose(); launch.flame = null; }
+          dialogue.play([{ speaker: 'Mark', text: 'A flawless museum-quality launch. Werner von Braun sheds a single tear. The docents are looking. Act natural.' }]);
+        }
+      }
       chatter.update(dt);
       if (!fl.active) followCam.update(dt, hero.group.position);
       pickups.update(dt, hero.group.position);

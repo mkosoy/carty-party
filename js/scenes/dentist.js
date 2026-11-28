@@ -398,6 +398,18 @@ export async function dentistScene(game) {
   }
   waveStrip(13.6, 0, -4.82, 0);
   waveStrip(13.6, 0, 4.82, Math.PI);
+  // the actual team photo, framed by the reception desk — same people you can talk to
+  {
+    const teamTex = new THREE.TextureLoader().load('assets/frames/fritz-team.jpg');
+    teamTex.colorSpace = THREE.SRGBColorSpace;
+    const tframe = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, 0.05), mat(0x2a2620));
+    tframe.position.set(1.6, 2.0, 4.8);
+    scene.add(tframe);
+    const tpic = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.0), new THREE.MeshBasicMaterial({ map: teamTex }));
+    tpic.position.set(1.6, 2.0, 4.76);
+    tpic.rotation.y = Math.PI;
+    scene.add(tpic);
+  }
   waveStrip(9.6, -6.82, 0, Math.PI / 2);
   waveStrip(9.6, 6.82, 0, -Math.PI / 2, 2.6);
 

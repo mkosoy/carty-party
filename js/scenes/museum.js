@@ -30,6 +30,36 @@ export async function museumScene(game) {
     wall.position.set(x, h / 2, z);
     scene.add(wall);
   }
+  // tall exhibit banners down the walls — the real Udvar-Hazy/Air&Space look
+  function banner(x, z, ry, lines, bg, fg) {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 256;
+    const x2 = c.getContext('2d');
+    x2.fillStyle = bg; x2.fillRect(0, 0, 96, 256);
+    x2.fillStyle = fg;
+    x2.font = 'bold 19px Arial'; x2.textAlign = 'center';
+    lines.forEach((ln, li) => x2.fillText(ln, 48, 90 + li * 30));
+    x2.fillStyle = 'rgba(255,255,255,.3)';
+    x2.beginPath(); x2.arc(48, 46, 22, 0, 7); x2.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.0), new THREE.MeshBasicMaterial({ map: t }));
+    b.position.set(x, 4.4, z);
+    b.rotation.y = ry;
+    scene.add(b);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), mat(0x222222));
+    rod.rotation.z = Math.PI / 2;
+    rod.position.set(x, 6.45, z);
+    rod.rotation.y = ry;
+    scene.add(rod);
+  }
+  banner(-10, -10.75, 0, ['APOLLO', '11'], '#1a2a4a', '#e8d8a0');
+  banner(0, -10.75, 0, ['SPIRIT', 'OF', 'ST LOUIS'], '#4a1a1a', '#f0e8d0');
+  banner(10, -10.75, 0, ['X-15'], '#1a3a2a', '#d0f0e0');
+  banner(-16, 10.75, Math.PI, ['SATURN', 'V'], '#2a1a3a', '#e0d0f0');
+  banner(16, 10.75, Math.PI, ['WRIGHT', '1903'], '#3a2a1a', '#f0e0c8');
+  banner(-17.75, 0, Math.PI / 2, ['SPACE', 'SHUTTLE'], '#101a2a', '#c8d8f0');
+  banner(17.75, 0, -Math.PI / 2, ['LUNAR', 'MODULE'], '#2a2a1a', '#f0f0c8');
   for (const [px, pz] of [[-8, -2], [0, 2], [8, -2]]) {
     const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), new THREE.MeshBasicMaterial({ color: 0xfff8e0, transparent: true, opacity: 0.1 }));
     pool.rotation.x = -Math.PI / 2;

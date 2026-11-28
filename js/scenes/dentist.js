@@ -928,6 +928,18 @@ export async function dentistScene(game) {
     },
   });
   interactions.add({
+    pos: new THREE.Vector3(-6.2, 0, 3.2), radius: 1.8, label: 'Tap the fish tank',
+    action: async () => {
+      player.frozen = true;
+      window.__tankScatter = 2.5;
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'tap tap tap — the fish HATE that. Everyone knows you are not supposed to tap the glass.' },
+        { speaker: 'Joanne', text: 'Sweetie, the sign says please do not tap the glass. It is literally the only sign we have.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(-4.2, 0, 3), radius: 2.0, label: 'Waiting room magazines',
     action: async () => {
       player.frozen = true;
@@ -1004,7 +1016,8 @@ export async function dentistScene(game) {
       if (window.__dentistFish) {
         const ft = performance.now() / 1000;
         for (const f of window.__dentistFish) {
-          const a = ft * f.sp + f.ph;
+          if (window.__tankScatter > 0) window.__tankScatter -= dt;
+          const a = ft * f.sp * (window.__tankScatter > 0 ? 5 : 1) + f.ph;
           f.m.position.set(-6.4 + Math.sin(a) * 0.45, 1.5 + Math.sin(a * 1.7) * 0.18, 3.2 + Math.cos(a) * 0.12);
           f.m.rotation.y = a + Math.PI / 2;
         }

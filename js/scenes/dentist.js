@@ -476,7 +476,7 @@ export async function dentistScene(game) {
       { speaker: 'Dr. Fritz', text: '…because if you\'re too slow, we bring in the OTHER Olivia. And nobody wants that confusion.' },
     ]);
     player.frozen = false;
-    setObjective('Sit in the dental chair and clean every tooth — tap ✕ anytime to leave.');
+    setObjective('Sit in the dental chair and clean every tooth — the red button leaves early.');
   }, 600);
 
   // ---------------- the teeth minigame (DOM canvas overlay) ----------------

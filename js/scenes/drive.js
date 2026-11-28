@@ -898,6 +898,12 @@ export async function driveScene(game) {
 
   // big touch steering buttons — mobile-standard explicit controls (joystick still works too)
   let btnSteer = 0;
+  const rawSteer = () => {
+    let x = input.joyX || 0;
+    if (input.keys.has('KeyA') || input.keys.has('ArrowLeft')) x -= 1;
+    if (input.keys.has('KeyD') || input.keys.has('ArrowRight')) x += 1;
+    return Math.max(-1, Math.min(1, x + btnSteer));
+  };
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     for (const [side, glyph, val] of [['left', '\u25C0', -1], ['right', '\u25B6', 1]]) {
       const b = document.createElement('div');
@@ -1039,7 +1045,7 @@ export async function driveScene(game) {
           }
         }
         // steerable even in the cruise — the car must never feel dead
-        const steerX = Math.max(-1, Math.min(1, input.axes().x + btnSteer));
+        const steerX = rawSteer();
         carLaneX = Math.max(-5.5, Math.min(5.5, carLaneX + steerX * dt * 17));
         car.position.x += (carLaneX - car.position.x) * Math.min(1, dt * 13);
         car.rotation.z = -steerX * 0.12;
@@ -1069,11 +1075,12 @@ export async function driveScene(game) {
       if (phase === 'run' && !finished && input.consumeInteract()) switchStation();
       if (phase === 'run' && !finished) {
         // steering
-        const x = Math.max(-1, Math.min(1, input.axes().x + btnSteer));
+        const x = rawSteer();
         carLaneX = Math.max(-5.5, Math.min(5.5, carLaneX + x * dt * 17));
         car.position.x += (carLaneX - car.position.x) * Math.min(1, dt * 13);
         car.rotation.z = -x * 0.12;
         car.rotation.y = -x * 0.2;
+        window.__debugCarX = car.position.x;
 
         timer -= dt;
         const sp = document.getElementById('objective-banner');

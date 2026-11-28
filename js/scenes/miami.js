@@ -13,18 +13,24 @@ export async function miamiScene(game) {
 
   scene.background = new THREE.Color(0x05060e);
   scene.fog = new THREE.Fog(0x120620, 11, 38);
-  scene.add(new THREE.AmbientLight(0x35204a, 1.15));
+  scene.add(new THREE.AmbientLight(0x8a4aaa, 2.0));
+  // neon wash lights — the club's signature saturated glow bouncing off every surface
+  for (const [wx, wz, wc] of [[-8, -5, 0xff2a68], [8, -5, 0x8838ff], [-8, 6, 0xff2a68], [8, 6, 0x30c8ff], [0, 0, 0xff60a8]]) {
+    const wash = new THREE.PointLight(wc, 46, 18, 1.4);
+    wash.position.set(wx, 3.4, wz);
+    scene.add(wash);
+  }
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
   const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
 
   // club floor: glossy dark with reflection-ish shine
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 22), new THREE.MeshStandardMaterial({ color: 0x0c0c14, roughness: 0.15, metalness: 0.7 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 22), new THREE.MeshStandardMaterial({ color: 0x232030, roughness: 0.35, metalness: 0.3 }));
   floor.receiveShadow = true;
   scene.add(floor);
   // dark inset dance-floor panel with a thin neon border — no tile grid,
   // the real club floor is glossy black that mirrors the lights
-  const inset = new THREE.Mesh(new THREE.BoxGeometry(15, 0.05, 9.5), new THREE.MeshStandardMaterial({ color: 0x06060c, roughness: 0.08, metalness: 0.85 }));
+  const inset = new THREE.Mesh(new THREE.BoxGeometry(15, 0.05, 9.5), new THREE.MeshStandardMaterial({ color: 0x181424, roughness: 0.2, metalness: 0.4 }));
   inset.position.set(0, 0.12, 1.5);
   scene.add(inset);
   const borderMat = new THREE.MeshBasicMaterial({ color: 0xff2a8a });
@@ -38,7 +44,7 @@ export async function miamiScene(game) {
   for (const [w, h, d, x, z] of [
     [30, 7, 0.4, 0, -11], [30, 7, 0.4, 0, 11], [0.4, 7, 22, -15, 0], [0.4, 7, 22, 15, 0],
   ]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(0x0e0c18));
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(0x2a2340));
     wall.position.set(x, h / 2, z);
     scene.add(wall);
   }
@@ -230,7 +236,7 @@ export async function miamiScene(game) {
   let t = 0;
   // --- E11EVEN signature: the mezzanine. A balcony level wraps the side and
   // back walls with railings and vip silhouettes looking down at the stage ---
-  const mezzMat = new THREE.MeshStandardMaterial({ color: 0x12101e, roughness: 0.35, metalness: 0.4 });
+  const mezzMat = new THREE.MeshStandardMaterial({ color: 0x2c2644, roughness: 0.4, metalness: 0.25 });
   const railMat = new THREE.MeshBasicMaterial({ color: 0xff2a8a });
   function mezzanine(len, x, z, ry) {
     const grp = new THREE.Group();
@@ -278,7 +284,7 @@ export async function miamiScene(game) {
   // replacing the small cylinder — this is where Olivia performs ---
   const stage = new THREE.Group();
   stage.position.set(0, 0, -4.5);
-  const deckMain = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.55, 24), new THREE.MeshStandardMaterial({ color: 0x14101e, roughness: 0.25, metalness: 0.6 }));
+  const deckMain = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.55, 24), new THREE.MeshStandardMaterial({ color: 0x302a48, roughness: 0.35, metalness: 0.35 }));
   deckMain.position.y = 0.28;
   stage.add(deckMain);
   const trim = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0xff2a8a }));
@@ -339,7 +345,7 @@ export async function miamiScene(game) {
       cushion.position.set(sx, 0.6, 0.05);
       grp.add(cushion);
     }
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x14141e, roughness: 0.3, metalness: 0.6 }));
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x2e2a44, roughness: 0.35, metalness: 0.3 }));
     table.position.set(0, 0.25, 1.15);
     grp.add(table);
     // bottles with glowing necks (sparklers vibe)

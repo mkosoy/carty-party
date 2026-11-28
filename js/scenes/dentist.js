@@ -312,20 +312,6 @@ export async function dentistScene(game) {
     return new Promise((resolve) => {
       const overlay = document.createElement('div');
       overlay.style.cssText = 'position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%, #3a1520, #180a10 75%);display:flex;align-items:center;justify-content:center;flex-direction:column;';
-      const leaveBtn = document.createElement('div');
-      leaveBtn.style.cssText = 'position:fixed;top:14px;right:14px;z-index:61;background:rgba(0,0,0,.55);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:12px;padding:9px 16px;font-family:Arial;font-size:15px;touch-action:none;user-select:none;cursor:pointer';
-      leaveBtn.textContent = '✕ leave chair';
-      let leftViaBtn = false;
-      const leaveNow = () => {
-        if (leftEarly || leftViaBtn) return;
-        leftViaBtn = true;
-        try { document.body.removeChild(overlay); } catch {}
-        try { document.body.removeChild(leaveBtn); } catch {}
-        resolve({ won: false, left: true, time: elapsedS });
-      };
-      leaveBtn.addEventListener('touchstart', (e) => { e.preventDefault(); leaveNow(); }, { passive: false });
-      leaveBtn.addEventListener('click', leaveNow);
-      document.body.appendChild(leaveBtn);
       const cv = document.createElement('canvas');
       cv.width = Math.min(window.innerWidth * 0.92, 900);
       cv.height = Math.min(window.innerHeight * 0.62, 520);
@@ -553,7 +539,6 @@ export async function dentistScene(game) {
 
         if (cleaned >= total) {
           document.body.removeChild(overlay);
-          try { document.body.removeChild(leaveBtn); } catch {}
           resolve({ won: true, time: elapsedS });
           return;
         }
@@ -578,7 +563,6 @@ export async function dentistScene(game) {
         if (elapsedS > TIME_LIMIT * 1.6) {
           // mercy: still finish but with the other olivia arrived
           document.body.removeChild(overlay);
-          try { document.body.removeChild(leaveBtn); } catch {}
           if (cleaned >= total * 0.7) try { localStorage.setItem('cp-done-dentist', '1'); } catch {}
           resolve({ won: cleaned >= total * 0.7, slow: true, time: elapsedS });
           return;

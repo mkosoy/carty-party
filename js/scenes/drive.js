@@ -767,6 +767,22 @@ export async function driveScene(game) {
         o.connect(g); g.connect(master);
         o.start(t); o.stop(t + 0.32);
       }, 270));
+      // fiddle melody: a simple country-ish descending line in G
+      const fiddle = [7, 10, 12, 10, 7, 5, 7, 3, 5, 7, 5, 3, 2, 3, 5, null];
+      let fi2 = 0;
+      nodes.ivs.push(setInterval(() => {
+        const t = AC.currentTime;
+        const semi = fiddle[fi2 % fiddle.length]; fi2++;
+        if (semi === null) return;
+        const o = AC.createOscillator();
+        o.type = 'sawtooth'; o.frequency.value = N2(semi, 330);
+        const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2000;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.05, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+        o.connect(f); f.connect(g); g.connect(master);
+        o.start(t); o.stop(t + 0.52);
+      }, 540));
     }
     radioNodes = nodes;
   }

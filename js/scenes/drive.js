@@ -694,6 +694,22 @@ export async function driveScene(game) {
           o.start(t); o.stop(t + 0.26);
         }
       }, 240));
+      // lead line: pentatonic rock licks phrasing over the riff
+      const licks = [12, 15, 17, 15, 12, 10, 12, null, 17, 15, 12, 10, 7, 10, 12, null];
+      let li = 0;
+      nodes.ivs.push(setInterval(() => {
+        const t = AC.currentTime;
+        const semi = licks[li % licks.length]; li++;
+        if (semi === null) return;
+        const o = AC.createOscillator();
+        o.type = 'square'; o.frequency.value = N2(semi, 220);
+        const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.045, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        o.connect(f); f.connect(g); g.connect(master);
+        o.start(t); o.stop(t + 0.44);
+      }, 480));
     } else if (idx === 2) {
       // Hot 99.5 pop: bright arpeggio loop over a four-on-the-floor bass + hats
       const arp = [0, 4, 7, 12, 7, 4];

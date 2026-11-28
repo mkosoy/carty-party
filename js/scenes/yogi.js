@@ -30,7 +30,7 @@ export async function yogiScene(game) {
   tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
   tileT.repeat.set(12, 8);
   tileT.colorSpace = THREE.SRGBColorSpace;
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 20), new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.25 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 20), new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.8, metalness: 0.0 }));
   floor.receiveShadow = true;
   scene.add(floor);
   // walls: hot pink accent back wall, cream sides
@@ -82,7 +82,7 @@ export async function yogiScene(game) {
   const sushiBar = new THREE.Mesh(new THREE.BoxGeometry(14, 1.0, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.4 }));
   sushiBar.position.set(-0.5, 0.5, -8.8);
   scene.add(sushiBar);
-  const caseGlass = new THREE.Mesh(new THREE.BoxGeometry(10, 0.7, 0.9), new THREE.MeshStandardMaterial({ color: 0xc8e8f0, transparent: true, opacity: 0.25, roughness: 0.05 }));
+  const caseGlass = new THREE.Mesh(new THREE.BoxGeometry(10, 0.7, 0.9), new THREE.MeshStandardMaterial({ color: 0xc8e8f0, transparent: true, opacity: 0.25, roughness: 0.55, metalness: 0.0 }));
   caseGlass.position.set(-1.5, 1.4, -8.8);
   scene.add(caseGlass);
   // fish in the case
@@ -98,10 +98,19 @@ export async function yogiScene(game) {
     lant.scale.y = 1.25;
     lant.position.set(-6 + i * 3.6, 3.4, -7.8);
     scene.add(lant);
-    const glow = new THREE.PointLight(0xff6040, 4, 5);
+    const glow = new THREE.PointLight(0xff6040, 1.6, 4);
     glow.position.set(-6 + i * 3.6, 3.2, -7.6);
     scene.add(glow);
   }
+  // warm ceiling — kills the black void overhead
+  const ceil2 = new THREE.Mesh(new THREE.BoxGeometry(30.5, 0.2, 20.5), new THREE.MeshLambertMaterial({ color: 0x4a4038 }));
+  ceil2.position.set(0, 5.55, 0);
+  scene.add(ceil2);
+  // soft warm ceiling fill light so the room reads like a bright casual restaurant
+  const fill = new THREE.PointLight(0xfff0dd, 2.2, 20);
+  fill.position.set(0, 4.2, 0);
+  scene.add(fill);
+
   // noren curtain strips over the kitchen door
   for (let i = 0; i < 4; i++) {
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.4), new THREE.MeshLambertMaterial({ color: 0x28406a, side: THREE.DoubleSide }));
@@ -110,7 +119,7 @@ export async function yogiScene(game) {
   }
   // ----- the conveyor belt: ellipse loop around the room center -----
   const beltGroup = new THREE.Group();
-  const beltTop = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.42, 8, 40), new THREE.MeshStandardMaterial({ color: 0x8a8a92, roughness: 0.35, metalness: 0.5 }));
+  const beltTop = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.42, 8, 40), new THREE.MeshStandardMaterial({ color: 0x7a7a84, roughness: 0.62, metalness: 0.18 }));
   beltTop.rotation.x = Math.PI / 2;
   beltTop.scale.set(1.25, 1, 0.75);
   beltTop.position.y = 1.0;

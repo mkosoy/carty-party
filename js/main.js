@@ -284,6 +284,9 @@ function tick() {
       sp.spr.position.y = sp.base + Math.sin(tt * 2.2 + sp.phase) * 0.12;
       const s = 0.4 + Math.sin(tt * 3.1 + sp.phase) * 0.1;
       sp.spr.scale.set(s, s, 1);
+      // additive glow blows out into a huge orb when you walk up close — fade instead
+      const dCam = camera.position.distanceTo(sp.spr.position);
+      sp.spr.material.opacity = 0.85 * Math.max(0.12, Math.min(1, (dCam - 2.2) / 2.4));
     }
   }
   if (game.sceneApi?.update) game.sceneApi.update(dt);

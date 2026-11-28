@@ -218,7 +218,7 @@ export class GuideMarker {
     ring.position.y = 0.06;
     this.group.add(ring);
     this.ring = ring;
-    const light = new THREE.PointLight(0xffd663, 11, 9);
+    const light = new THREE.PointLight(0xffd663, 2.5, 7);
     light.position.y = 2.6;
     this.group.add(light);
     this.group.visible = false;

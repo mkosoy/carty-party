@@ -258,6 +258,41 @@ export async function dentistScene(game) {
   const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 10), mat(0x666e78));
   stoolBase.position.set(2.2, 0.05, -0.6);
   scene.add(stoolBase);
+  // more rolling stools — the real operatory has one per bay chair
+  function stool(x, z) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.09, 12), mat(0x2a4a6a));
+    s.position.set(x, 0.62, z); scene.add(s);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), mat(0x9aa2ac));
+    p.position.set(x, 0.33, z); scene.add(p);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 10), mat(0x666e78));
+    b.position.set(x, 0.05, z); scene.add(b);
+  }
+  stool(1.1, -2.2); stool(5.3, -2.0); stool(-0.9, 0.9);
+  // mobile cabinet carts — light wood drawer units on wheels beside each chair
+  function cart(x, z) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.45), mat(0xc8a878));
+    c.position.set(x, 0.4, z); scene.add(c);
+    for (let dr = 0; dr < 4; dr++) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.015, 0.02), mat(0x9a7848));
+      seam.position.set(x, 0.16 + dr * 0.16, z + 0.23); scene.add(seam);
+    }
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.02), mat(0x666e78));
+    handle.position.set(x, 0.68, z + 0.23); scene.add(handle);
+  }
+  cart(1.8, -3.9); cart(5.5, -3.8); cart(-1.6, -0.9);
+  // blue entrance mat — the real office has a big blue rug by the door
+  const blueMat2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 1.4), mat(0x3a5a9a));
+  blueMat2.position.set(-4.5, 0.015, 3.9);
+  scene.add(blueMat2);
+  // ceiling grid — drop-ceiling T-bar lines, the signature office look
+  for (let gx = -6; gx <= 6; gx += 2) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 10.1), mat(0xb8b4aa));
+    bar.position.set(gx, 3.57, 0); scene.add(bar);
+  }
+  for (let gz = -4; gz <= 4; gz += 2) {
+    const bar2 = new THREE.Mesh(new THREE.BoxGeometry(14.1, 0.02, 0.04), mat(0xb8b4aa));
+    bar2.position.set(0, 3.57, gz); scene.add(bar2);
+  }
   // instrument tray on an arm next to the chair
   const trayArm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), mat(0x9aa2ac));
   trayArm.position.set(2.9, 0.75, -1.7);

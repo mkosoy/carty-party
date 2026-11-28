@@ -271,7 +271,7 @@ export async function initMapScreen() {
     x.drawImage(cv._base, 0, 0);
     for (const f of cv._snowFlakes) {
       x.fillStyle = 'rgba(255,255,255,0.65)';
-      x.fillRect(f.x * cv.width, f.y * cv.height, f.s * 2, f.s * 2);
+      x.beginPath(); x.arc(f.x * cv.width, f.y * cv.height, f.s * 1.6, 0, 6.29); x.fill();
       f.y += f.v * 16;
       f.x += Math.sin(f.y * 30) * 0.0004;
       if (f.y > 1) { f.y = -0.01; f.x = Math.random(); }

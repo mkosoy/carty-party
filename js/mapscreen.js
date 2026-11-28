@@ -223,8 +223,8 @@ export async function initMapScreen() {
         const tag = pin.querySelectorAll('div')[1];
         if (tag) tag.innerHTML = '◈ you are here';
       }
-      pin.addEventListener('mouseenter', () => pin.style.transform = `translate(${hx}%,-100%) scale(1.2)`);
-      pin.addEventListener('mouseleave', () => pin.style.transform = `translate(${hx}%,-100%)`);
+      pin.addEventListener('mouseenter', () => pin.style.transform = pin.style.transform.replace(/scale\([\d.]+\)/, '').trim() + ' scale(1.2)');
+      pin.addEventListener('mouseleave', () => pin.style.transform = pin.style.transform.replace(/ scale\([\d.]+\)/, ''));
       pin.title = p.sub;
       pin.addEventListener('click', () => {
         hide();
@@ -241,6 +241,19 @@ export async function initMapScreen() {
       });
       pinsEl.appendChild(pin);
     }
+    // keep every label fully onscreen — runs each time the map opens (rects are zero while hidden)
+    window.__mapLabelFix = () => {
+      const cont = pinsEl.getBoundingClientRect();
+      if (!cont.width) return;
+      for (const pin of pinsEl.children) {
+        const r = pin.getBoundingClientRect();
+        const over = r.right - cont.right;
+        if (over > 0) {
+          const shiftPct = (over / cont.width) * 100 + 1.5;
+          pin.style.left = (parseFloat(pin.style.left) - shiftPct) + '%';
+        }
+      }
+    };
   }
   // gentle snow drifting across the map while it is open
   let snowRaf = null;
@@ -267,6 +280,7 @@ export async function initMapScreen() {
   }
   function show() {
     el.style.display = 'block';
+    setTimeout(() => window.__mapLabelFix && window.__mapLabelFix(), 60);
     if (!snowRaf) snowRaf = requestAnimationFrame(snowLoop);
     draw();
   }

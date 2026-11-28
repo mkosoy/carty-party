@@ -671,7 +671,7 @@ export async function driveScene(game) {
         }
       }, 240));
     } else if (idx === 2) {
-      // Hot 99.5 pop: bright arpeggio loop
+      // Hot 99.5 pop: bright arpeggio loop over a four-on-the-floor bass + hats
       const arp = [0, 4, 7, 12, 7, 4];
       let ai = 0;
       nodes.ivs.push(setInterval(() => {
@@ -680,10 +680,34 @@ export async function driveScene(game) {
         o.type = 'square'; o.frequency.value = N2(arp[ai % arp.length], 440);
         ai++;
         const g = AC.createGain();
-        g.gain.setValueAtTime(0.05, t);
+        g.gain.setValueAtTime(0.04, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
         o.connect(g); g.connect(master);
         o.start(t); o.stop(t + 0.22);
+      }, 190));
+      const bassline = [0, 0, -5, -4];
+      let bi = 0;
+      nodes.ivs.push(setInterval(() => {
+        const t = AC.currentTime;
+        const o = AC.createOscillator();
+        o.type = 'sine'; o.frequency.value = N2(bassline[bi % bassline.length] - 24, 440);
+        bi++;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + 0.36);
+      }, 380));
+      nodes.ivs.push(setInterval(() => {
+        const t = AC.currentTime;
+        const src = AC.createBufferSource();
+        src.buffer = noiseBufAC(AC, 0.03);
+        const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 8000;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        src.connect(hp); hp.connect(g); g.connect(master);
+        src.start(t);
       }, 190));
     } else {
       // WMZQ country: alternating twangy bass two-step
@@ -705,6 +729,31 @@ export async function driveScene(game) {
       }, 270));
     }
     radioNodes = nodes;
+  }
+
+  function switchStation() {
+    stationIdx = (stationIdx + 1) % stations.length;
+    const st = stations[stationIdx];
+    try { showObjective(`♪ ${st.freq} — ${st.name}`, 3200); } catch {}
+    try { startRadio(stationIdx); } catch {}
+    try {
+      const rb = document.getElementById('radio-btn');
+      if (rb) rb.textContent = `📻 ${st.freq}`;
+    } catch {}
+  }
+
+  // the radio button — always visible during the drive, works in both phases
+  {
+    const rb = document.createElement('div');
+    rb.id = 'radio-btn';
+    rb.className = 'scene-dom-extra';
+    const st0 = stations[stationIdx];
+    rb.textContent = `📻 ${st0.freq}`;
+    rb.style.cssText = 'position:fixed;top:118px;right:12px;padding:12px 16px;border-radius:999px;background:rgba(20,24,40,.55);border:2px solid rgba(255,214,99,.6);color:#ffd663;font-size:17px;font-weight:700;z-index:40;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Arial,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    rb.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); rb.style.background = 'rgba(255,214,99,.5)'; switchStation(); }, { passive: false });
+    rb.addEventListener('touchend', () => { rb.style.background = 'rgba(20,24,40,.55)'; });
+    rb.addEventListener('click', (e) => { e.stopPropagation(); switchStation(); });
+    document.body.appendChild(rb);
   }
 
 
@@ -972,12 +1021,7 @@ export async function driveScene(game) {
         car.rotation.z = -steerX * 0.12;
         car.rotation.y = -steerX * 0.2;
         window.__debugCarX = car.position.x;
-        if (input.consumeInteract()) {
-          stationIdx = (stationIdx + 1) % stations.length;
-          const st = stations[stationIdx];
-          showObjective(`♪ ${st.freq} — ${st.name}`, 3200);
-          try { startRadio(stationIdx); } catch {}
-        }
+        if (input.consumeInteract()) switchStation();
         if (cruiseTimer > 4.5 && !this._uberStarted) {
           this._uberStarted = true;
           phase = 'uberCall';
@@ -998,12 +1042,7 @@ export async function driveScene(game) {
         }
       }
 
-      if (phase === 'run' && !finished && input.consumeInteract()) {
-        stationIdx = (stationIdx + 1) % stations.length;
-        const st = stations[stationIdx];
-        showObjective(`♪ ${st.freq} — ${st.name}`, 3200);
-        try { startRadio(stationIdx); } catch {}
-      }
+      if (phase === 'run' && !finished && input.consumeInteract()) switchStation();
       if (phase === 'run' && !finished) {
         // steering
         const x = Math.max(-1, Math.min(1, input.axes().x + btnSteer));

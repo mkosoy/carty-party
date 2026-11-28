@@ -50,7 +50,7 @@ export async function dentistScene(game) {
   crown(10, 6.84, 0, Math.PI / 2);
   // eye-level wall life: dental posters, diploma frames, cabinet banks — the
   // walls are what you stare at in a small room, they can't be bare
-  function poster(x, z, ry, lines, bg, fg) {
+  function wallPoster(x, z, ry, lines, bg, fg) {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 170;
     const x2 = c.getContext('2d');
@@ -70,12 +70,12 @@ export async function dentistScene(game) {
     art.translateZ(0.03);
     scene.add(art);
   }
-  poster(-4.5, -4.78, 0, ['BRUSH', 'TWICE', 'DAILY'], '#2a5a8a', '#e8f0f8');
-  poster(-2.5, -4.78, 0, ['FLOSS', 'OR', 'ELSE'], '#3e7a7a', '#f0f8f0');
-  poster(4.2, -4.78, 0, ['DR. FRITZ', 'DDS', '★★★★★'], '#8a6a2a', '#fff8e8');
-  poster(-6.78, -2, Math.PI / 2, ['SMILE', ':)'], '#c87a3a', '#fff');
-  poster(-6.78, 0.5, Math.PI / 2, ['X-RAY', 'NOTICE'], '#5a5a6a', '#e8e8f0');
-  poster(6.78, 1.5, -Math.PI / 2, ['RINSE', 'SPIT', 'REPEAT'], '#3e7a7a', '#f0f8f0');
+  wallPoster(-4.5, -4.78, 0, ['BRUSH', 'TWICE', 'DAILY'], '#2a5a8a', '#e8f0f8');
+  wallPoster(-2.5, -4.78, 0, ['FLOSS', 'OR', 'ELSE'], '#3e7a7a', '#f0f8f0');
+  wallPoster(4.2, -4.78, 0, ['DR. FRITZ', 'DDS', '★★★★★'], '#8a6a2a', '#fff8e8');
+  wallPoster(-6.78, -2, Math.PI / 2, ['SMILE', ':)'], '#c87a3a', '#fff');
+  wallPoster(-6.78, 0.5, Math.PI / 2, ['X-RAY', 'NOTICE'], '#5a5a6a', '#e8e8f0');
+  wallPoster(6.78, 1.5, -Math.PI / 2, ['RINSE', 'SPIT', 'REPEAT'], '#3e7a7a', '#f0f8f0');
   // cabinet bank along the south wall — dental offices are full of storage
   for (const cx of [2.2, 3.4, 4.6]) {
     const cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.45), mat(0xd8d4c8));

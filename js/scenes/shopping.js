@@ -390,7 +390,7 @@ export async function shoppingScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-13, 0, 8), radius: 2.4, label: 'The empty throne',
+    pos: new THREE.Vector3(-13, 0, 8), radius: 1.5, label: 'The empty throne',
     action: async () => {
       await dialogue.play([
         { speaker: 'Kylie', text: 'Santa’s chair, empty until December. The little velvet rope. Some kid is going to cry here in three weeks and it will be the first memory they ever form.' },
@@ -440,7 +440,7 @@ export async function shoppingScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-13, 0, 9), radius: 2.4, label: 'Checkout lanes',
+    pos: new THREE.Vector3(-13, 0, 9.6), radius: 1.4, label: 'Checkout lanes',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'Lines to the back of the store. The true final boss of Christmas shopping.' }]);
     },

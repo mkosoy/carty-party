@@ -527,7 +527,7 @@ export async function miamiScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(12, 0, 2), radius: 2.2, label: 'Bottle service',
+    pos: new THREE.Vector3(12, 0, 2), radius: 1.5, label: 'Bottle service',
     action: async () => {
       await dialogue.play([
         { speaker: 'Christian', text: 'the sparklers. they bring the bottles out with actual sparklers like a tiny independence day marching through the club.' },
@@ -597,7 +597,7 @@ export async function miamiScene(game) {
     },
   });
 interactions.add({
-    pos: new THREE.Vector3(13.4, 0, 2), radius: 2.4, label: 'Order a drink',
+    pos: new THREE.Vector3(13.4, 0, 2), radius: 1.5, label: 'Order a drink',
     action: async () => {
       await dialogue.play([
         { speaker: 'Olivia', text: 'One water please. Hydration is the whole game at Eleven.' },

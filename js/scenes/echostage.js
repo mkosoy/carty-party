@@ -473,7 +473,7 @@ export async function echostageScene(game) {
 
   const interactions = new Interactions(scene);
   interactions.add({
-    pos: new THREE.Vector3(-15, 0, 0), radius: 2.2, label: 'The second bar',
+    pos: new THREE.Vector3(-15, 0, 0), radius: 1.5, label: 'The second bar',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'Sixty feet of bar and there is still a wait. The economy of thirst in here is unmatched.' },
         { speaker: 'Mark', text: 'pro tip: the far end of the bar. nobody walks that far. it is always open. you are welcome.' }]);
@@ -550,7 +550,7 @@ export async function echostageScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-14, 0, 0), radius: 2.6, label: 'The west wall neon',
+    pos: new THREE.Vector3(-14, 0, 0), radius: 1.5, label: 'The west wall neon',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'Warehouse outside, cathedral inside. Queens Chapel Rd keeps its secrets well.' }]);
     },

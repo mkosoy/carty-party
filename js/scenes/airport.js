@@ -861,7 +861,7 @@ export async function airportScene(game) {
   exitInteract.hidden = true;
 
   const chatter = makeChatter(scene, travelers, ['✈️','🧳','☕','😴','🎄']);
-  setTimeout(() => phoneText('Stacy ❤️', 'landed?? tell me you didn&#39;t miss the swap season poster at baggage claim'), 6000);
+  setTimeout(() => phoneText('Stacy ❤️', 'landed?? tell me you didn&#39;t miss the swap season poster at baggage claim'), 14000);
   setObjective('You just landed at Dulles — follow the gold beacon and catch the game on the terminal TV.');
 
   let phoneTimer = -1;

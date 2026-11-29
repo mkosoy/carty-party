@@ -254,6 +254,7 @@ export async function dcScene(game) {
   // characters
   const christian = makePerson({ photo: faces.christian, top: 0x5a6b42, bottom: 0x3a3a44, hair: 0x6a4a2e, hairStyle: 'short', jacket: true, skin: 0xe0b088, ...playerIdentity(faces) });
   christian.group.position.set(0, 0, 16);
+  christian.group.rotation.y = 2.94;
   scene.add(christian.group);
 
   const stacy = makePerson({ outfit: 'dress', photo: faces.stacy, top: 0x4a7a52, bottom: 0x2c2c34, hair: 0x2e1e14, hairStyle: 'long', skin: 0xe8c098, name: 'Stacy', });

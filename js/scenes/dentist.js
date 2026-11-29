@@ -952,6 +952,16 @@ export async function dentistScene(game) {
   bristles.position.set(0.48, 0.36, 0.1); bristles.rotation.z = 1.1; demo.add(bristles);
   demo.position.set(4.45, 1.05, 2.55);
   scene.add(demo);
+  // tiny santa hat on the demo teeth — tis the season, even in the operatory
+  const hat = new THREE.Group();
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xc03038, roughness: 0.7 }));
+  hatCone.position.y = 0.14; hatCone.rotation.z = 0.25; hat.add(hatCone);
+  const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 12), mat(0xf4f0e8));
+  hatTrim.rotation.x = Math.PI / 2; hatTrim.position.y = 0.02; hat.add(hatTrim);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xf4f0e8));
+  pom.position.set(0.07, 0.28, 0); hat.add(pom);
+  hat.position.set(4.45, 1.42, 2.55);
+  scene.add(hat);
 
   // the headgear reliquary — retired 1998, displayed like a museum piece
   const case2 = new THREE.Group();

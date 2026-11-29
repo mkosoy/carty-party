@@ -13,7 +13,13 @@ export async function echostageScene(game) {
 
   scene.background = new THREE.Color(0x060509);
   scene.fog = new THREE.Fog(0x0a0812, 14, 42);
-  scene.add(new THREE.AmbientLight(0x4a4568, 2.6));
+  scene.add(new THREE.AmbientLight(0x5a5478, 3.6));
+  // warm bar-side lighting — the east side was reading nearly black
+  for (const [lx, lz] of [[12, -3], [16, 2], [13, 6]]) {
+    const bl = new THREE.PointLight(0xffc888, 55, 18);
+    bl.position.set(lx, 4.2, lz);
+    scene.add(bl);
+  }
   const keyL = new THREE.DirectionalLight(0x8090c0, 0.85);
   keyL.position.set(-6, 10, 4);
   scene.add(keyL);

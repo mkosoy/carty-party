@@ -1312,7 +1312,7 @@ export async function swapScene(game) {
   });
 
   interactions.add({
-    pos: new THREE.Vector3(13.2, 0, 5.5), radius: 2.4, label: 'The DJ booth',
+    pos: new THREE.Vector3(13.2, 0, 5.5), radius: 1.2, label: 'The DJ booth',
     action: async () => {
       await dialogue.play([
         { speaker: 'Stacy', text: 'The DJ is a local small-business collab — she does the vintage shop on weekends and decks at swaps. The vibe is the whole point. Nobody swaps in silence.' },

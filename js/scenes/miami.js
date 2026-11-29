@@ -459,6 +459,38 @@ export async function miamiScene(game) {
   pickups.add(makeCameraMesh(), -11, 5.5, 'camera-miami', (id) => { inv.cameras++; showObjective('📷 vintage camera for Stacy!', 2500); });
   pickups.add(makeRecordMesh(), 11.5, 6, 'record-miami', (id) => { inv.records++; showObjective('🎵 vinyl record — new sound unlocked!', 2500); });
 
+  // kitchen pass counter + bathroom sign — anchors for the flavor interactions
+{
+  const pass = new THREE.Group();
+  const pc = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 0.7), new THREE.MeshLambertMaterial({ color: 0x3a3a42 }));
+  pc.position.y = 0.5;
+  pass.add(pc);
+  const passTop = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.06, 0.8), new THREE.MeshLambertMaterial({ color: 0x8a8a92 }));
+  passTop.position.y = 1.02;
+  pass.add(passTop);
+  for (let hi = 0; hi < 3; hi++) {
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xff8030 }));
+    lamp.position.set(-0.7 + hi * 0.7, 1.6, 0);
+    pass.add(lamp);
+  }
+  const heat = new THREE.PointLight(0xff8040, 6, 4);
+  heat.position.set(0, 1.5, 0);
+  pass.add(heat);
+  pass.position.set(-15, 0, 10);
+  pass.rotation.y = Math.PI / 2;
+  scene.add(pass);
+  const brC = document.createElement('canvas'); brC.width = 128; brC.height = 64;
+  const brx = brC.getContext('2d');
+  brx.fillStyle = '#101018'; brx.fillRect(0, 0, 128, 64);
+  brx.fillStyle = '#ff6ad5'; brx.font = 'bold 24px Arial'; brx.textAlign = 'center';
+  brx.fillText('RESTROOMS →', 64, 40);
+  const brT = new THREE.CanvasTexture(brC);
+  const brSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: brT }));
+  brSign.position.set(0, 2.6, 13.5);
+  brSign.rotation.y = Math.PI;
+  scene.add(brSign);
+}
+
   const interactions = new Interactions(scene);
   // ===== REAL E11EVEN MATCH: the 24/7 neon signage it is famous for =====
   const e24C = document.createElement('canvas');

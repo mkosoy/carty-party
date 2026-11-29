@@ -131,9 +131,10 @@ export async function museumScene(game) {
   }
   const flyers = [];
   for (const [c, s, x, y, z, ry] of [
-    [0xc84a3a, 1.3, -8, 5.4, -4, 0.4],
-    [0xd8d8e0, 1.0, 2, 6.0, 2, -0.3],
-    [0x3a5a8a, 0.8, 10, 5.2, -3, 0.9],
+    [0xc84a3a, 1.3, -8, 3.9, -4, 0.4],
+    [0xd8d8e0, 1.0, 2, 4.3, 2, -0.3],
+    [0x3a5a8a, 0.8, 10, 3.7, -3, 0.9],
+    [0xd8a83a, 1.1, -2, 4.6, -7, 0.15],
   ]) {
     const pl = plane(c, s);
     pl.position.set(x, y, z);

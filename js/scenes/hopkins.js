@@ -336,6 +336,26 @@ export async function hopkinsScene(game) {
       ]);
     },
   });
+  // incubator — big white humming box with a small window, anchor for the interaction
+{
+  const inc = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.7, 0.9), new THREE.MeshLambertMaterial({ color: 0xe0e4e8 }));
+  body.position.y = 0.85;
+  inc.add(body);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.05), new THREE.MeshBasicMaterial({ color: 0x406080 }));
+  win.position.set(0, 1.1, 0.46);
+  inc.add(win);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.06), new THREE.MeshLambertMaterial({ color: 0x606870 }));
+  handle.position.set(0.45, 1.0, 0.46);
+  inc.add(handle);
+  const hum = new THREE.PointLight(0x80b0ff, 2.5, 3);
+  hum.position.set(0, 1.4, 0.6);
+  inc.add(hum);
+  inc.position.set(-10, 0, 3);
+  inc.rotation.y = 0.4;
+  scene.add(inc);
+}
+
   const pickupsC = new Pickups(scene);
   const invC = inventory();
   pickupsC.add(makeCameraMesh(), 15, 8, 'camera-hopkins-1', () => { invC.cameras++; sfxChime(); showObjective('📷 vintage camera for Stacy — of course it was in HER lab!', 2500); });

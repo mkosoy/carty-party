@@ -109,6 +109,52 @@ export async function shoppingScene(game) {
   shelfUnit(-8, -4); shelfUnit(-8, 0.8); shelfUnit(-8, 5.6);
   shelfUnit(-1, -4); shelfUnit(-1, 0.8); shelfUnit(-1, 5.6);
   shelfUnit(6, -4); shelfUnit(6, 0.8);
+  // pretzel kiosk — the mall's smell engine: striped awning cart with a warming case
+  const pretzel = new THREE.Group();
+  const pkBody = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.9), mat(0x8a5a30));
+  pkBody.position.y = 0.5; pretzel.add(pkBody);
+  const pkCase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.7), new THREE.MeshStandardMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.35, roughness: 0.1 }));
+  pkCase.position.y = 1.25; pretzel.add(pkCase);
+  // pretzels inside — twisted golden loops
+  for (let pz = 0; pz < 4; pz++) {
+    const tw = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.035, 6, 12), new THREE.MeshStandardMaterial({ color: 0xb07830, roughness: 0.6 }));
+    tw.position.set(-0.45 + pz * 0.3, 1.18, 0);
+    tw.rotation.x = Math.PI / 2;
+    pretzel.add(tw);
+  }
+  // striped awning
+  for (let aw = 0; aw < 5; aw++) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 1.1), new THREE.MeshBasicMaterial({ color: aw % 2 ? 0xe03040 : 0xf0e8d8 }));
+    strip.position.set(-0.68 + aw * 0.34, 2.1, 0);
+    pretzel.add(strip);
+  }
+  for (const px3 of [-0.7, 0.7]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.1, 6), mat(0x5a5a60));
+    pole.position.set(px3, 1.55, 0.35);
+    pretzel.add(pole);
+  }
+  pretzel.position.set(10, 0, 6);
+  pretzel.rotation.y = -0.5;
+  scene.add(pretzel);
+  bounds.push({ minX: 9.2, maxX: 10.8, minZ: 5.2, maxZ: 6.8 });
+  // santa's empty throne — velvet chair on a little carpeted platform, rope queue
+  const throne = new THREE.Group();
+  const tplat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.15, 1.8), mat(0x8a2030));
+  tplat.position.y = 0.07; throne.add(tplat);
+  const tback = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.25), new THREE.MeshStandardMaterial({ color: 0x8a2030, roughness: 0.7 }));
+  tback.position.set(0, 0.8, -0.3); throne.add(tback);
+  const tseat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a2030, roughness: 0.7 }));
+  tseat.position.set(0, 0.3, 0.1); throne.add(tseat);
+  for (const ax of [-0.52, 0.52]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x6a1826, roughness: 0.7 }));
+    arm.position.set(ax, 0.55, 0.1); throne.add(arm);
+    const trim = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 0.7, roughness: 0.3 }));
+    trim.position.set(ax, 0.85, 0.32); throne.add(trim);
+  }
+  throne.position.set(-13, 0, 8);
+  throne.rotation.y = 0.7;
+  scene.add(throne);
+  bounds.push({ minX: -13.8, maxX: -12.2, minZ: 7.3, maxZ: 8.7 });
   // holiday decor: wreaths on walls, garland strips, a big store tree
   const tree = new THREE.Group();
   for (let i = 0; i < 3; i++) {
@@ -299,6 +345,23 @@ export async function shoppingScene(game) {
   }
 
   const interactions = new Interactions(scene);
+  interactions.add({
+    pos: new THREE.Vector3(10, 0, 6), radius: 2.4, label: 'The pretzel kiosk',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Kylie', text: 'The pretzel smell hits you from forty meters. It is engineered in a lab to be impossible to walk past. I have never once walked past it.' },
+        { speaker: 'Christian', text: 'cinnamon sugar. every time. it is not a choice, it is a tradition, and tradition is sacred.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-13, 0, 8), radius: 2.4, label: 'The empty throne',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Kylie', text: 'Santa’s chair, empty until December. The little velvet rope. Some kid is going to cry here in three weeks and it will be the first memory they ever form.' },
+      ]);
+    },
+  });
   interactions.add({
     pos: new THREE.Vector3(1, 0, -9), radius: 2.2, label: 'The Apple store',
     action: async () => {

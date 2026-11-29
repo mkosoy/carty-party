@@ -251,7 +251,7 @@ export async function yogiScene(game) {
   // ---- the player ----
   const hero = makePerson({ photo: faces.christian, top: 0x4a5a6a, bottom: 0x2c2c34, hair: 0x6a4a2e, skin: 0xd8a880, ...playerIdentity(faces) });
   hero.group.position.set(0, 0, -7);
-  hero.group.rotation.y = 0;
+  hero.group.rotation.y = Math.PI; // face the belt — the camera behind has the whole room instead of crushing into the sushi bar
   scene.add(hero.group);
   const player = new PlayerController(hero, input, bounds);
   const followCam = new FollowCam(camera);

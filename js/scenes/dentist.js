@@ -215,6 +215,7 @@ export async function dentistScene(game) {
   // playing as Olivia
   const olivia = makePerson({ outfit: 'dress', photo: faces.olivia, top: 0x222226, bottom: 0x222226, hair: 0x16100e, hairStyle: 'long', skin: 0xe8c098, name: 'Olivia', ...playerIdentity(faces) });
   olivia.group.position.set(-3, 0, 2);
+  olivia.group.rotation.y = -Math.PI / 2; // face the west reef wall — the office's signature feature should be the first thing you see
   scene.add(olivia.group);
 
   // dr fritz — photo face, bald + glasses look, black polo

@@ -132,10 +132,10 @@ export async function museumScene(game) {
   }
   const flyers = [];
   for (const [c, s, x, y, z, ry] of [
-    [0xc84a3a, 1.3, -8, 3.9, -4, 0.4],
-    [0xd8d8e0, 1.0, 2, 4.3, 2, -0.3],
-    [0x3a5a8a, 0.8, 10, 3.7, -3, 0.9],
-    [0xd8a83a, 1.1, -2, 4.6, -7, 0.15],
+    [0xc84a3a, 1.3, -8, 2.9, -4, 0.4],
+    [0xd8d8e0, 1.0, 2, 3.3, 2, -0.3],
+    [0x3a5a8a, 0.8, 10, 2.8, -3, 0.9],
+    [0xd8a83a, 1.1, 0.5, 3.1, -5.5, 0.35],
   ]) {
     const pl = plane(c, s);
     pl.position.set(x, y, z);
@@ -261,7 +261,6 @@ export async function museumScene(game) {
   // player — default mark if christian unchosen? respect the picker
   const hero = makePerson({ photo: faces.mark, top: 0x3a4a5c, bottom: 0x2c2c34, hair: 0x2a1c10, hairStyle: 'short', skin: 0xd8a880, ...playerIdentity(faces) });
   hero.group.position.set(0, 0, 4.5);
-  hero.group.rotation.y = Math.PI;
   hero.group.rotation.y = Math.PI;
   scene.add(hero.group);
   const player = new PlayerController(hero, input, bounds);

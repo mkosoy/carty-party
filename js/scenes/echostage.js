@@ -159,6 +159,45 @@ export async function echostageScene(game) {
   }
   window.__cryoJets = cryos;
 
+  // ---- THE laser show — Echostage's signature. two emitter bars at the stage
+  // top corners fan scanning beams across the crowd; green is the classic color
+  const lasers = [];
+  const laserColors = [0x20ff40, 0x20ff40, 0x30c8ff, 0xff3040, 0x20ff40, 0xb040ff];
+  for (let li = 0; li < 6; li++) {
+    const lm = new THREE.MeshBasicMaterial({ color: laserColors[li], transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 17), lm);
+    const beam2 = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 17), lm);
+    beam2.rotation.y = Math.PI / 2;
+    const pivot = new THREE.Group();
+    pivot.position.set(li % 2 ? -5.5 : 5.5, 7.2, -9.5);
+    beam.position.y = -8.5;
+    beam2.position.y = -8.5;
+    beam.rotation.x = Math.PI / 2.35; // tilt beams out over the crowd
+    beam2.rotation.x = Math.PI / 2.35;
+    pivot.add(beam); pivot.add(beam2);
+    scene.add(pivot);
+    lasers.push({ pivot, mat: lm, off: li * 1.1, speed: 0.5 + li * 0.13 });
+  }
+  // emitter housings at the beam sources
+  for (const ex of [-5.5, 5.5]) {
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.4), mat(0x101014));
+    housing.position.set(ex, 7.3, -9.5);
+    scene.add(housing);
+  }
+  window.__laserPivots = lasers;
+
+
+  // DJ Mag #1 club trophy on the back bar — the real venue won it in 2021
+  const trophy = new THREE.Group();
+  const tBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), mat(0x1a1a20));
+  tBase.position.y = 0.04; trophy.add(tBase);
+  const tCup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.05, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 0.85, roughness: 0.25 }));
+  tCup.position.y = 0.2; trophy.add(tCup);
+  const tStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.1, 8), new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 0.85, roughness: 0.25 }));
+  tStem.position.y = 0.09; trophy.add(tStem);
+  trophy.position.set(17.2, 4.6, -3);
+  scene.add(trophy);
+
   // performer on stage — silhouette bouncing
   const performer = makePerson({ top: 0x101010, bottom: 0x101010, hair: 0x0a0a0a, skin: 0x8a6a52 });
   performer.group.position.set(0, 1.0, -9.8);
@@ -175,6 +214,14 @@ export async function echostageScene(game) {
     p.group.rotation.y = Math.PI + (Math.random() - 0.5) * 0.8;
     scene.add(p.group);
     crowd.push({ p, off: Math.random() * 6.28 });
+  }
+
+  // glow sticks in raised crowd hands — scattered additive sparks at hand height
+  for (const c of crowd.slice(0, 8)) {
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 4), new THREE.MeshBasicMaterial({ color: [0x40ff80, 0xff40c0, 0x40c0ff, 0xffff40][Math.floor(Math.random() * 4)] }));
+    stick.position.set(0.25, 1.75, 0);
+    c.p.group.add(stick);
+    c.stick = stick;
   }
 
   // ---- the bar: long counter along the east wall, back bar glowing ----
@@ -383,6 +430,15 @@ export async function echostageScene(game) {
     },
   });
   interactions.add({
+    pos: new THREE.Vector3(15.5, 0, -3), radius: 2.2, label: 'The gold trophy',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'DJ Magazine. Number one club. In the WORLD. 2021. They keep it behind the bar like it is nothing.' },
+        { speaker: 'Mark', text: 'beat every club in vegas, berlin, ibiza. a warehouse in langdon, DC. absolutely legendary.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(-14, 0, 0), radius: 2.6, label: 'The west wall neon',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'Warehouse outside, cathedral inside. Queens Chapel Rd keeps its secrets well.' }]);
@@ -448,6 +504,12 @@ export async function echostageScene(game) {
       }
       performer.group.position.y = 1.0 + Math.abs(Math.sin(t * 2.6)) * 0.18;
       performer.animateWalk(dt, 0.5);
+      // lasers scan the crowd in slow crossing fans
+      for (const lz of lasers) {
+        lz.pivot.rotation.z = Math.sin(t * lz.speed + lz.off) * 0.75;
+        lz.pivot.rotation.y = Math.sin(t * lz.speed * 0.6 + lz.off * 2) * 0.35;
+        lz.mat.opacity = 0.3 + Math.abs(Math.sin(t * 3 + lz.off)) * 0.35;
+      }
       // beams sweep
       for (let i = 0; i < beams.length; i++) {
         beams[i].rotation.z = Math.sin(t * 0.7 + i * 1.6) * 0.5;

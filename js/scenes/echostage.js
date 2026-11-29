@@ -413,6 +413,39 @@ export async function echostageScene(game) {
     if (di >= 0 && state.active) serve(di);
   });
 
+  // merch table near the entrance — every real echostage show has one
+{
+  const mg = new THREE.Group();
+  const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 1.0), new THREE.MeshLambertMaterial({ color: 0x141418 }));
+  table.position.y = 0.45;
+  mg.add(table);
+  const shirtCols = [0x20c8ff, 0xff2a8a, 0xf0f0f0, 0x30ff90];
+  for (let si = 0; si < 4; si++) {
+    const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.04), new THREE.MeshLambertMaterial({ color: shirtCols[si] }));
+    shirt.position.set(-0.9 + si * 0.6, 1.55, -0.3);
+    mg.add(shirt);
+  }
+  const rodM = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 6), new THREE.MeshLambertMaterial({ color: 0x888888 }));
+  rodM.rotation.z = Math.PI / 2;
+  rodM.position.set(0, 1.85, -0.3);
+  mg.add(rodM);
+  const msC = document.createElement('canvas'); msC.width = 256; msC.height = 64;
+  const msx = msC.getContext('2d');
+  msx.fillStyle = '#101014'; msx.fillRect(0, 0, 256, 64);
+  msx.fillStyle = '#50e8ff'; msx.font = 'bold 30px Arial'; msx.textAlign = 'center';
+  msx.fillText('MERCH', 128, 42);
+  const msT = new THREE.CanvasTexture(msC);
+  const msign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: msT }));
+  msign.position.set(0, 1.1, 0.51);
+  mg.add(msign);
+  mg.position.set(-11, 0, 7);
+  mg.rotation.y = 0.5;
+  scene.add(mg);
+  const ml = new THREE.PointLight(0x50c8ff, 8, 6);
+  ml.position.set(-11, 2.6, 7);
+  scene.add(ml);
+}
+
   const interactions = new Interactions(scene);
   interactions.add({
     pos: new THREE.Vector3(-15, 0, 0), radius: 2.2, label: 'The second bar',
@@ -501,6 +534,16 @@ export async function echostageScene(game) {
     pos: new THREE.Vector3(0, 0, 9), radius: 2.8, label: 'Watch the crowd',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'Nobody in here is thinking about tomorrow. That is the whole point of this place.' }]);
+    },
+  });
+
+  interactions.add({
+    pos: new THREE.Vector3(-11, 0, 7), radius: 2.3, label: 'The merch table',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'Forty five dollars for a shirt that will shrink in one wash. And yet. The cyan one is calling to me.' },
+        { speaker: 'Mark', text: 'buy the shirt. you will wear it twice a year and feel cool both times. that is the merch table contract.' },
+      ]);
     },
   });
 

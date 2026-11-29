@@ -251,8 +251,6 @@ export async function runclubScene(game) {
 
   // ---- runners on the oval ----
   // parametric position on lane: theta -> x,z (+ derivative for facing)
-  function posOnTrack(theta, laneOffset) {
-    const r = A + laneOffset;
     // school building silhouette beyond the field + perimeter trees
   const school = new THREE.Mesh(new THREE.BoxGeometry(26, 7, 8), mat(0x5a4a3c));
   school.position.set(0, 3.5, -42);
@@ -330,7 +328,9 @@ export async function runclubScene(game) {
     scene.add(cap);
   }
 
-  return {
+  function posOnTrack(theta, laneOffset) {
+    const r = A + laneOffset;
+    return {
       x: r * Math.cos(theta),
       z: (r * (B / A)) * Math.sin(theta),
     };

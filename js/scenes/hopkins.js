@@ -262,7 +262,7 @@ export async function hopkinsScene(game) {
   scene.add(wbM);
 
   interactions.add({
-    pos: new THREE.Vector3(-6, 0, -4), radius: 2.4, label: 'The microscope',
+    pos: new THREE.Vector3(-6, 0, -4), radius: 1.5, label: 'The microscope',
     action: async () => {
       await dialogue.play([
         { speaker: 'Stacy', text: 'Look — chesapeake bay microfauna. Tiny little guys doing tiny little jobs. This one is the size of a comma and it matters more than most meetings.' },
@@ -279,7 +279,7 @@ export async function hopkinsScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-7, 0, -5), radius: 2.0, label: 'The fume hood',
+    pos: new THREE.Vector3(-7, 0, -5), radius: 1.4, label: 'The fume hood',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'The fume hood. For science too dangerous for open air. What are you people cooking in here?' },
         { speaker: 'Stacy', text: 'Sulfur dioxide reactions, mostly. It smells like a volcano\'s armpit. That is how you know it is working.' }]);
@@ -321,7 +321,7 @@ export async function hopkinsScene(game) {
     { speaker: 'Christian', text: 'Every jar is a little time capsule. Science is just very organized hoarding.' },
     { speaker: 'Stacy', text: 'Organized hoarding with peer review. That one is a crayfish from the Patapsco. He is doing great, thank you for asking.' },
   ]) });
-  interactions.add({ pos: new THREE.Vector3(-8, 0, -4), radius: 2.2, label: 'Bench glassware', action: say([
+  interactions.add({ pos: new THREE.Vector3(-8, 0, -4), radius: 1.4, label: 'Bench glassware', action: say([
     { speaker: 'Stacy', text: 'Do not touch the green one. Actually do not touch any of them. Science in progress.' },
   ]) });
   interactions.add({ pos: new THREE.Vector3(0, 0, -9), radius: 2.8, label: 'The campus at night', action: say([

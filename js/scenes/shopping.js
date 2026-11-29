@@ -286,8 +286,8 @@ export async function shoppingScene(game) {
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-      spr.scale.set(0.5, 0.5, 1);
-      spr.position.y = 0.42;
+      spr.scale.set(0.72, 0.72, 1);
+      spr.position.y = 0.58;
       g.add(spr);
     }
     return g;

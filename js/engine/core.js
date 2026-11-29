@@ -374,7 +374,7 @@ export class Pickups {
       const dx = playerPos.x - it.mesh.position.x;
       const dz = playerPos.z - it.mesh.position.z;
       const dy = playerPos.y - it.mesh.position.y;
-      if (dx * dx + dz * dz < 0.55 && dy < 1.2) {
+      if (dx * dx + dz * dz < 0.95 && dy < 1.2) {
         it.taken = true;
         this.scene.remove(it.mesh);
         if (it.persist !== false) {

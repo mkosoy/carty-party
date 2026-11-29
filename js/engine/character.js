@@ -46,6 +46,7 @@ export function makePerson({
   collar = true,
   outfit = null,        // 'shirt' | 'hoodie' | 'tee' | 'sweater' | 'jacket' — auto-varied when null
   name = null,
+  party = false,       // anonymous crowd dancer — skips shadow casting (perf)
 } = {}) {
   const isFeminine = hairStyle === 'long' || hairStyle === 'bun';
   if (!outfit) {
@@ -372,7 +373,7 @@ export function makePerson({
   }
 
   g.scale.setScalar(scale);
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = !party; } });
   if (name) {
     const tag = makeNameTag(name);
     tag.position.y = 2.12 * u;

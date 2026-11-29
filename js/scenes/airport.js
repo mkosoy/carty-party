@@ -60,7 +60,7 @@ export async function airportScene(game) {
   const travelers = [];
   seatedSpots.forEach(([rx, si], ti) => {
     const p = travelerPalettes[ti % travelerPalettes.length];
-    const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: ti % 2 ? 'short' : 'long' });
+    const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: ti % 2 ? 'short' : 'long', party: true });
     tr.group.position.set(rx - 2 + (si + 2) * 1.05, 0, -7);
     tr.group.rotation.y = Math.PI;
     scene.add(tr.group);
@@ -70,7 +70,7 @@ export async function airportScene(game) {
   // two standing travelers chatting near the kiosk
   for (const [tx, tz, ry] of [[-13.5, 4, 0.8], [-12.6, 4.6, -2.2]]) {
     const p = travelerPalettes[Math.floor(Math.random() * travelerPalettes.length)];
-    const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: 'short' });
+    const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: 'short', party: true });
     tr.group.position.set(tx, 0, tz);
     tr.group.rotation.y = ry;
     scene.add(tr.group);
@@ -81,7 +81,7 @@ export async function airportScene(game) {
   const walkers = [];
   for (let wi = 0; wi < 4; wi++) {
     const wp = travelerPalettes[(wi + 2) % travelerPalettes.length];
-    const wtr = makePerson({ top: wp.top, bottom: wp.bottom, hair: wp.hair, skin: wp.skin, hairStyle: wi % 2 ? 'long' : 'short' });
+    const wtr = makePerson({ top: wp.top, bottom: wp.bottom, hair: wp.hair, skin: wp.skin, hairStyle: wi % 2 ? 'long' : 'short', party: true });
     wtr.group.position.set(-20 + wi * 11, 0, 2.4 - (wi % 2) * 5);
     scene.add(wtr.group);
     // rolling suitcase trailing behind

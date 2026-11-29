@@ -177,10 +177,15 @@ const game = {
     key.position.set(6, 10, 4);
     key.castShadow = true;
     key.shadow.mapSize.set(window.__lowPower ? 1024 : 2048, window.__lowPower ? 1024 : 2048);
-    key.shadow.camera.left = -18; key.shadow.camera.right = 18;
-    key.shadow.camera.top = 18; key.shadow.camera.bottom = -18;
+    // tight shadow box that follows the camera — a fixed venue-wide box renders
+    // every caster in the venue into the shadow map every frame (10x draw calls).
+    // ±9m around the view keeps shadows where the player actually is.
+    key.shadow.camera.left = -9; key.shadow.camera.right = 9;
+    key.shadow.camera.top = 9; key.shadow.camera.bottom = -9;
     key.shadow.bias = -0.0004;
     this.scene.add(key);
+    this.scene.add(key.target);
+    window.__keyLight = key;
     window.__sceneName = factory.name;
     window.__currentScene = factory.name.replace('Scene','');
     this.sceneApi = await factory(this);
@@ -290,6 +295,15 @@ function tick() {
     }
   }
   if (game.sceneApi?.update) game.sceneApi.update(dt);
+  const kl = window.__keyLight;
+  if (kl && game.scene && kl.parent === game.scene) {
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
+    const cx = camera.position.x + fwd.x * 7;
+    const cz = camera.position.z + fwd.z * 7;
+    kl.position.set(cx + 6, 10, cz + 4);
+    kl.target.position.set(cx, 0, cz);
+  }
   if (game.scene) {
     if (composer.passes.length) composer.render();
     else renderer.render(game.scene, camera);

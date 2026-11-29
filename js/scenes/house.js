@@ -1570,7 +1570,7 @@ export async function houseScene(game) {
   });
   interactions.add({
     pos: new THREE.Vector3(-5.5, 0, -3.4), radius: 2.2, label: 'Olivia', floor: 'upper', once: true,
-    action: async () => {
+    action: async (ix) => {
       player.frozen = true;
       await dialogue.play([
         { speaker: 'Christian', text: 'Hey — here to pick up the stuff for the clothes swap.' },
@@ -1609,7 +1609,8 @@ export async function houseScene(game) {
         const opts = [...wrongs, right].sort(() => Math.random() - 0.5);
         const idx = await choice(opts.map((o) => '📸 ' + o));
         if (idx === -1) {
-          // walked away — not a wrong pose, just back out cleanly
+          // walked away — not a wrong pose, just back out cleanly; un-consume the interaction so it can re-fire
+          if (ix) ix.done = false;
           await dialogue.play([{ speaker: 'Olivia #2', text: 'Wait — come back! We almost had it.' }]);
           break;
         }
@@ -1877,7 +1878,7 @@ export async function houseScene(game) {
         if (input.consumeInteract()) {
           if (best.once) best.done = true;
           prompt.classList.add('hidden');
-          best.action();
+          best.action(best);
         }
       } else {
         prompt.classList.add('hidden');

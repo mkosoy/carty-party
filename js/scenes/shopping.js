@@ -84,11 +84,18 @@ export async function shoppingScene(game) {
           new THREE.BoxGeometry(w, 0.3 + Math.random() * 0.25, 0.3),
           mat(productColors[(pi + sh) % productColors.length])
         );
-        box.position.set(-1.9 + pi * 0.62, 0.5 + sh * 0.7, 0.28);
+        box.position.set(-1.9 + pi * 0.62, 0.5 + sh * 0.7, 0.52);
         g.add(box);
         const box2 = box.clone();
-        box2.position.z = -0.28;
+        box2.position.z = -0.52;
         g.add(box2);
+      }
+    }
+    for (let sh2 = 0; sh2 < 3; sh2++) {
+      for (const zz of [0.47, -0.47]) {
+        const ledge = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.05, 0.16), mat(0x8a9098));
+        ledge.position.set(0, 0.36 + sh2 * 0.7, zz);
+        g.add(ledge);
       }
     }
     g.position.set(x, 0, z);

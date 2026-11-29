@@ -573,6 +573,30 @@ interactions.add({
       ]);
     },
   });
+  interactions.add({
+    pos: new THREE.Vector3(-15, 0, 10), radius: 2.3, label: 'The kitchen pass',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'A club kitchen. At 4am they serve actual food. Steak. In a nightclub. Miami does not believe in categories.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(0, 0, 12), radius: 2.3, label: 'The bathrooms line',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The bathroom line at E11EVEN is its own ecosystem. Friendships form. Marriages end. Time works differently here.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(15, 0, -2), radius: 2.3, label: 'The DJ booth',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'The booth at E11EVEN. This man has watched more sunrises than a fisherman. None of them on purpose.' },
+      ]);
+    },
+  });
 
   // player dance control: press 1-4 for moves (wave / sway / pump / spin)
   window.__danceMoveT = 0;

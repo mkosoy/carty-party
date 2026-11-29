@@ -452,6 +452,22 @@ export async function shoppingScene(game) {
       ]);
     },
   });
+  interactions.add({
+    pos: new THREE.Vector3(0, 0, 10), radius: 2.3, label: 'The mall piano',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'Someone always plays the mall piano. Today nobody is playing it, which means the honor is available. no. absolutely not. maybe later.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-5, 0, 0), radius: 2.3, label: 'The massage chairs',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Kylie', text: 'The massage chairs. You sit down ‘for a minute’ and wake up in February. Tread carefully.' },
+      ]);
+    },
+  });
 
   const pickupsC = new Pickups(scene);
   const invC = inventory();

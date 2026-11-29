@@ -454,6 +454,22 @@ export async function yogiScene(game) {
     lg.fillStyle = '#2a2a2a'; lg.font = 'bold 13px Arial';
     lg.fillText(p, 40 + i * 44, 108);
   });
+  interactions.add({
+    pos: new THREE.Vector3(-8, 0, 0), radius: 2.3, label: 'The topping wall',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The topping wall. Boba pearls, mochi, strawberry popping bubbles. There is no wrong answer except the gold plate.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(8, 0, 5), radius: 2.3, label: 'The flavor board',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'rotating flavors. taro is a personality test. plain tart is a power move. no one in history has chosen plain tart on purpose.' },
+      ]);
+    },
+  });
   lg.font = 'italic 11px Arial';
   lg.fillText('the gold one is a trap. respect the gold one.', 128, 145);
   const lgT = new THREE.CanvasTexture(lgC);

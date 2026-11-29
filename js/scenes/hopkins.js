@@ -327,6 +327,23 @@ export async function hopkinsScene(game) {
     { speaker: 'Stacy', text: 'Homewood campus after dark. Baltimore does winter better than people admit.' },
   ]) });
 
+
+  interactions.add({
+    pos: new THREE.Vector3(0, 0, -8), radius: 2.3, label: 'The whiteboard',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'The whiteboard. Someone wrote a protein folding pathway and someone else erased a corner of it for their grocery list. Science is a war over whiteboard territory.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-10, 0, 3), radius: 2.3, label: 'The incubator',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The incubator hums at 37 degrees, like a very expensive chicken. Everything important in this building is the temperature of a person.' },
+      ]);
+    },
+  });
   const pickupsC = new Pickups(scene);
   const invC = inventory();
   pickupsC.add(makeCameraMesh(), 15, 8, 'camera-hopkins-1', () => { invC.cameras++; sfxChime(); showObjective('📷 vintage camera for Stacy — of course it was in HER lab!', 2500); });

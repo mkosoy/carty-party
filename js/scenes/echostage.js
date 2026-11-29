@@ -346,12 +346,17 @@ export async function echostageScene(game) {
   const state = { active: false, score: 0, streak: 0, served: 0, missed: 0, timeLeft: 0, customers: [], shiftDone: false };
   const barSlots = [-5, -2.5, 0, 2.5, 5]; // z positions along the bar front
 
+  // twemoji images so drinks render on desktop browsers without color emoji fonts
+  const TW2 = { '🍺': '1f37a', '🍸': '1f378', '🥃': '1f943', '🍹': '1f379' };
+  const drinkImgs = {};
+  DRINKS.forEach((d) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/' + TW2[d.emoji] + '.png'; drinkImgs[d.emoji] = im; });
+
   // overlay UI
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;left:0;right:0;bottom:188px;z-index:40;display:none;pointer-events:none;font-family:Arial,sans-serif';
   overlay.innerHTML = `
     <div style="display:flex;justify-content:center;gap:10px;padding:12px;flex-wrap:wrap">
-      ${DRINKS.map((d, i) => `<button data-drink="${i}" style="pointer-events:auto;font-size:30px;padding:12px 18px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(10,10,20,.8);cursor:pointer;touch-action:manipulation;min-width:74px;color:#fff">${d.emoji}<div style="font-size:11px;opacity:.7;margin-top:2px">${d.key}</div></button>`).join('')}
+      ${DRINKS.map((d, i) => `<button data-drink="${i}" style="pointer-events:auto;font-size:30px;padding:12px 18px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(10,10,20,.8);cursor:pointer;touch-action:manipulation;min-width:74px;color:#fff"><img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/${TW2[d.emoji]}.png" style="width:30px;height:30px;vertical-align:middle" alt="${d.name}"><div style="font-size:11px;opacity:.7;margin-top:2px">${d.key}</div></button>`).join('')}
     </div>`;
   overlay.classList.add('scene-dom-extra');
   document.body.appendChild(overlay);
@@ -376,7 +381,9 @@ export async function echostageScene(game) {
     bx.fillStyle = 'rgba(255,255,255,0.95)';
     bx.beginPath(); bx.arc(64, 54, 44, 0, 6.29); bx.fill();
     bx.font = '54px Arial'; bx.textAlign = 'center';
-    bx.fillText(order.emoji, 64, 74);
+    const dimg = drinkImgs[order.emoji];
+    if (dimg && dimg.complete && dimg.naturalWidth > 0) bx.drawImage(dimg, 36, 28, 56, 56);
+    else bx.fillText(order.emoji, 64, 74);
     bx.beginPath(); bx.moveTo(52, 92); bx.lineTo(76, 92); bx.lineTo(60, 116); bx.fill();
     const bt = new THREE.CanvasTexture(bc);
     const bub = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: bt, transparent: true }));
@@ -699,7 +706,7 @@ export async function echostageScene(game) {
           spawnCustomer();
           spawnT = 3.2 - Math.min(state.score / 400, 1.4);
         }
-        hud.innerHTML = `⏱ ${Math.max(0, Math.ceil(state.timeLeft))}s &nbsp;·&nbsp; 💰 $${state.score} &nbsp;·&nbsp; served ${state.served}`;
+        hud.innerHTML = `<img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/23f1.png" style="width:17px;height:17px;vertical-align:-2px" alt=""> ${Math.max(0, Math.ceil(state.timeLeft))}s &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f4b0.png" style="width:17px;height:17px;vertical-align:-2px" alt=""> $${state.score} &nbsp;·&nbsp; served ${state.served}`;
         if (state.timeLeft <= 0) {
           state.active = false;
           state.shiftDone = true;

@@ -637,8 +637,8 @@ export async function dcScene(game) {
   const throwSnowball = () => {
     if (player.frozen) return;
     const sb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), mat(0xffffff));
-    const dir = player.group.rotation.y;
-    sb.position.copy(player.group.position).add(new THREE.Vector3(Math.sin(dir) * 0.5, 1.4, Math.cos(dir) * 0.5));
+    const dir = player.person.group.rotation.y;
+    sb.position.copy(player.person.group.position).add(new THREE.Vector3(Math.sin(dir) * 0.5, 1.4, Math.cos(dir) * 0.5));
     scene.add(sb);
     snowballs.push({ m: sb, vx: Math.sin(dir) * 7, vy: 4.5, vz: Math.cos(dir) * 7 });
   };

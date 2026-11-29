@@ -366,6 +366,23 @@ export async function yogiScene(game) {
     },
   });
   interactions.add({
+    pos: new THREE.Vector3(-4, 0, -8.5), radius: 2.0, label: 'Plate prices',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'red is three bucks, gold is seven. the gold plate is always the one drifting past exactly when your guard is down. it knows. it KNOWS.' },
+        { speaker: 'Olivia', text: 'budget behavior is simple: only grab gold if it has toro on it. those are the rules. I do not make the rules. actually I do.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(4.6, 0, -1.6), radius: 1.8, label: 'The hot water tap',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The hot water tap. Free matcha powder, unlimited green tea. the single best deal in this or any restaurant.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(0, 0, -8), radius: 2.4, label: 'The sacred sign', once: true,
     action: async () => {
       player.frozen = true;
@@ -422,6 +439,43 @@ export async function yogiScene(game) {
   setTimeout(() => phoneText('Kayla', 'you made it before 9. I am almost impressed. the belt waits for no one'), 6000);
   window.__sceneHint = 'WASD — move · E — interact · grab sushi off the conveyor belt';
   setObjective('Yo Yogi — grab plates from the conveyor belt when they cross the glowing zone.');
+  // ===== conveyor sushi authenticity: hot water tap, plate price legend, tea =====
+  // plate-price legend board — real kaiten joints price by plate color
+  const lgC = document.createElement('canvas');
+  lgC.width = 256; lgC.height = 160;
+  const lg = lgC.getContext('2d');
+  lg.fillStyle = '#f8f0e0'; lg.fillRect(0, 0, 256, 160);
+  lg.fillStyle = '#2a2a2a'; lg.font = 'bold 17px Arial'; lg.textAlign = 'center';
+  lg.fillText('PLATE PRICES', 128, 24);
+  const prices = [['#e03040', '$3'], ['#3050e0', '$4'], ['#30b050', '$5'], ['#e0a020', '$6'], ['#c040c0', '$7']];
+  prices.forEach(([c, p], i) => {
+    lg.fillStyle = c;
+    lg.beginPath(); lg.arc(40 + i * 44, 70, 14, 0, 7); lg.fill();
+    lg.fillStyle = '#2a2a2a'; lg.font = 'bold 13px Arial';
+    lg.fillText(p, 40 + i * 44, 108);
+  });
+  lg.font = 'italic 11px Arial';
+  lg.fillText('the gold one is a trap. respect the gold one.', 128, 145);
+  const lgT = new THREE.CanvasTexture(lgC);
+  lgT.colorSpace = THREE.SRGBColorSpace;
+  const legend = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), new THREE.MeshStandardMaterial({ map: lgT, roughness: 0.9 }));
+  legend.position.set(-4, 2.2, -9.8);
+  scene.add(legend);
+  // hot water tap at the counter — every real kaiten bar has one for matcha tea
+  const tapG = new THREE.Group();
+  const tapBody = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0xc0c0c8, metalness: 0.8, roughness: 0.25 }));
+  tapBody.position.y = 0.15; tapG.add(tapBody);
+  const tapSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0xc0c0c8, metalness: 0.8, roughness: 0.25 }));
+  tapSpout.rotation.x = 0.9; tapSpout.position.set(0, 0.26, 0.07); tapG.add(tapSpout);
+  tapG.position.set(4.6, 1.15, -1.6);
+  scene.add(tapG);
+  // tea cups lined along the counter
+  for (let tc2 = 0; tc2 < 4; tc2++) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), mat(0x3a6a4a));
+    cup.position.set(3.9 + tc2 * 0.35, 1.12, -1.7);
+    scene.add(cup);
+  }
+
   const guide = new GuideMarker(scene);
   guide.setTarget(4.25, 0);
 

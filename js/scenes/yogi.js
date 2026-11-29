@@ -11,7 +11,7 @@ export async function yogiScene(game) {
 
   scene.background = new THREE.Color(0x241c26);
   scene.fog = new THREE.Fog(0x241c26, 26, 60);
-  scene.add(new THREE.AmbientLight(0xffe8d0, 0.85));
+  scene.add(new THREE.AmbientLight(0xffe8d0, 1.5));
   const key = new THREE.DirectionalLight(0xfff4e0, 0.7);
   key.position.set(4, 12, 5);
   key.castShadow = true;
@@ -107,7 +107,7 @@ export async function yogiScene(game) {
   ceil2.position.set(0, 5.55, 0);
   scene.add(ceil2);
   // soft warm ceiling fill light so the room reads like a bright casual restaurant
-  const fill = new THREE.PointLight(0xfff0dd, 2.2, 20);
+  const fill = new THREE.PointLight(0xfff0dd, 3.6, 22);
   fill.position.set(0, 4.2, 0);
   scene.add(fill);
 

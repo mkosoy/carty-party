@@ -868,7 +868,7 @@ export async function swapScene(game) {
     pos: new THREE.Vector3(-8, 0, -8.5), radius: 2.2, label: 'The community board',
     action: async () => {
       await dialogue.play([
-        { speaker: 'Christian', text: 'these notes... \"found my wedding jacket here\". \"the red boots changed my life\". \"whoever brought the velvet blazer — thank you, I wear it every friday\".' },
+        { speaker: 'Christian', text: 'these notes… “found my wedding jacket here”. “the red boots changed my life”. “whoever brought the velvet blazer — thank you, I wear it every friday”.' },
         { speaker: 'Stacy', text: 'people leave them after every swap. I read them when I need to remember why we do this.' },
       ]);
     },

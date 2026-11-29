@@ -142,12 +142,14 @@ export async function yogiScene(game) {
   const beltPlates = [];
   for (let i = 0; i < 8; i++) {
     const pg = new THREE.Group();
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.2 }));
-    pg.add(plate);
     const pt = plateTypes[i % 4];
+    // kaiten-zushi authenticity: plate color codes the dish — and reads across the room
+    const plateColors = { tuna: 0xd83030, salmon: 0xf0f0f0, cali: 0x3050c0, veggie: 0x30a050 };
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 14), new THREE.MeshStandardMaterial({ color: plateColors[pt.key], roughness: 0.2 }));
+    pg.add(plate);
     for (let b = 0; b < 2; b++) {
-      const bite = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.14), new THREE.MeshStandardMaterial({ color: pt.color, roughness: 0.55 }));
-      bite.position.set(-0.07 + b * 0.15, 0.07, 0);
+      const bite = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.2), new THREE.MeshStandardMaterial({ color: pt.color, roughness: 0.55 }));
+      bite.position.set(-0.09 + b * 0.19, 0.1, 0);
       pg.add(bite);
     }
     pg.userData.type = pt.key;

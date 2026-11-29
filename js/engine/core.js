@@ -585,7 +585,7 @@ export class Interactions {
       spr.position.copy(item.pos).add(new THREE.Vector3(0, 1.7, 0));
       this.scene.add(spr);
       window.__sparkles = window.__sparkles || [];
-      window.__sparkles.push({ spr, base: spr.position.y, phase: Math.random() * 6.28 });
+      window.__sparkles.push({ spr, base: spr.position.y, phase: Math.random() * 6.28, item });
     }
     return item;
   }

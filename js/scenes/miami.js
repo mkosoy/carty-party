@@ -79,6 +79,50 @@ export async function miamiScene(game) {
   sign.position.set(0, 6.2, -10.6);
   scene.add(sign);
 
+  // ===== REAL E11EVEN MATCH: 24/7 neon, bottle service sparklers, dancer podiums =====
+  const openC = document.createElement('canvas');
+  openC.width = 512; openC.height = 128;
+  const oc = openC.getContext('2d');
+  oc.font = 'bold 64px Arial'; oc.textAlign = 'center';
+  oc.shadowColor = '#40e8ff'; oc.shadowBlur = 26;
+  oc.fillStyle = '#a8f0ff';
+  oc.fillText('OPEN 24 HOURS', 256, 84);
+  const openT = new THREE.CanvasTexture(openC);
+  openT.colorSpace = THREE.SRGBColorSpace;
+  const openSign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: openT, transparent: true }));
+  openSign.position.set(0, 5.4, 10.6);
+  openSign.rotation.y = Math.PI;
+  scene.add(openSign);
+  // bottle service sparklers at the vip booths — the theatrical presentation
+  const sparklers = [];
+  for (const [sx2, sz2] of [[-13.2, -6], [13.2, 2], [13.2, 7.5]]) {
+    const burst = new THREE.Group();
+    for (let sp2 = 0; sp2 < 8; sp2++) {
+      const spark = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.3), new THREE.MeshBasicMaterial({ color: 0xffd870, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      spark.rotation.z = (sp2 / 8) * Math.PI * 2;
+      spark.position.y = 0.15;
+      burst.add(spark);
+    }
+    burst.position.set(sx2, 1.15, sz2);
+    scene.add(burst);
+    sparklers.push({ grp: burst, off: Math.random() * 5 });
+  }
+  window.__e11sparklers = sparklers;
+  // dancer podiums — raised platforms with go-go dancers in the corners
+  for (const [px2, pz2] of [[-9, -7.5], [9, -7.5]]) {
+    const podium = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.5, 12), mat(0x1a1424));
+    podium.position.set(px2, 0.25, pz2);
+    scene.add(podium);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.03, 6, 24), new THREE.MeshBasicMaterial({ color: 0xff2a8a }));
+    trim.rotation.x = Math.PI / 2;
+    trim.position.set(px2, 0.5, pz2);
+    scene.add(trim);
+    const dancer = makePerson({ top: 0xff60c0, bottom: 0x302040, skin: 0xd8a878, hair: 0x1a1010, hairStyle: 'long', party: true });
+    dancer.group.position.set(px2, 0.5, pz2);
+    scene.add(dancer.group);
+    bounds.push({ minX: px2 - 1.0, maxX: px2 + 1.0, minZ: pz2 - 1.0, maxZ: pz2 + 1.0 });
+  }
+
   // volumetric light shafts: translucent additive cones catching the club haze
   for (const [sx, sz, col] of [[-4, -6, 0xff50c0], [4, -6, 0x40c0ff], [0, -10, 0xffe080], [-7, -2, 0x9060ff], [7, -2, 0x50ffc0]]) {
     const shaftMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.02, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -602,6 +646,15 @@ interactions.add({
 
       // the player controls olivia — wasd/joystick walks her around the club
       player.update(dt);
+      // sparklers flicker in waves — bottle service runs all night
+      for (const sk of (window.__e11sparklers || [])) {
+        const cyc2 = (t + sk.off) % 6;
+        sk.grp.visible = cyc2 < 1.4;
+        if (sk.grp.visible) {
+          sk.grp.rotation.y += dt * 4;
+          sk.grp.scale.setScalar(0.7 + Math.abs(Math.sin(t * 9 + sk.off)) * 0.5);
+        }
+      }
       if (typeof chatter !== 'undefined') chatter.update(dt);
       // ambient crowd murmur under the music
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 260, x: 0, z: 0, maxDist: 30, gain: 0.05, rate: 4 }); } catch {} }

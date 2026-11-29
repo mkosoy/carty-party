@@ -885,6 +885,84 @@ export async function dentistScene(game) {
   bcM.position.set(6.5, 2.0, -7.85);
   scene.add(bcM);
 
+  // ===== creative additions: treasure chest, no-cavity club, giant demo teeth =====
+  // the treasure chest — every great dentist office has the end-of-appointment prize box
+  const chest = new THREE.Group();
+  const cbody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.42), mat(0x7a4a28));
+  cbody.position.y = 0.18; chest.add(cbody);
+  const clid = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.42), mat(0x8a5a32));
+  clid.position.y = 0.42; chest.add(clid);
+  const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 0.8, roughness: 0.3 }));
+  clasp.position.set(0, 0.32, 0.22); chest.add(clasp);
+  // toys peeking out — bouncy balls and a sticky hand
+  for (const [tx2, tc] of [[-0.15, 0xe03040], [0.05, 0x30b050], [0.2, 0x3050e0]]) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshStandardMaterial({ color: tc, roughness: 0.3 }));
+    ball.position.set(tx2, 0.5, 0.02); chest.add(ball);
+  }
+  chest.position.set(6.8, 0, 4.5);
+  scene.add(chest);
+  // no-cavity club board — names of champion patients
+  const ncC = document.createElement('canvas');
+  ncC.width = 256; ncC.height = 192;
+  const nc = ncC.getContext('2d');
+  nc.fillStyle = '#f8f0d8'; nc.fillRect(0, 0, 256, 192);
+  nc.fillStyle = '#2050a0'; nc.font = 'bold 20px Georgia'; nc.textAlign = 'center';
+  nc.fillText('NO CAVITY CLUB', 128, 30);
+  nc.font = '15px Georgia'; nc.fillStyle = '#3a3a3a';
+  const names = ['Olivia K.', 'Christian M.', 'Stacy F.', 'Kylie M.', 'Mark K.', 'Joanne R.', 'Elena P.', 'Marcus T.'];
+  names.forEach((n, i) => nc.fillText(n + '  ⭐', 128, 58 + i * 16));
+  const ncT = new THREE.CanvasTexture(ncC);
+  ncT.colorSpace = THREE.SRGBColorSpace;
+  const ncBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.75), new THREE.MeshStandardMaterial({ map: ncT, roughness: 0.9 }));
+  ncBoard.position.set(-9.85, 1.9, 2);
+  ncBoard.rotation.y = Math.PI / 2;
+  scene.add(ncBoard);
+  // giant demo teeth with oversized toothbrush — the classic reception counter piece
+  const demo = new THREE.Group();
+  const gumU = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.2), new THREE.MeshStandardMaterial({ color: 0xe08090, roughness: 0.5 }));
+  gumU.position.y = 0.32; demo.add(gumU);
+  const gumL = gumU.clone(); gumL.position.y = 0.08; demo.add(gumL);
+  for (let ti = 0; ti < 5; ti++) {
+    const toothU = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.14), new THREE.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.25 }));
+    toothU.position.set(-0.18 + ti * 0.09, 0.22, 0); demo.add(toothU);
+    const toothL = toothU.clone(); toothL.position.y = 0.17; toothL.scale.y = 0.8; demo.add(toothL);
+  }
+  const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), mat(0x3060c0));
+  brush.rotation.z = 1.1; brush.position.set(0.28, 0.28, 0.1); demo.add(brush);
+  const bristles = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.05), mat(0xe8e8f0));
+  bristles.position.set(0.48, 0.36, 0.1); bristles.rotation.z = 1.1; demo.add(bristles);
+  demo.position.set(4.45, 1.05, 2.55);
+  scene.add(demo);
+
+  interactions.add({
+    pos: new THREE.Vector3(6.8, 0, 4.2), radius: 1.8, label: 'The treasure chest',
+    action: async () => {
+      player.frozen = true;
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The prize chest. Bouncy balls, sticky hands, the little foam gliders. I used to behave SO well for this chest.' },
+        { speaker: 'Dr. Fritz', text: 'Take one. You earned it. The gliders are objectively the best — do not let anyone tell you the bouncy balls.' },
+      ]);
+      player.frozen = false;
+      try { sfxChime(); } catch {}
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-9, 0, 2), radius: 1.8, label: 'No Cavity Club',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'No way — I am ON the board! Olivia K., third star down. My mom framed the little certificate.' },
+        { speaker: 'Dr. Fritz', text: 'The club is exclusive. Zero cavities, one hundred percent flossing compliance. Allegedly.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(4.45, 0, 1.6), radius: 1.6, label: 'The giant teeth',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The demo teeth. Every orthodontist has them. Somewhere there is a factory that only makes giant teeth, and business is apparently great.' },
+      ]);
+    },
+  });
   interactions.add({
     pos: new THREE.Vector3(-6.5, 0, -6.5), radius: 2.0, label: 'The x-ray',
     action: async () => {

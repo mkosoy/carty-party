@@ -346,6 +346,47 @@ export async function swapScene(game) {
   poster({ grad: ['#ff7a4a', '#c04080'], fg: '#fff8ee', title: 'REUNION', sub: 'festival x wellness', sub2: '@experiencereunion' }, -15.8, 2.2, 2, Math.PI / 2);
   poster({ bg: '#0a0a14', fg: '#40e8ff', title: 'ECHOSTAGE', sub: 'dc nightlife', sub2: 'after the swap?' }, -15.8, 2.2, 4.4, Math.PI / 2);
 
+  // ---- swapseason.org authentic references: impact counter + community board ----
+  // impact counter — real swaps track garments rehomed; big hand-lettered sign
+  const impC = document.createElement('canvas');
+  impC.width = 512; impC.height = 192;
+  const im = impC.getContext('2d');
+  im.fillStyle = '#1e3a2a'; im.fillRect(0, 0, 512, 192);
+  im.strokeStyle = '#e8d8a8'; im.lineWidth = 6; im.strokeRect(8, 8, 496, 176);
+  im.fillStyle = '#e8d8a8'; im.textAlign = 'center';
+  im.font = 'bold 64px Georgia'; im.fillText('2,847', 256, 88);
+  im.font = 'bold 26px Georgia'; im.fillText('garments rehomed', 256, 130);
+  im.font = 'italic 20px Georgia'; im.fillText('and counting — slow fashion wins', 256, 164);
+  const impT = new THREE.CanvasTexture(impC);
+  impT.colorSpace = THREE.SRGBColorSpace;
+  const impSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.85), new THREE.MeshBasicMaterial({ map: impT }));
+  impSign.position.set(0, 2.6, -9.7);
+  scene.add(impSign);
+  // community board — cork board of thank-you notes from past swappers
+  const cork = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.06), mat(0x9a7a4a));
+  cork.position.set(-8, 2.0, -9.72);
+  scene.add(cork);
+  const noteColors = [0xfff0b0, 0xffc0d0, 0xc0e8ff, 0xd0ffc0, 0xffe0c0, 0xf0d0ff];
+  for (let ni = 0; ni < 12; ni++) {
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), new THREE.MeshStandardMaterial({ color: noteColors[ni % 6], roughness: 0.95 }));
+    note.position.set(-8 - 0.85 + (ni % 4) * 0.56 + (Math.random() - 0.5) * 0.08, 2.0 - 0.45 + Math.floor(ni / 4) * 0.44 + (Math.random() - 0.5) * 0.06, -9.68);
+    note.rotation.z = (Math.random() - 0.5) * 0.2;
+    scene.add(note);
+  }
+  // 'make it a vibe' — the site's best line, in warm neon over the dj corner
+  const vibeC = document.createElement('canvas');
+  vibeC.width = 512; vibeC.height = 96;
+  const vb = vibeC.getContext('2d');
+  vb.font = 'italic bold 52px Georgia'; vb.textAlign = 'center';
+  vb.shadowColor = '#ffb040'; vb.shadowBlur = 22;
+  vb.fillStyle = '#ffd890';
+  vb.fillText('sustainable fashion, but make it a vibe', 256, 62);
+  const vibeT = new THREE.CanvasTexture(vibeC);
+  vibeT.colorSpace = THREE.SRGBColorSpace;
+  const vibeSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.82), new THREE.MeshBasicMaterial({ map: vibeT, transparent: true }));
+  vibeSign.position.set(10, 3.4, -9.6);
+  scene.add(vibeSign);
+
   // mirror corner — swaps always need somewhere to check the fit
   const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.08), mat(0xc8a040));
   mirrorFrame.position.set(15.8, 1.35, -1);
@@ -774,6 +815,24 @@ export async function swapScene(game) {
     pf.position.set(px, 2.15, 11.78);
     scene.add(pf);
     interactions.add({
+    pos: new THREE.Vector3(0, 0, -8.5), radius: 2.4, label: 'The impact counter',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Stacy', text: 'Two thousand eight hundred forty seven garments rehomed. Every swap, the number climbs. That is thousands of pieces NOT in a landfill.' },
+        { speaker: 'Christian', text: 'more taste, less waste. honestly? best tagline in the baltimore fashion ecosystem.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-8, 0, -8.5), radius: 2.2, label: 'The community board',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'these notes... \"found my wedding jacket here\". \"the red boots changed my life\". \"whoever brought the velvet blazer — thank you, I wear it every friday\".' },
+        { speaker: 'Stacy', text: 'people leave them after every swap. I read them when I need to remember why we do this.' },
+      ]);
+    },
+  });
+  interactions.add({
       pos: new THREE.Vector3(px, 0, 10.9), radius: 1.6, label: 'Poster: ' + title.split(' — ')[0],
       action: () => { showPosterOverlay(url, title); },
     });

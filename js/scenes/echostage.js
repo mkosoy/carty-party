@@ -605,6 +605,20 @@ export async function echostageScene(game) {
         ledX.fillStyle = `hsl(${hue},90%,55%)`;
         ledX.fillRect(x, 128 - h, 3, h);
       }
+      // every ~18s the wall flashes tonight's headliner — the real venue's bookings
+      const ARTISTS = ['SUBTRONICS', 'TIËSTO', 'EXCISION', 'ZEDD', 'ILLENIUM'];
+      const cyc4 = (t % 18);
+      if (cyc4 > 15.5) {
+        const name = ARTISTS[Math.floor(t / 18) % ARTISTS.length];
+        ledX.font = 'bold 42px Arial';
+        ledX.textAlign = 'center';
+        ledX.fillStyle = '#ffffff';
+        ledX.shadowColor = '#40e8ff'; ledX.shadowBlur = 14;
+        ledX.fillText(name, 128, 76);
+        ledX.font = 'bold 15px Arial';
+        ledX.fillText('★ TONIGHT ★', 128, 104);
+        ledX.shadowBlur = 0;
+      }
       ledT.needsUpdate = true;
       }
       // ---- shift logic ----

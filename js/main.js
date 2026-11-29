@@ -311,6 +311,29 @@ function tick() {
 }
 
 const titleFx = initTitle();
+// title cast chips select your playable character (same picker as the map screen)
+(function wireCastPicker() {
+  const chips = [...document.querySelectorAll('.cast-chip')];
+  const paint = (sel) => chips.forEach((c) => {
+    const active = c.dataset.cid === sel;
+    c.style.outline = active ? '2px solid #e8b64c' : '';
+    c.style.borderRadius = '14px';
+    c.style.background = active ? 'rgba(232,182,76,.18)' : '';
+  });
+  chips.forEach((chip) => {
+    const img = chip.querySelector('img');
+    const m = img && img.getAttribute('src').match(/portraits\/([a-z0-9]+)\.png/);
+    if (!m) return;
+    chip.dataset.cid = m[1];
+    chip.style.cursor = 'pointer';
+    chip.title = 'play as ' + m[1];
+    chip.addEventListener('click', () => {
+      localStorage.setItem('cp-character', chip.dataset.cid);
+      paint(chip.dataset.cid);
+    });
+  });
+  paint(localStorage.getItem('cp-character') || 'christian');
+})();
 async function startGame(sceneName) {
   sceneName = sceneName || 'airport';
   window.__currentScene = sceneName;

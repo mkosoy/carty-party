@@ -934,6 +934,67 @@ export async function dentistScene(game) {
   demo.position.set(4.45, 1.05, 2.55);
   scene.add(demo);
 
+  // the headgear reliquary — retired 1998, displayed like a museum piece
+  const case2 = new THREE.Group();
+  const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), mat(0xd8d0c0));
+  pedestal.position.y = 0.5; case2.add(pedestal);
+  const glassBox = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), new THREE.MeshStandardMaterial({ color: 0xc8d8e8, transparent: true, opacity: 0.25, roughness: 0.1, metalness: 0.3 }));
+  glassBox.position.y = 1.2; case2.add(glassBox);
+  // the headgear itself — archaic wire contraption
+  const hgBand = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.015, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0xb0b0b8, metalness: 0.7, roughness: 0.3 }));
+  hgBand.position.y = 1.22; hgBand.rotation.x = Math.PI / 2.4; case2.add(hgBand);
+  const hgWire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 5), new THREE.MeshStandardMaterial({ color: 0xb0b0b8, metalness: 0.7, roughness: 0.3 }));
+  hgWire.position.set(0, 1.15, 0.1); hgWire.rotation.x = 0.5; case2.add(hgWire);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.1), new THREE.MeshStandardMaterial({ color: 0xd8c888, metalness: 0.4, roughness: 0.4 }));
+  plaque.position.set(0, 1.02, 0.26); plaque.rotation.x = -0.4; case2.add(plaque);
+  case2.position.set(-8.5, 0, 4.6);
+  scene.add(case2);
+  // smile wall — before/after transformation grid, the pride of every ortho office
+  const swC = document.createElement('canvas');
+  swC.width = 512; swC.height = 256;
+  const sw = swC.getContext('2d');
+  sw.fillStyle = '#f4efe4'; sw.fillRect(0, 0, 512, 256);
+  sw.fillStyle = '#2a4a6a'; sw.font = 'bold 24px Georgia'; sw.textAlign = 'center';
+  sw.fillText('THE SMILE WALL', 256, 34);
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 4; c++) {
+      const fx = 46 + c * 120, fy = 62 + r * 100;
+      sw.fillStyle = ['#e8b88a', '#c88a5a', '#8a5a3a', '#f0c8a0'][(r * 4 + c) % 4];
+      sw.beginPath(); sw.arc(fx, fy, 28, 0, 7); sw.fill();
+      // smile arc — before crooked (top row), after straight (bottom row)
+      sw.strokeStyle = '#fff'; sw.lineWidth = 4;
+      sw.beginPath();
+      if (r === 0) sw.arc(fx, fy + 16, 12, 0.4, Math.PI - 0.4);
+      else sw.arc(fx, fy + 10, 14, 0.2, Math.PI - 0.2);
+      sw.stroke();
+      sw.fillStyle = '#666'; sw.font = '10px Arial';
+      sw.fillText(r === 0 ? 'before' : 'after', fx, fy + 44);
+    }
+  }
+  const swT = new THREE.CanvasTexture(swC);
+  swT.colorSpace = THREE.SRGBColorSpace;
+  const swWall = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshStandardMaterial({ map: swT, roughness: 0.9 }));
+  swWall.position.set(9.85, 2.1, -2);
+  swWall.rotation.y = -Math.PI / 2;
+  scene.add(swWall);
+
+  interactions.add({
+    pos: new THREE.Vector3(-8.5, 0, 4.0), radius: 1.8, label: 'The glass case',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'Is that... headgear? In a glass case? Like a relic?' },
+        { speaker: 'Dr. Fritz', text: 'Retired 1998. We honor the fallen. Some patients wore it to SCHOOL. Heroes, every one of them.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(9, 0, -2), radius: 1.8, label: 'The smile wall',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'Before and after. Crooked to perfect, top row to bottom row. Somewhere on the real wall is a very proud thirteen-year-old me.' },
+      ]);
+    },
+  });
   interactions.add({
     pos: new THREE.Vector3(6.8, 0, 4.2), radius: 1.8, label: 'The treasure chest',
     action: async () => {

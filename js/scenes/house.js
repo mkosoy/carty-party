@@ -1611,6 +1611,7 @@ export async function houseScene(game) {
         if (idx === -1) {
           // walked away — not a wrong pose, just back out cleanly; un-consume the interaction so it can re-fire
           if (ix) ix.done = false;
+          setObjective('Olivia #2 is still waiting for that photo — head back upstairs.');
           await dialogue.play([{ speaker: 'Olivia #2', text: 'Wait — come back! We almost had it.' }]);
           break;
         }

@@ -19,6 +19,7 @@ export async function dcScene(game) {
   const moon = new THREE.DirectionalLight(0xcfd8ff, 0.5);
   moon.position.set(-6, 18, 4);
   moon.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   scene.add(moon);
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });

@@ -16,6 +16,7 @@ export async function hopkinsScene(game) {
   const key = new THREE.DirectionalLight(0xfff4e0, 0.7);
   key.position.set(6, 14, 4);
   key.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   scene.add(key);
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });

@@ -22,6 +22,7 @@ export async function airportScene(game) {
   const sun = new THREE.DirectionalLight(0xfff2d8, 0.9);
   sun.position.set(8, 14, -6);
   sun.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(sun);
 

@@ -17,6 +17,7 @@ export async function houseScene(game) {
   scene.add(new THREE.AmbientLight(0xffe8c8, 1.15));
   const lampLight = new THREE.PointLight(0xffd9a0, 60, 40);
   lampLight.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   lampLight.shadow.mapSize.set(1024, 1024);
   lampLight.position.set(0, 4, 0);
   scene.add(lampLight);

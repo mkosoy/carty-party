@@ -17,6 +17,7 @@ export async function runclubScene(game) {
   const dusk = new THREE.DirectionalLight(0xffc890, 0.7);
   dusk.position.set(-20, 14, -8);
   dusk.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   scene.add(dusk);
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });

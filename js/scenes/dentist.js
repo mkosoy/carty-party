@@ -17,6 +17,7 @@ export async function dentistScene(game) {
   const lamp = new THREE.PointLight(0xf4faff, 18, 30);
   lamp.position.set(0, 4, 0);
   lamp.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   scene.add(lamp);
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });

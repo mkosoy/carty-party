@@ -257,6 +257,35 @@ export async function yogiScene(game) {
   followCam.setRoom(-14.5, 14.5, -9.5, 9.5);
   followCam.snap(hero.group.position, hero.group.rotation.y);
 
+  // mochi freezer + specials board visuals — anchors for the flavor interactions
+{
+  const frz = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 0.7), new THREE.MeshLambertMaterial({ color: 0xe8ecef }));
+  frz.position.set(-8, 0.55, -0.9);
+  scene.add(frz);
+  const frzTop = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.6), new THREE.MeshLambertMaterial({ color: 0x9ab8c8 }));
+  frzTop.position.set(-8, 1.12, -0.9);
+  scene.add(frzTop);
+  for (let mi = 0; mi < 3; mi++) {
+    const mochi = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshLambertMaterial({ color: [0x9ad0a0, 0xf0e0e8, 0xe8d0a0][mi] }));
+    mochi.position.set(-8.4 + mi * 0.4, 1.2, -0.9);
+    scene.add(mochi);
+  }
+  const spC = document.createElement('canvas'); spC.width = 128; spC.height = 160;
+  const spx = spC.getContext('2d');
+  spx.fillStyle = '#1a1a22'; spx.fillRect(0, 0, 128, 160);
+  spx.fillStyle = '#ffd880'; spx.font = 'bold 20px Arial'; spx.textAlign = 'center';
+  spx.fillText('TODAY', 64, 36);
+  spx.font = '15px Arial'; spx.fillStyle = '#e8e0d0';
+  spx.fillText('salmon — the move', 64, 70);
+  spx.fillText('no bronco special', 64, 100);
+  spx.fillText('closes at 9!!', 64, 130);
+  const spT = new THREE.CanvasTexture(spC);
+  const spBoard = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), new THREE.MeshBasicMaterial({ map: spT }));
+  spBoard.position.set(8, 1.7, 4.2);
+  spBoard.rotation.y = Math.PI;
+  scene.add(spBoard);
+}
+
   const interactions = new Interactions(scene);
   const say = (lines) => async () => { player.frozen = true; await dialogue.play(lines); player.frozen = false; };
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { sfxChime, positionalLoop } from '../engine/sfx.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
-import { FollowCam, PlayerController, Interactions, showObjective, setObjective, Pickups, phoneText } from '../engine/core.js';
+import { FollowCam, PlayerController, Interactions, showObjective, setObjective, Pickups, phoneText, GuideMarker } from '../engine/core.js';
 import { inventory, makeCameraMesh, makeRecordMesh, makeChatter } from '../engine/collectibles.js';
 
 // Yo Yogi Sushi — downtown crown / rio, Gaithersburg. The whole drive chapter
@@ -422,11 +422,14 @@ export async function yogiScene(game) {
   setTimeout(() => phoneText('Kayla', 'you made it before 9. I am almost impressed. the belt waits for no one'), 6000);
   window.__sceneHint = 'WASD — move · E — interact · grab sushi off the conveyor belt';
   setObjective('Yo Yogi — grab plates from the conveyor belt when they cross the glowing zone.');
+  const guide = new GuideMarker(scene);
+  guide.setTarget(4.25, 0);
 
   setTimeout(() => phoneText('Olivia', 'they close at 9. it is 8:40. order everything. trust me.'), 8000);
   setTimeout(() => phoneText('Jim', 'the unagi. you want the unagi. tell them jim sent you, it means nothing but say it anyway'), 17000);
   return {
     update(dt) {
+      guide.update(dt, player.person ? player.person.group.position : player.group.position);
       window.__sceneHooks = { interactions, player, christian: hero, self: this };
       player.update(dt);
       // ambient kitchen sizzle and chatter

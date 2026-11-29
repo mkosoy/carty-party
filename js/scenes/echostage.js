@@ -28,7 +28,7 @@ export async function echostageScene(game) {
   const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
 
   // ---- warehouse shell: 36 x 24, tall dark walls, concrete floor ----
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(36, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x141318, roughness: 0.5, metalness: 0.3 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(36, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x2e2b38, roughness: 0.5, metalness: 0.3 }));
   floor.receiveShadow = true;
   scene.add(floor);
   for (const [w, h, d, x, z] of [
@@ -329,6 +329,9 @@ export async function echostageScene(game) {
   // ---- player: the bartender, behind the counter ----
   const christian = makePerson({ photo: faces.christian, top: 0x181818, bottom: 0x22222a, hair: 0x2a1a12, skin: 0xd0a080, ...playerIdentity(faces) });
   christian.group.position.set(4, 0, 6);
+  // soft violet light follows the player — in a pitch-black club you must always see yourself
+  const playerGlow = new THREE.PointLight(0x9a8ac0, 1.6, 6);
+  scene.add(playerGlow);
   christian.group.rotation.y = Math.PI;
   scene.add(christian.group);
   const player = new PlayerController(christian, input, bounds);
@@ -590,6 +593,7 @@ export async function echostageScene(game) {
     update(dt) {
       window.__sceneHooks = { interactions, player, christian, self: this };
       player.update(dt);
+      playerGlow.position.set(christian.group.position.x, 2.2, christian.group.position.z);
       // ambient crowd murmur under the music
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 260, x: 0, z: 0, maxDist: 30, gain: 0.05, rate: 4 }); } catch {} }
       if (this._amb) this._amb.update(player.person.group.position.x, player.person.group.position.z);

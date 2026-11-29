@@ -344,6 +344,41 @@ export async function shoppingScene(game) {
     })();
   }
 
+  // mall grand piano + massage chairs — anchors for the flavor interactions
+{
+  const pianoG = new THREE.Group();
+  const pbody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.0), new THREE.MeshLambertMaterial({ color: 0x0a0a0e }));
+  pbody.position.y = 0.75;
+  pianoG.add(pbody);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 1.0), new THREE.MeshLambertMaterial({ color: 0x181820 }));
+  lid.position.set(0, 0.95, -0.15);
+  lid.rotation.x = -0.5;
+  pianoG.add(lid);
+  const keys = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.25), new THREE.MeshLambertMaterial({ color: 0xf0ead8 }));
+  keys.position.set(0, 0.72, 0.55);
+  pianoG.add(keys);
+  for (const [lx, lz] of [[-0.6, -0.35], [0.6, -0.35], [0, 0.45]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 6), new THREE.MeshLambertMaterial({ color: 0x0a0a0e }));
+    leg.position.set(lx, 0.3, lz);
+    pianoG.add(leg);
+  }
+  pianoG.position.set(0, 0, 11.5);
+  scene.add(pianoG);
+  for (const mx of [-5.8, -4.2]) {
+    const mc = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), new THREE.MeshLambertMaterial({ color: 0x6a5a6e }));
+    seat.position.y = 0.25;
+    mc.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 0.2), new THREE.MeshLambertMaterial({ color: 0x6a5a6e }));
+    back.position.set(0, 0.85, -0.25);
+    back.rotation.x = 0.2;
+    mc.add(back);
+    mc.position.set(mx, 0, 0);
+    mc.rotation.y = Math.PI;
+    scene.add(mc);
+  }
+}
+
   const interactions = new Interactions(scene);
   interactions.add({
     pos: new THREE.Vector3(10, 0, 6), radius: 2.4, label: 'The pretzel kiosk',

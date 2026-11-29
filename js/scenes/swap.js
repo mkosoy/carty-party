@@ -841,6 +841,11 @@ export async function swapScene(game) {
     const pf = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.1, 0.05), mat(0xe8e0d0));
     pf.position.set(px, 2.15, 11.78);
     scene.add(pf);
+  interactions.add({
+      pos: new THREE.Vector3(px, 0, 10.9), radius: 1.6, label: 'Poster: ' + title.split(' — ')[0],
+      action: () => { showPosterOverlay(url, title); },
+    });
+  });
     interactions.add({
     pos: new THREE.Vector3(-12.5, 0, -4.2), radius: 2.2, label: 'The mending station',
     action: async () => {
@@ -868,11 +873,7 @@ export async function swapScene(game) {
       ]);
     },
   });
-  interactions.add({
-      pos: new THREE.Vector3(px, 0, 10.9), radius: 1.6, label: 'Poster: ' + title.split(' — ')[0],
-      action: () => { showPosterOverlay(url, title); },
-    });
-  });
+
   // Kylie's Run Club flyer by the entrance — unlocks the track race
   // ===== REAL BALTIMORE MATCH: the rowhouse soul of the swap =====
   // iconic white marble steps at the entrance — THE baltimore thing

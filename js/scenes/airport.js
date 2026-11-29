@@ -78,6 +78,66 @@ export async function airportScene(game) {
     travelers.push({ tr, ph: tx, seated: false });
   }
 
+  // mid-concourse seating pods — real terminals are dense with facing seat rows.
+  // most seats empty (flights just boarded), a few holding bags + one dozing traveler
+  function seatPod(cx, cz, ry) {
+    const pod = new THREE.Group();
+    for (const side of [-1, 1]) {
+      // connected bench row: seat slab + back slab + end legs
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.07, 0.55), new THREE.MeshStandardMaterial({ color: 0x4a5a6e, roughness: 0.4, metalness: 0.5 }));
+      seat.position.set(0, 0.46, side * 0.75);
+      pod.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 0.07), new THREE.MeshStandardMaterial({ color: 0x445468, roughness: 0.4, metalness: 0.5 }));
+      back.position.set(0, 0.72, side * 0.75 + side * 0.26);
+      pod.add(back);
+      for (const lx of [-1.55, 1.55]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.4), new THREE.MeshStandardMaterial({ color: 0x2c2c34, roughness: 0.5, metalness: 0.6 }));
+        leg.position.set(lx, 0.23, side * 0.75);
+        pod.add(leg);
+      }
+    }
+    pod.position.set(cx, 0, cz);
+    pod.rotation.y = ry;
+    scene.add(pod);
+    bounds.push({ minX: cx - 1.9, maxX: cx + 1.9, minZ: cz - 1.2, maxZ: cz + 1.2 });
+    return pod;
+  }
+  // three pods filling the midfield concourse
+  seatPod(-4, 5.5, 0);
+  seatPod(6, 5.5, 0);
+  seatPod(-15, -1.5, Math.PI / 2);
+  // bags holding seats — the most airport detail there is
+  for (const [bx, bz, bc] of [[-4.8, 4.75, 0x8a4a3a], [5.3, 6.25, 0x3a3a44], [-15.9, -2.3, 0x6a5a3a]]) {
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.24), new THREE.MeshStandardMaterial({ color: bc, roughness: 0.7 }));
+    bag.position.set(bx, 0.75, bz);
+    scene.add(bag);
+  }
+  // one dozing traveler mid-concourse
+  const dz = makePerson({ top: 0x5a6a7a, bottom: 0x3a3a44, hair: 0x2a1a10, skin: 0xc89878, hairStyle: 'short', party: true });
+  dz.group.position.set(6.8, 0, 6.25);
+  dz.group.rotation.y = Math.PI;
+  scene.add(dz.group);
+  dz.sit(0.9);
+  travelers.push({ tr: dz, ph: 2.2, seated: true });
+  // overhead wayfinding sign — the big yellow-on-black airport classic
+  const wfC = document.createElement('canvas');
+  wfC.width = 1024; wfC.height = 128;
+  const wf = wfC.getContext('2d');
+  wf.fillStyle = '#0c0c10'; wf.fillRect(0, 0, 1024, 128);
+  wf.font = 'bold 56px Arial'; wf.textAlign = 'center';
+  wf.fillStyle = '#f0c828';
+  wf.fillText('← Gates B1–B20     Baggage Claim →     Ground Transport ↓', 512, 84);
+  const wfT = new THREE.CanvasTexture(wfC);
+  wfT.colorSpace = THREE.SRGBColorSpace;
+  const wfSign = new THREE.Mesh(new THREE.BoxGeometry(8, 0.9, 0.12), new THREE.MeshBasicMaterial({ map: wfT }));
+  wfSign.position.set(0, 4.4, 2);
+  scene.add(wfSign);
+  for (const wx of [-3.6, 3.6]) {
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 4), new THREE.MeshLambertMaterial({ color: 0x222226 }));
+    wire.position.set(wx, 5.5, 2);
+    scene.add(wire);
+  }
+
   // walking travelers pulling rolling suitcases — the concourse should feel in motion
   const walkers = [];
   for (let wi = 0; wi < 4; wi++) {

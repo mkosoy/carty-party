@@ -259,6 +259,54 @@ export async function runclubScene(game) {
   const roofline = new THREE.Mesh(new THREE.BoxGeometry(27, 0.6, 9), mat(0x3a3230));
   roofline.position.set(0, 7.2, -42);
   scene.add(roofline);
+  // bleachers along the home straight — the aluminum grandstand every school track has
+  const bleach = new THREE.Group();
+  for (let row = 0; row < 4; row++) {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 0.5), mat(0x9aa2ac));
+    bench.position.set(0, 0.6 + row * 0.55, row * -0.62);
+    bleach.add(bench);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 0.12), mat(0x7a828c));
+    step.position.set(0, 0.35 + row * 0.55, row * -0.62 - 0.25);
+    bleach.add(step);
+  }
+  for (const fx of [-6.8, 0, 6.8]) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.8, 2.6), mat(0x666e78));
+    frame.position.set(fx, 1.2, -0.9);
+    bleach.add(frame);
+  }
+  bleach.position.set(-20, 0, 0);
+  scene.add(bleach);
+  // scoreboard beyond the far end — dark board, glowing home/away
+  const sbCanvas = document.createElement('canvas');
+  sbCanvas.width = 256; sbCanvas.height = 128;
+  const scx = sbCanvas.getContext('2d');
+  scx.fillStyle = '#14181f'; scx.fillRect(0, 0, 256, 128);
+  scx.fillStyle = '#ffd24a'; scx.font = 'bold 28px monospace'; scx.textAlign = 'center';
+  scx.fillText('WOOTTON', 128, 36);
+  scx.fillStyle = '#7ac8ff'; scx.font = 'bold 22px monospace';
+  scx.fillText('PATRIOTS  00', 128, 72);
+  scx.fillStyle = '#ff8a5a';
+  scx.fillText('GUEST     00', 128, 102);
+  const sbTex = new THREE.CanvasTexture(sbCanvas);
+  sbTex.colorSpace = THREE.SRGBColorSpace;
+  const sb = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshBasicMaterial({ map: sbTex }));
+  sb.position.set(0, 4.2, 38);
+  sb.rotation.y = Math.PI;
+  scene.add(sb);
+  const sbPost1 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 6), mat(0x555d68));
+  sbPost1.position.set(-1.8, 1.6, 38);
+  scene.add(sbPost1);
+  const sbPost2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 6), mat(0x555d68));
+  sbPost2.position.set(1.8, 1.6, 38);
+  scene.add(sbPost2);
+  // yard lines across the infield turf
+  for (let yl = -5; yl <= 5; yl++) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 0.12), new THREE.MeshBasicMaterial({ color: 0xd8e0d8, transparent: true, opacity: 0.5 }));
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, 0.08, yl * 1.1);
+    scene.add(line);
+  }
+
   // lit windows
   for (let i = 0; i < 10; i++) {
     const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.6), new THREE.MeshBasicMaterial({ color: 0xffd890 }));

@@ -1363,7 +1363,7 @@ export async function houseScene(game) {
   });
 
   interactions.add({
-    pos: new THREE.Vector3(-6.2, 0, 5.2), radius: 2, label: 'Warm up by the fire', floor: 'ground',
+    pos: new THREE.Vector3(2.5, 0, -4.2), radius: 2, label: 'Warm up by the fire', floor: 'ground',
     action: async () => {
       await dialogue.play([
         { speaker: 'Christian', text: 'That is a proper fire. Jim does not mess around with the fire.' },

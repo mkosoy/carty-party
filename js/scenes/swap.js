@@ -744,6 +744,7 @@ export async function swapScene(game) {
   followCam.setRoom(-16.5, 16.5, -11.5, 11.5);
   followCam.snap(christian.group.position, christian.group.rotation.y);
   const player = new PlayerController(christian, input, bounds);
+  
   const interactions = new Interactions(scene);
   const guide = new GuideMarker(scene);
   guide.setTarget(-4, 8);
@@ -1306,6 +1307,15 @@ export async function swapScene(game) {
       ]);
       showObjective('🍵 matcha acquired. antioxidants +5.', 2500);
       player.frozen = false;
+    },
+  });
+
+  interactions.add({
+    pos: new THREE.Vector3(13.2, 0, 5.5), radius: 2.4, label: 'The DJ booth',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Stacy', text: 'The DJ is a local small-business collab — she does the vintage shop on weekends and decks at swaps. The vibe is the whole point. Nobody swaps in silence.' },
+      ]);
     },
   });
 

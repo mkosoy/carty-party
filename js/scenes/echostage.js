@@ -234,10 +234,10 @@ export async function echostageScene(game) {
   // ---- the dance crowd — dense, moving with the beat ----
   const crowd = [];
   const palette = [0x8a3a4a, 0x3a5a8a, 0x4a7a4a, 0x6a3a6a, 0xa06a30, 0x3a8a8a, 0xb0b0b0];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 24; i++) {
     const p = makePerson({ top: palette[i % palette.length], bottom: 0x1a1a22, hair: [0x2a1a12, 0x1a1a1a, 0x6a5a4a, 0x4a3a20][i % 4], skin: [0xd0a080, 0xc89878, 0x8a5a3a, 0xe0b090][i % 4], party: true });
-    const cx = -8 + (i % 5) * 4 + (Math.random() - 0.5) * 1.6;
-    const cz = -4 + Math.floor(i / 5) * 3.4 + (Math.random() - 0.5) * 1.4;
+    const cx = -9 + (i % 6) * 3.4 + (Math.random() - 0.5) * 1.6;
+    const cz = -4.5 + Math.floor(i / 6) * 2.6 + (Math.random() - 0.5) * 1.4;
     p.group.position.set(cx, 0, cz);
     p.group.rotation.y = Math.PI + (Math.random() - 0.5) * 0.8;
     scene.add(p.group);

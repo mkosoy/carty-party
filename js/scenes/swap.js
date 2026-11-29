@@ -387,6 +387,32 @@ export async function swapScene(game) {
   vibeSign.position.set(10, 3.4, -9.6);
   scene.add(vibeSign);
 
+  // mending station — the slow-fashion repair corner: sewing machine, thread wall, patches
+  const mend = new THREE.Group();
+  const mTable = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.9), mat(0x7a5a3a));
+  mTable.position.y = 0.85; mend.add(mTable);
+  for (const [lx2, lz2] of [[-0.8, -0.35], [0.8, -0.35], [-0.8, 0.35], [0.8, 0.35]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 6), mat(0x5a4a3a));
+    leg.position.set(lx2, 0.42, lz2); mend.add(leg);
+  }
+  // sewing machine — classic shape: body, arm, needle post
+  const smBody = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.18), mat(0xd8d8e0));
+  smBody.position.set(-0.2, 1.0, 0); mend.add(smBody);
+  const smArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.14), mat(0xd8d8e0));
+  smArm.position.set(-0.2, 1.16, 0); mend.add(smArm);
+  const smPost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.12), mat(0xc0c0c8));
+  smPost.position.set(-0.38, 1.05, 0); mend.add(smPost);
+  // spools of thread in a row — rainbow
+  for (let sp3 = 0; sp3 < 6; sp3++) {
+    const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 8), mat([0xe03040, 0x3050e0, 0x30b050, 0xe0a020, 0xc040c0, 0x30c0c0][sp3]));
+    spool.position.set(0.3 + sp3 * 0.09, 0.93, 0.2);
+    mend.add(spool);
+  }
+  mend.position.set(-12.5, 0, -5);
+  mend.rotation.y = 0.6;
+  scene.add(mend);
+  bounds.push({ minX: -13.6, maxX: -11.5, minZ: -6, maxZ: -4.1 });
+
   // mirror corner — swaps always need somewhere to check the fit
   const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.08), mat(0xc8a040));
   mirrorFrame.position.set(15.8, 1.35, -1);
@@ -815,6 +841,15 @@ export async function swapScene(game) {
     pf.position.set(px, 2.15, 11.78);
     scene.add(pf);
     interactions.add({
+    pos: new THREE.Vector3(-12.5, 0, -4.2), radius: 2.2, label: 'The mending station',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Stacy', text: 'The mending station. Rip a seam? Loose button? Fix it here instead of tossing it. Half of slow fashion is just a needle and fifteen minutes.' },
+        { speaker: 'Christian', text: 'I fixed a button once. crooked. ugly. my favorite button. it has personality now.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(0, 0, -8.5), radius: 2.4, label: 'The impact counter',
     action: async () => {
       await dialogue.play([

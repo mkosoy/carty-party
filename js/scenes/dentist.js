@@ -531,6 +531,25 @@ export async function dentistScene(game) {
   followCam.offset.set(0, 2.3, 3.9);
   followCam.snap(olivia.group.position, olivia.group.rotation.y);
   const player = new PlayerController(olivia, input, bounds);
+  // waiting room magazine table + kids corner
+{
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.03, 18), new THREE.MeshLambertMaterial({ color: 0x5080b0 }));
+  rug.position.set(-3.5, 0.02, 7.5);
+  scene.add(rug);
+  const beadBase = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), new THREE.MeshLambertMaterial({ color: 0xb08040 }));
+  beadBase.position.set(-3.5, 0.1, 7.5);
+  scene.add(beadBase);
+  const beadWire = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 6, 20), new THREE.MeshLambertMaterial({ color: 0xd0d0d0 }));
+  beadWire.position.set(-3.5, 0.35, 7.5);
+  scene.add(beadWire);
+  const beadCols = [0xff4040, 0x40c0ff, 0xffe040];
+  for (let bi = 0; bi < 3; bi++) {
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshLambertMaterial({ color: beadCols[bi] }));
+    bead.position.set(-3.5 + Math.cos(bi * 2.1) * 0.18, 0.35 + Math.sin(bi * 2.1) * 0.18, 7.5);
+    scene.add(bead);
+  }
+}
+
   const interactions = new Interactions(scene);
 
   // intro dialogue
@@ -1171,6 +1190,16 @@ export async function dentistScene(game) {
           game.switchScene(houseScene);
         }
       }
+    },
+  });
+
+ interactions.add({
+    pos: new THREE.Vector3(-3.5, 0, 7.5), radius: 2.3, label: 'The kids corner',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The kids corner. One bead maze, four broken crayons, and a puzzle missing exactly one piece. The universal constant of waiting rooms.' },
+        { speaker: 'Christian', text: 'the missing piece is always the same piece. somewhere there is a warehouse of all the missing pieces, laughing at us.' },
+      ]);
     },
   });
 

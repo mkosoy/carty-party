@@ -1087,7 +1087,7 @@ export async function dentistScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(4.4, 0, 2.6), radius: 2.0, label: 'Nicole — front desk',
+    pos: new THREE.Vector3(4.4, 0, 2.6), radius: 1.3, label: 'Nicole — front desk',
     action: async () => {
       player.frozen = true;
       await dialogue.play([
@@ -1152,7 +1152,7 @@ export async function dentistScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(4.5, 0, 3), radius: 2.0, label: 'The goodie drawer',
+    pos: new THREE.Vector3(4.5, 0, 3.4), radius: 1.2, label: 'The goodie drawer',
     action: async () => {
       player.frozen = true;
       await dialogue.play([

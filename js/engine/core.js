@@ -255,11 +255,13 @@ export class GuideMarker {
     this._pv = new THREE.Vector3();
   }
   setTarget(x, z) {
+    window.__guideTarget = { x, z };
     this.group.position.set(x, 0, z);
     this.group.visible = true;
     this.target = { x, z };
   }
   clear() {
+    window.__guideTarget = null;
     this.group.visible = false;
     this.target = null;
     for (const a of (this.arrows || [])) a.visible = false;

@@ -1025,7 +1025,6 @@ export async function airportScene(game) {
       } else if (near && !near.hidden && !player.frozen) {
         prompt.textContent = 'E — ' + (near.label || 'interact');
         prompt.classList.remove('hidden');
-        prompt.textContent = 'E';
         if (input.consumeInteract()) {
           if (near.once) near.done = true;
           prompt.classList.add('hidden');

@@ -67,8 +67,6 @@ export class Input {
     // open advances it — phone users instinctively tap the screen, not the box
     const tapCands = new Map();
     document.addEventListener('touchstart', (e) => {
-      const box = document.getElementById('dialogue-box');
-      if (!box || box.classList.contains('hidden')) return;
       for (const t of e.changedTouches) {
         if (t.target.closest('button') || t.target.closest('.hud') || t.target.closest('#joystick-zone') || t.target.closest('#dialogue-box')) continue;
         tapCands.set(t.identifier, { x: t.clientX, y: t.clientY, t: performance.now() });
@@ -79,7 +77,14 @@ export class Input {
         const c = tapCands.get(t.identifier);
         if (!c) continue;
         tapCands.delete(t.identifier);
-        if (performance.now() - c.t < 350 && Math.hypot(t.clientX - c.x, t.clientY - c.y) < 14) this.advanceQueued = true;
+        if (!(performance.now() - c.t < 350 && Math.hypot(t.clientX - c.x, t.clientY - c.y) < 14)) continue;
+        const box = document.getElementById('dialogue-box');
+        const dialogueOpen = box && !box.classList.contains('hidden');
+        if (dialogueOpen) { this.advanceQueued = true; continue; }
+        // when the gold interaction prompt is up, a quick tap IS the interact —
+        // phone users tap the thing that says "E — Watch TV", not a separate button
+        const prompt = document.getElementById('interact-prompt');
+        if (prompt && !prompt.classList.contains('hidden')) this.interactQueued = true;
       }
     }, { passive: true });
 

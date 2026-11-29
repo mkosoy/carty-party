@@ -455,18 +455,18 @@ export async function yogiScene(game) {
     lg.fillText(p, 40 + i * 44, 108);
   });
   interactions.add({
-    pos: new THREE.Vector3(-8, 0, 0), radius: 2.3, label: 'The topping wall',
+    pos: new THREE.Vector3(-8, 0, 0), radius: 2.3, label: 'The mochi freezer',
     action: async () => {
       await dialogue.play([
-        { speaker: 'Olivia', text: 'The topping wall. Boba pearls, mochi, strawberry popping bubbles. There is no wrong answer except the gold plate.' },
+        { speaker: 'Olivia', text: 'The mochi freezer. Green tea mochi ice cream is the correct end to a conveyor meal. This is not an opinion, it is physics.' },
       ]);
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(8, 0, 5), radius: 2.3, label: 'The flavor board',
+    pos: new THREE.Vector3(8, 0, 5), radius: 2.3, label: 'The specials board',
     action: async () => {
       await dialogue.play([
-        { speaker: 'Christian', text: 'rotating flavors. taro is a personality test. plain tart is a power move. no one in history has chosen plain tart on purpose.' },
+        { speaker: 'Christian', text: 'the specials board. chef\u2019s choice is a trust exercise. the bronco special remains, as always, not on the menu.' },
       ]);
     },
   });

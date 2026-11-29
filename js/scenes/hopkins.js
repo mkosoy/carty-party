@@ -328,15 +328,7 @@ export async function hopkinsScene(game) {
   ]) });
 
 
-  interactions.add({
-    pos: new THREE.Vector3(0, 0, -8), radius: 2.3, label: 'The whiteboard',
-    action: async () => {
-      await dialogue.play([
-        { speaker: 'Christian', text: 'The whiteboard. Someone wrote a protein folding pathway and someone else erased a corner of it for their grocery list. Science is a war over whiteboard territory.' },
-      ]);
-    },
-  });
-  interactions.add({
+ interactions.add({
     pos: new THREE.Vector3(-10, 0, 3), radius: 2.3, label: 'The incubator',
     action: async () => {
       await dialogue.play([

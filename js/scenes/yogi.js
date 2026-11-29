@@ -366,7 +366,7 @@ export async function yogiScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(0, 0, -8), radius: 2.4, label: 'The sacred sign',
+    pos: new THREE.Vector3(0, 0, -8), radius: 2.4, label: 'The sacred sign', once: true,
     action: async () => {
       player.frozen = true;
       await dialogue.play([

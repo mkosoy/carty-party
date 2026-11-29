@@ -486,6 +486,32 @@ export async function miamiScene(game) {
   window.__miamiDanceoff = doff;
   const MOVES = ['wave', 'sway', 'pump', 'spin'];
   interactions.add({
+    pos: new THREE.Vector3(0, 0, 9.5), radius: 2.6, label: 'Open 24 hours',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'Open. Twenty four. Hours. The club does not close. People have breakfast here. At the club. At 9am. With the music still on.' },
+        { speaker: 'Christian', text: 'miami looked at every law of nature and said no thank you. I respect it more than anything in this world.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(12, 0, 2), radius: 2.2, label: 'Bottle service',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'the sparklers. they bring the bottles out with actual sparklers like a tiny independence day marching through the club.' },
+        { speaker: 'Olivia', text: 'Every single table turns to watch. Every time. It never gets old — that IS the point.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-9, 0, -6), radius: 2.0, label: 'The podiums',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'The dancers never stop either. Trapeze at 3am, podium dancers at 5. E11EVEN does not believe in winding down.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(0, 0, 0), radius: 3.0, label: 'DANCE-OFF!',
     action: async () => {
       if (doff.active || doff.cooldown > 0) return;

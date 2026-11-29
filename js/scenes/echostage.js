@@ -198,6 +198,34 @@ export async function echostageScene(game) {
   trophy.position.set(17.2, 4.6, -3);
   scene.add(trophy);
 
+  // confetti cannons at the stage front corners — colored paper storms on the drop
+  const confetti = [];
+  const confCols = [0xff4080, 0x40c0ff, 0xffe040, 0x40ff80, 0xff8040, 0xc040ff];
+  for (const ccx of [-5.5, 5.5]) {
+    const pieces = [];
+    for (let cp = 0; cp < 22; cp++) {
+      const piece = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.1), new THREE.MeshBasicMaterial({ color: confCols[cp % 6], transparent: true, opacity: 0, side: THREE.DoubleSide }));
+      piece.position.set(ccx, 2, -7.2);
+      scene.add(piece);
+      pieces.push({ mesh: piece, seed: Math.random() * 10, drift: (Math.random() - 0.5) * 1.6 });
+    }
+    confetti.push({ x: ccx, pieces });
+  }
+  window.__confettiCannons = confetti;
+
+  // entrance door + bouncer — the warehouse door on queens chapel rd
+  const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.0, 0.15), mat(0x14181e));
+  door.position.set(-8, 1.5, 11.75);
+  scene.add(door);
+  const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.3), new THREE.MeshBasicMaterial({ color: 0x30c8ff }));
+  doorGlow.position.set(-8, 3.2, 11.68);
+  doorGlow.rotation.y = Math.PI;
+  scene.add(doorGlow);
+  const bouncer = makePerson({ top: 0x101014, bottom: 0x181818, hair: 0x0a0a0a, skin: 0x8a5a3a, height: 1.12 });
+  bouncer.group.position.set(-6.2, 0, 10.6);
+  bouncer.group.rotation.y = Math.PI;
+  scene.add(bouncer.group);
+
   // performer on stage — silhouette bouncing
   const performer = makePerson({ top: 0x101010, bottom: 0x101010, hair: 0x0a0a0a, skin: 0x8a6a52 });
   performer.group.position.set(0, 1.0, -9.8);
@@ -439,6 +467,15 @@ export async function echostageScene(game) {
     },
   });
   interactions.add({
+    pos: new THREE.Vector3(-6.2, 0, 9.5), radius: 2.2, label: 'The bouncer',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'That man has personally decided who does and does not get to hear the drop. A terrifying amount of power.' },
+        { speaker: 'Mark', text: 'he remembered my name once. greatest night of my life. never told anyone. until now.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(-14, 0, 0), radius: 2.6, label: 'The west wall neon',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'Warehouse outside, cathedral inside. Queens Chapel Rd keeps its secrets well.' }]);
@@ -525,6 +562,24 @@ export async function echostageScene(game) {
           cy.mesh.scale.y = 1 + cyc * 1.6;
         } else {
           cy.mesh.material.opacity = 0;
+        }
+      }
+      // confetti storms — fire right after each cryo wave on the same 7s cycle
+      for (const cf of confetti) {
+        const cyc3 = (ct + 2.0) % 7;
+        for (const pc of cf.pieces) {
+          if (cyc3 < 2.6) {
+            const fall = cyc3 * (1.6 + pc.seed * 0.12);
+            pc.mesh.position.x = cf.x + pc.drift * cyc3 * 0.7;
+            pc.mesh.position.y = Math.max(0.1, 4.6 - fall);
+            pc.mesh.position.z = -7.2 + Math.sin(ct * 2 + pc.seed) * 0.8;
+            pc.mesh.material.opacity = 0.95;
+            pc.mesh.rotation.x += dt * 3 + pc.seed * dt;
+            pc.mesh.rotation.y += dt * 2;
+          } else {
+            pc.mesh.material.opacity = 0;
+            pc.mesh.position.y = 4.6;
+          }
         }
       }
       // LED wall waveform — throttled to ~15fps: full canvas re-upload every

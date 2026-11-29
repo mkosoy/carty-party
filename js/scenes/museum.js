@@ -286,17 +286,6 @@ export async function museumScene(game) {
 
   const interactions = new Interactions(scene);
   const say = (lines) => async () => { player.frozen = true; await dialogue.play(lines); player.frozen = false; };
-  interactions.add({ pos: new THREE.Vector3(7, 0, 6), radius: 2.0, label: 'Touch the moon rock',
-    action: async () => {
-      player.frozen = true;
-      await dialogue.play([
-        { speaker: 'Mark', text: 'A piece of the actual moon. Apollo 17. Four billion years old and I just put my thumb on it. My thumb is now technically space-tested.' },
-        { speaker: 'Christian', text: 'every kid in DC has touched this exact rock. it is the most-touched rock in human history. probably. do not fact check me.' },
-      ]);
-      player.frozen = false;
-      try { sfxChime(); } catch {}
-    },
-  });
   interactions.add({ pos: new THREE.Vector3(-8, 0, -4), radius: 3.4, label: 'The red biplane', action: say([
     { speaker: 'Mark', text: 'Fabric and wire and pure audacity. People flew these before radio. Before parachutes, sometimes.' },
   ]) });

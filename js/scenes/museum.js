@@ -439,10 +439,13 @@ export async function museumScene(game) {
   window.__museumWright = wg;
   window.addEventListener('keydown', (e) => { if (wg.active && (e.key === 'e' || e.key === 'E')) wg.mashes++; });
   // mobile: the E/action button is #action-btn — count its taps too
+  // mash counts taps anywhere on the play area — players naturally hammer the
+  // middle of the screen, not the small action button. UI chrome is excluded.
   document.addEventListener('touchstart', (e) => {
     if (!wg.active) return;
     const t = e.target;
-    if (t && (t.id === 'action-btn' || (t.closest && t.closest('#action-btn')))) wg.mashes++;
+    if (t && t.closest && t.closest('#exit-to-menu, #map-open, #menu-button, #cp-map, #dialogue-box')) return;
+    wg.mashes++;
   }, { passive: true });
   interactions.add({ pos: new THREE.Vector3(-5.5, 0, 6.5), radius: 2.2, label: 'Pedal the Wright Flyer', action: async () => {
     if (wg.active || wg.cooldown > 0) return;

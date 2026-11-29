@@ -184,7 +184,7 @@ export async function hopkinsScene(game) {
       sfxChime();
             showObjective(`🧪 sample ${st.got}/5 collected`, 1800);
       if (st.got >= 5) finish(true);
-    });
+    }, false);
   });
   const hud = document.createElement('div');
   hud.style.cssText = 'position:fixed;top:108px;left:50%;transform:translateX(-50%);z-index:40;display:none;color:#fff;font:bold 16px Arial;text-shadow:0 2px 6px #000';

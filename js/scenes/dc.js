@@ -87,6 +87,33 @@ export async function dcScene(game) {
   }
   tree.position.set(6, 0, -14);
   scene.add(tree);
+  // the real National Christmas Tree has a model train village circling its base
+  const trainG = new THREE.Group();
+  const trackRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.05, 6, 40), new THREE.MeshLambertMaterial({ color: 0x6a5a4a }));
+  trackRing.rotation.x = Math.PI / 2;
+  trackRing.position.y = 0.06;
+  trainG.add(trackRing);
+  const trainCars = [];
+  const carCols = [0xc03030, 0x3060c0, 0x30a050, 0xd0a030];
+  for (let ci = 0; ci < 4; ci++) {
+    const car = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.2), new THREE.MeshLambertMaterial({ color: carCols[ci] }));
+    body.position.y = 0.2;
+    car.add(body);
+    if (ci === 0) {
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.18), new THREE.MeshLambertMaterial({ color: 0x282828 }));
+      cab.position.set(-0.08, 0.36, 0);
+      car.add(cab);
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 6), new THREE.MeshLambertMaterial({ color: 0x181818 }));
+      stack.position.set(0.1, 0.36, 0);
+      car.add(stack);
+    }
+    trainG.add(car);
+    trainCars.push(car);
+  }
+  trainG.position.set(6, 0, -14);
+  scene.add(trainG);
+  let trainTheta = 0;
   const treeGlow = new THREE.PointLight(0xffe8b0, 30, 25);
   treeGlow.position.set(6, 4, -12);
   scene.add(treeGlow);
@@ -678,6 +705,12 @@ export async function dcScene(game) {
         christian.group.rotation.x = 0;
       }
       player.update(dt);
+      trainTheta += dt * 0.5;
+      for (let ci = 0; ci < 4; ci++) {
+        const a = trainTheta - ci * 0.24;
+        trainCars[ci].position.set(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6);
+        trainCars[ci].rotation.y = -a - Math.PI / 2;
+      }
       // finale fireworks: periodic bursts + particle integration
       if (window.__fireworks && window.__fireworks.active) {
         const fw2 = window.__fireworks;

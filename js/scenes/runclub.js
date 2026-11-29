@@ -443,6 +443,7 @@ export async function runclubScene(game) {
 
   let t = 0;
   return {
+
     update(dt) {
       window.__sceneHooks = { christian: kylie, self: this };
       // ambient evening air on the track

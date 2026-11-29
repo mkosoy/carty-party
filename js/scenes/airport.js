@@ -722,6 +722,23 @@ export async function airportScene(game) {
   // tv watched, then phone rings.
 
   interactions.add({
+    pos: new THREE.Vector3(9, 0, -8), radius: 2.6, label: 'The mobile lounge',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'The mobile lounge. Dulles looked at the jet bridge and said no — we will drive the passengers around in a building. A building on wheels.' },
+        { speaker: 'Stacy', text: 'they are ridiculous and I love them. riding in a room. a room that drives. planes are jealous of it.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-11, 0, 2), radius: 2.4, label: 'Duty free',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'Duty free. Giant bottles of perfume and whiskey priced for people who just found out their flight is delayed and have given up.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(-6, 0, 10.8),
     radius: 3.6,
     label: 'Watch TV',

@@ -261,6 +261,23 @@ export async function hopkinsScene(game) {
   scene.add(wbM);
 
   interactions.add({
+    pos: new THREE.Vector3(-6, 0, -4), radius: 2.4, label: 'The microscope',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Stacy', text: 'Look — chesapeake bay microfauna. Tiny little guys doing tiny little jobs. This one is the size of a comma and it matters more than most meetings.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(7, 0, -5), radius: 2.4, label: 'The minus-eighty freezer',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Stacy', text: 'Minus eighty degrees. Samples from the seventies in there. It hums like it is guarding something ancient — which honestly it is.' },
+        { speaker: 'Christian', text: 'do not lick the freezer. that is a joke but also it is the most important lab safety rule.' },
+      ]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(-7, 0, -5), radius: 2.0, label: 'The fume hood',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'The fume hood. For science too dangerous for open air. What are you people cooking in here?' },

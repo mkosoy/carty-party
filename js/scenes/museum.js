@@ -268,8 +268,35 @@ export async function museumScene(game) {
   followCam.setRoom(-17.5, 17.5, -10.5, 10.5);
   followCam.snap(hero.group.position, hero.group.rotation.y);
 
+  // the touchable moon rock — the real museum's most beloved interactive, a
+  // small dark stone under glass with a worn-smooth spot from millions of hands
+  const rockGrp = new THREE.Group();
+  const rockPed = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.0, 10), mat(0x3a3a44));
+  rockPed.position.y = 0.5; rockGrp.add(rockPed);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0x4a4a50, roughness: 0.55, metalness: 0.1 }));
+  rock.position.y = 1.12; rock.rotation.set(0.4, 0.7, 0.2); rockGrp.add(rock);
+  // glass cover ring leaving the top open — you touch the actual rock
+  const cover = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.3, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8d8e8, transparent: true, opacity: 0.22, roughness: 0.1, side: THREE.DoubleSide }));
+  cover.position.y = 1.08; rockGrp.add(cover);
+  const rimLight = new THREE.PointLight(0xfff0c0, 1.2, 2.5);
+  rimLight.position.set(0, 1.6, 0); rockGrp.add(rimLight);
+  rockGrp.position.set(7, 0, 6);
+  scene.add(rockGrp);
+  bounds.push({ minX: 6.4, maxX: 7.6, minZ: 5.4, maxZ: 6.6 });
+
   const interactions = new Interactions(scene);
   const say = (lines) => async () => { player.frozen = true; await dialogue.play(lines); player.frozen = false; };
+  interactions.add({ pos: new THREE.Vector3(7, 0, 6), radius: 2.0, label: 'Touch the moon rock',
+    action: async () => {
+      player.frozen = true;
+      await dialogue.play([
+        { speaker: 'Mark', text: 'A piece of the actual moon. Apollo 17. Four billion years old and I just put my thumb on it. My thumb is now technically space-tested.' },
+        { speaker: 'Christian', text: 'every kid in DC has touched this exact rock. it is the most-touched rock in human history. probably. do not fact check me.' },
+      ]);
+      player.frozen = false;
+      try { sfxChime(); } catch {}
+    },
+  });
   interactions.add({ pos: new THREE.Vector3(-8, 0, -4), radius: 3.4, label: 'The red biplane', action: say([
     { speaker: 'Mark', text: 'Fabric and wire and pure audacity. People flew these before radio. Before parachutes, sometimes.' },
   ]) });

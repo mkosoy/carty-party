@@ -467,6 +467,16 @@ export async function echostageScene(game) {
     },
   });
   interactions.add({
+    pos: new THREE.Vector3(4.5, 0, -6.5), radius: 2.4, label: 'Fire the cryo cannon',
+    action: async () => {
+      // manual override — blast both jets right now, plus a cheer sting
+      for (const cy of cryos) cy.phase = -(performance.now() / 1000) % 7;
+      window.__cryoManual = performance.now();
+      try { sfxChime(); } catch {}
+      await dialogue.play([{ speaker: 'Christian', text: 'I FIRED THE CANNON. they let me fire the cannon. best shift ever. do not tell the manager.' }]);
+    },
+  });
+  interactions.add({
     pos: new THREE.Vector3(-6.2, 0, 9.5), radius: 2.2, label: 'The bouncer',
     action: async () => {
       await dialogue.play([

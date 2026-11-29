@@ -446,6 +446,24 @@ export async function echostageScene(game) {
   scene.add(ml);
 }
 
+  // crowd-control barricade rail in front of the stage — signature big-room concert detail
+{
+  const railM = new THREE.MeshLambertMaterial({ color: 0x9aa0a8 });
+  for (const rx of [-4.5, 0, 4.5]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 0.08), railM);
+    rail.position.set(rx, 1.05, -7.2);
+    scene.add(rail);
+    const railLow = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.06, 0.06), railM);
+    railLow.position.set(rx, 0.55, -7.2);
+    scene.add(railLow);
+    for (const px of [-1.9, 0, 1.9]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6), railM);
+      post.position.set(rx + px, 0.55, -7.2);
+      scene.add(post);
+    }
+  }
+}
+
   const interactions = new Interactions(scene);
   interactions.add({
     pos: new THREE.Vector3(-15, 0, 0), radius: 2.2, label: 'The second bar',

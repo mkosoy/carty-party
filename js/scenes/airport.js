@@ -713,6 +713,31 @@ export async function airportScene(game) {
     { minX: 29.4, maxX: 30, minZ: -13, maxZ: 13 },
     { minX: -30, maxX: -29.4, minZ: -13, maxZ: 13 },
   ]);
+  // security line stanchions + moving walkway strip
+{
+  const stM = new THREE.MeshLambertMaterial({ color: 0x505860 });
+  const beltM = new THREE.MeshLambertMaterial({ color: 0x2040a0 });
+  for (let si = 0; si < 4; si++) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.0, 8), stM);
+    post.position.set(-21.5 + si * 1.0, 0.5, 8.3);
+    scene.add(post);
+    const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.0, 8), stM);
+    post2.position.set(-21.5 + si * 1.0, 0.5, 7.2);
+    scene.add(post2);
+    if (si < 3) {
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.02), beltM);
+      belt.position.set(-21 + si * 1.0, 0.85, 8.3);
+      scene.add(belt);
+    }
+  }
+  const ww = new THREE.Mesh(new THREE.BoxGeometry(14, 0.04, 1.6), new THREE.MeshLambertMaterial({ color: 0x353a40 }));
+  ww.position.set(12, 0.03, 8);
+  scene.add(ww);
+  const wwStripe = new THREE.Mesh(new THREE.BoxGeometry(14, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: 0xffc040 }));
+  wwStripe.position.set(12, 0.04, 7.1);
+  scene.add(wwStripe);
+}
+
   const interactions = new Interactions(scene);
   const guide = new GuideMarker(scene);
   guide.setTarget(-6, 10.8);
@@ -949,6 +974,24 @@ export async function airportScene(game) {
       player.frozen = false;
     },
   });
+  interactions.add({
+    pos: new THREE.Vector3(-20, 0, 8), radius: 2.5, label: 'The security line',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'The security line. Somewhere in it a man is removing his belt with the confidence of a thousand winds. We are all just liquids in little bags.' },
+        { speaker: 'Olivia', text: 'You packed wraps in your carry-on once. Once. TSA wrote a poem about it.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(14, 0, 8), radius: 2.4, label: 'The moving walkway',
+    action: async () => {
+      await dialogue.play([
+        { speaker: 'Christian', text: 'The moving walkway. You may use it. You may NOT stand still on the left side. This is the only law at Dulles and it is sacred.' },
+      ]);
+    },
+  });
+
 
   // parked jet visible through the windows at the gate — big tail fin anchor
   const parked = new THREE.Group();

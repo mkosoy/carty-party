@@ -1694,6 +1694,7 @@ export async function houseScene(game) {
   interactions.add({
     pos: new THREE.Vector3(7.3, 0, -3),
     radius: 2.0,
+    floor: 'ground',
     label: 'Browse the shelf',
     action: async () => {
       player.frozen = true;

@@ -408,10 +408,10 @@ export async function swapScene(game) {
     spool.position.set(0.3 + sp3 * 0.09, 0.93, 0.2);
     mend.add(spool);
   }
-  mend.position.set(-12.5, 0, -5);
+  mend.position.set(-13.2, 0, 1.5);
   mend.rotation.y = 0.6;
   scene.add(mend);
-  bounds.push({ minX: -13.6, maxX: -11.5, minZ: -6, maxZ: -4.1 });
+  bounds.push({ minX: -14.3, maxX: -12.2, minZ: 0.5, maxZ: 2.4 });
 
   // mirror corner — swaps always need somewhere to check the fit
   const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.08), mat(0xc8a040));
@@ -847,7 +847,7 @@ export async function swapScene(game) {
     });
   });
     interactions.add({
-    pos: new THREE.Vector3(-12.5, 0, -4.2), radius: 2.2, label: 'The mending station',
+    pos: new THREE.Vector3(-12.6, 0, 2.6), radius: 2.2, label: 'The mending station',
     action: async () => {
       await dialogue.play([
         { speaker: 'Stacy', text: 'The mending station. Rip a seam? Loose button? Fix it here instead of tossing it. Half of slow fashion is just a needle and fifteen minutes.' },

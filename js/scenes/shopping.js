@@ -314,12 +314,13 @@ export async function shoppingScene(game) {
     }, false);
   });
   const hud = document.createElement('div');
-  hud.style.cssText = 'position:fixed;top:108px;left:50%;transform:translateX(-50%);z-index:40;display:none;color:#fff;font:bold 15px Arial;text-shadow:0 2px 6px #000;text-align:center;max-width:92vw';
+  hud.style.cssText = 'position:fixed;top:108px;left:50%;transform:translateX(-50%);z-index:40;display:none;color:#fff;font:bold 17px Arial;text-shadow:0 2px 6px #000;text-align:center;max-width:92vw;background:rgba(8,10,20,.5);padding:5px 14px;border-radius:14px';
   hud.classList.add('scene-dom-extra');
   document.body.appendChild(hud);
   function hudText() {
-    const remaining = GIFTS.filter((g) => !st.got.has(g.id)).map((g) => g.label).join(' · ');
-    hud.innerHTML = `⏱ ${Math.max(0, Math.ceil(st.timeLeft))}s — list: ${remaining || 'done!'} `;
+    const remaining = GIFTS.filter((g) => !st.got.has(g.id)).map((g) => g.label.split(' ')[0]).join(' ');
+    const gotn = st.got.size;
+    hud.innerHTML = `⏱ ${Math.max(0, Math.ceil(st.timeLeft))}s · ${gotn}/6 — find: ${remaining || 'done!'} `;
   }
   function finish(won) {
     if (won) try { localStorage.setItem('cp-done-shopping', '1'); } catch {}

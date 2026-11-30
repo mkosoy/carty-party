@@ -676,7 +676,7 @@ export async function museumScene(game) {
         // prop spin rate follows mashing; lift builds past a threshold
         const rate = Math.min(1, wg.mashes / 30);
         if (flyer.userData.prop) flyer.userData.prop.rotation.x += dt * (2 + rate * 26);
-        const targetLift = wg.mashes >= 22 && wg.t > 2 ? 0.85 : wg.mashes >= 16 ? 0.45 : wg.mashes >= 9 ? 0.2 : 0;
+        const targetLift = Math.min(1, wg.mashes / 22) * 0.85; // smooth progressive rise — every pedal visibly pays
         wg.lift += (targetLift - wg.lift) * Math.min(1, dt * 2.5);
         flyer.position.y = 0.15 + wg.lift;
         flyer.rotation.z = Math.sin(wg.t * 9) * 0.012 * (0.3 + rate);

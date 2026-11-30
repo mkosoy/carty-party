@@ -1025,6 +1025,31 @@ export async function driveScene(game) {
     t.position.z = -25 - i * 34 - Math.random() * 14;
   }
 
+  // same-direction traffic ahead of you — slower cars you overtake, so the parkway
+  // reads like a real rush-hour road instead of a ghost freeway. simple shells,
+  // taillights toward the camera. ambient only (no collision) — overtaking depth.
+  const sameTraffic = [];
+  for (let i = 0; i < 6; i++) {
+    const sc = new THREE.Group();
+    const scol = [0x5a4a6a, 0x3a5a5a, 0x6a6a72, 0x4a3a3a, 0x2a3a4a, 0x5a5a3a][i % 6];
+    const sb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 4), mat(scol));
+    sb.position.y = 0.55;
+    sc.add(sb);
+    const scab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 2), mat(0x2c3140));
+    scab.position.set(0, 1, -0.2);
+    sc.add(scab);
+    const ssnow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 2.02), mat(0xf4f8ff));
+    ssnow.position.set(0, 1.26, -0.2);
+    sc.add(ssnow);
+    // taillight strip facing the player
+    const stl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2828 }));
+    stl.position.set(0, 0.55, 2.02);
+    sc.add(stl);
+    sc.position.set([-4.5, -1.5, 1.5, 4.5][i % 4], 0, -60 - i * 38 - Math.random() * 16);
+    scene.add(sc);
+    sameTraffic.push(sc);
+  }
+
   return {
     update(dt) {
     // winter exhaust: little white puffs trailing the car, freezing air
@@ -1074,6 +1099,13 @@ export async function driveScene(game) {
           if (tc.position.z > 14) {
             tc.position.z = -270 - Math.random() * 40;
             tc.position.x = [-16.5, -13.5, -10.5][Math.floor(Math.random() * 3)];
+          }
+        }
+        for (const sc2 of sameTraffic) {
+          sc2.position.z += dt * 5.2; // slower than the world scroll — you overtake them
+          if (sc2.position.z > 12) {
+            sc2.position.z = -240 - Math.random() * 50;
+            sc2.position.x = [-4.5, -1.5, 1.5, 4.5][Math.floor(Math.random() * 4)];
           }
         }
         // steerable even in the cruise — the car must never feel dead
@@ -1162,6 +1194,13 @@ export async function driveScene(game) {
           if (tc.position.z > 14) {
             tc.position.z = -270 - Math.random() * 40;
             tc.position.x = [-16.5, -13.5, -10.5][Math.floor(Math.random() * 3)];
+          }
+        }
+        for (const sc2 of sameTraffic) {
+          sc2.position.z += dz * 0.52;
+          if (sc2.position.z > 12) {
+            sc2.position.z = -240 - Math.random() * 50;
+            sc2.position.x = [-4.5, -1.5, 1.5, 4.5][Math.floor(Math.random() * 4)];
           }
         }
         for (let i = obstacles.length - 1; i >= 0; i--) {

@@ -1161,7 +1161,7 @@ export async function airportScene(game) {
         if (elapsed > phoneTimer) {
           phase = 'ringing';
           phoneOverlay('Stacy ❤️', true);
-          showObjective('Your phone is ringing — press E to answer.', 0);
+          showObjective('ontouchstart' in window ? 'Your phone is ringing — tap to answer.' : 'Your phone is ringing — press E to answer.', 0);
         }
       }
       if (phase === 'ringing' && input.consumeInteract()) {

@@ -642,10 +642,12 @@ interactions.add({
   window.__sceneHint = 'WASD — dance floor · 1/2/3/4 — dance moves · drag — camera';
 
   // touch dance-move buttons — keyboard 1-4 is dead on phones
+  const moveBtns = [];
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     const moves = [['wave', 0], ['sway', 1], ['pump', 2], ['spin', 3]];
     moves.forEach(([label, n], i) => {
       const b = document.createElement('div');
+      moveBtns.push(b);
       b.className = 'scene-dom-extra';
       b.style.cssText = 'position:fixed;bottom:180px;right:' + (14 + i * 62) + 'px;width:56px;height:40px;border-radius:12px;background:rgba(224,48,138,.55);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;z-index:40;touch-action:none;user-select:none;font-family:Arial,sans-serif';
       b.textContent = label;
@@ -760,15 +762,34 @@ interactions.add({
           ui.style.cssText = 'position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);font-size:44px;font-weight:bold;color:#fff;text-shadow:0 0 24px #ff2a68,0 2px 8px #000;z-index:45;pointer-events:none;font-family:Arial,sans-serif;text-align:center';
           document.body.appendChild(ui);
           this._doffUi = ui;
+          // timing ring — shrinks as the hit window closes, the rhythm-game tell
+          const ring = document.createElement('div');
+          ring.className = 'scene-dom-extra';
+          ring.style.cssText = 'position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);width:120px;height:120px;border:4px solid #ffd663;border-radius:50%;z-index:44;pointer-events:none;box-shadow:0 0 18px rgba(255,214,99,.5)';
+          document.body.appendChild(ring);
+          this._doffRing = ring;
         }
         const now = performance.now();
         if (doff.need < 0 && doff.round < 12) {
           doff.need = Math.floor(Math.random() * 4);
-          doff.windowEnd = now + Math.max(950, 1500 - doff.round * 45);
+          doff.windowLen = Math.max(950, 1500 - doff.round * 45);
+          doff.windowEnd = now + doff.windowLen;
           this._doffUi.textContent = MOVES[doff.need].toUpperCase() + '!';
           this._doffUi.style.opacity = '1';
           showObjective((doff.round + 1) + '/12 — ' + MOVES[doff.need].toUpperCase() + '!', 1600);
         } else if (doff.need >= 0) {
+          // ring closes in on the move text — hit when it's tight
+          if (this._doffRing) {
+            const frac = Math.max(0, (doff.windowEnd - now) / (doff.windowLen || 1500));
+            const sz = 70 + frac * 130;
+            this._doffRing.style.width = sz + 'px';
+            this._doffRing.style.height = sz + 'px';
+            this._doffRing.style.transform = 'translate(-50%,-50%)';
+            this._doffRing.style.opacity = '0.95';
+            this._doffRing.style.marginLeft = '0px';
+            this._doffRing.style.left = '50%';
+            this._doffRing.style.top = '32%';
+          }
           const pressed = window.__danceMoveT > (doff._lastPress || 0);
           if (pressed) {
             doff._lastPress = window.__danceMoveT;
@@ -788,10 +809,13 @@ interactions.add({
             doff.need = -1;
             doff.round++;
           }
+        } else if (this._doffRing) {
+          this._doffRing.style.opacity = '0';
         }
         if (doff.round >= 12 && doff.need < 0) {
           doff.active = false;
           if (this._doffUi) { this._doffUi.remove(); this._doffUi = null; }
+          if (this._doffRing) { this._doffRing.remove(); this._doffRing = null; }
           const h = doff.hits;
           player.frozen = true;
           dialogue.play(h >= 9
@@ -802,6 +826,12 @@ interactions.add({
           if (h >= 9) try { localStorage.setItem('cp-done-miami', '1'); } catch {}
           setObjective('E11EVEN — dance-off at the floor, explore the club, find the vintage camera');
         }
+      }
+      // dance-move buttons are contextual: only on/near the floor, never over dialogue
+      {
+        const fd = Math.hypot(olivia.group.position.x, olivia.group.position.z + 4.5);
+        const showBtns = fd < 7 && !dialogue.active;
+        for (const mb of moveBtns) mb.style.display = showBtns ? 'flex' : 'none';
       }
       // the stage is a raised platform: ramp her up inside its circle
       const sd = Math.hypot(olivia.group.position.x, olivia.group.position.z + 4.5);

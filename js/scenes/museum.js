@@ -430,7 +430,7 @@ export async function museumScene(game) {
   // mobile: the E/action button is #action-btn — count its taps too
   // mash counts taps anywhere on the play area — players naturally hammer the
   // middle of the screen, not the small action button. UI chrome is excluded.
-  document.addEventListener('touchstart', (e) => {
+  document.addEventListener('pointerdown', (e) => {
     if (!wg.active) return;
     const t = e.target;
     if (t && t.closest && t.closest('#exit-to-menu, #map-open, #menu-button, #cp-map, #dialogue-box')) return;
@@ -676,7 +676,7 @@ export async function museumScene(game) {
         // prop spin rate follows mashing; lift builds past a threshold
         const rate = Math.min(1, wg.mashes / 30);
         if (flyer.userData.prop) flyer.userData.prop.rotation.x += dt * (2 + rate * 26);
-        const targetLift = wg.mashes >= 26 && wg.t > 2 ? 0.85 : wg.mashes >= 12 ? 0.3 : 0;
+        const targetLift = wg.mashes >= 22 && wg.t > 2 ? 0.85 : wg.mashes >= 16 ? 0.45 : wg.mashes >= 9 ? 0.2 : 0;
         wg.lift += (targetLift - wg.lift) * Math.min(1, dt * 2.5);
         flyer.position.y = 0.15 + wg.lift;
         flyer.rotation.z = Math.sin(wg.t * 9) * 0.012 * (0.3 + rate);
@@ -686,7 +686,7 @@ export async function museumScene(game) {
           wg.active = false;
           flyer.position.y = 0.15;
           flyer.rotation.z = 0;
-          const won = wg.mashes >= 26;
+          const won = wg.mashes >= 22;
           player.frozen = true;
           dialogue.play(won
             ? [{ speaker: 'Mark', text: 'LIFTOFF! Twelve seconds at Kitty Hawk and six in the Smithsonian! The brothers are applauding in the marble.' }, { speaker: 'Christian', text: 'My legs are the twentieth century now.' }]

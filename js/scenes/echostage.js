@@ -743,6 +743,15 @@ export async function echostageScene(game) {
         } else if (c.phase === 'waiting') {
           c.patience -= dt / 14;
           c.bub.position.y = 2.1 + Math.sin(t * 3) * 0.05;
+          // gold-pulse the matching drink button — the serve target made legible
+          {
+            const waiting = state.customers.filter((cc) => cc.phase === 'waiting').sort((a, b) => a.patience - b.patience)[0];
+            overlay.querySelectorAll('button[data-drink]').forEach((btn) => {
+              const match = waiting && DRINKS[+btn.dataset.drink] === waiting.order;
+              btn.style.borderColor = match ? 'rgba(255,214,99,' + (0.6 + Math.sin(t * 6) * 0.4) + ')' : 'rgba(255,255,255,.25)';
+              btn.style.boxShadow = match ? '0 0 14px rgba(255,214,99,.55)' : 'none';
+            });
+          }
           c.bub.material.color.setHSL(0.3 * Math.max(c.patience, 0), 0.9, 0.65);
           if (c.patience <= 0) {
             c.phase = 'leaving';

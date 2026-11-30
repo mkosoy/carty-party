@@ -114,6 +114,25 @@ export async function dcScene(game) {
   }
   trainG.position.set(6, 0, -14);
   scene.add(trainG);
+  // the Pathway of Peace — the real National tree is ringed by 56 smaller state/territory trees
+  const stateTreeMats = [0x1e5a2e, 0x2a6a3a, 0x1a4e28].map((c) => new THREE.MeshLambertMaterial({ color: c }));
+  const bulbMat2 = new THREE.MeshBasicMaterial({ color: 0xffe9b0 });
+  for (let si = 0; si < 14; si++) {
+    const sa = (si / 14) * Math.PI * 2;
+    const st = new THREE.Group();
+    const scone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.4, 7), stateTreeMats[si % 3]);
+    scone.position.y = 0.9;
+    st.add(scone);
+    const scone2 = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.9, 7), stateTreeMats[(si + 1) % 3]);
+    scone2.position.y = 1.5;
+    st.add(scone2);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 4), bulbMat2);
+    glint.position.y = 2.0;
+    st.add(glint);
+    st.position.set(6 + Math.cos(sa) * 6.5, 0, -14 + Math.sin(sa) * 6.5);
+    st.scale.setScalar(0.85 + (si % 3) * 0.12);
+    scene.add(st);
+  }
   let trainTheta = 0;
   const treeGlow = new THREE.PointLight(0xffe8b0, 30, 25);
   treeGlow.position.set(6, 4, -12);

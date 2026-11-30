@@ -643,15 +643,15 @@ interactions.add({
 
   // touch dance-move buttons — keyboard 1-4 is dead on phones
   const moveBtns = [];
-  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  {
     const moves = [['wave', 0], ['sway', 1], ['pump', 2], ['spin', 3]];
     moves.forEach(([label, n], i) => {
       const b = document.createElement('div');
       moveBtns.push(b);
       b.className = 'scene-dom-extra';
-      b.style.cssText = 'position:fixed;bottom:180px;right:' + (14 + i * 62) + 'px;width:56px;height:40px;border-radius:12px;background:rgba(224,48,138,.55);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;z-index:40;touch-action:none;user-select:none;font-family:Arial,sans-serif';
+      b.style.cssText = 'position:fixed;bottom:180px;right:' + (14 + i * 62) + 'px;width:56px;height:40px;border-radius:12px;background:rgba(224,48,138,.55);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;z-index:40;touch-action:none;user-select:none;font-family:Arial,sans-serif;cursor:pointer';
       b.textContent = label;
-      b.addEventListener('touchstart', (e) => {
+      b.addEventListener('pointerdown', (e) => {
         window.__danceMove = n; window.__danceMoveT = performance.now();
         b.style.background = 'rgba(255,214,99,.7)';
         setTimeout(() => { b.style.background = 'rgba(224,48,138,.55)'; }, 350);

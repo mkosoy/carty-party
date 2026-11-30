@@ -88,6 +88,23 @@ export class Input {
       }
     }, { passive: true });
 
+    // desktop mouse parity: a quick click outside controls advances dialogue or
+    // fires the visible interaction — players click the thing that says "E — …"
+    let mouseCand = null;
+    document.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button') || e.target.closest('.hud') || e.target.closest('#joystick-zone') || e.target.closest('#dialogue-box')) return;
+      mouseCand = { x: e.clientX, y: e.clientY, t: performance.now() };
+    });
+    document.addEventListener('mouseup', (e) => {
+      if (!mouseCand) return;
+      const c = mouseCand; mouseCand = null;
+      if (!(performance.now() - c.t < 350 && Math.hypot(e.clientX - c.x, e.clientY - c.y) < 14)) return;
+      const box = document.getElementById('dialogue-box');
+      if (box && !box.classList.contains('hidden')) { this.advanceQueued = true; return; }
+      const prompt = document.getElementById('interact-prompt');
+      if (prompt && !prompt.classList.contains('hidden')) this.interactQueued = true;
+    });
+
     // Floating joystick: appears where the thumb lands in the left zone.
     const zone = document.getElementById('joystick-zone');
     const base = document.getElementById('joystick-base');

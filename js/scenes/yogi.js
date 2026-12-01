@@ -378,7 +378,16 @@ export async function yogiScene(game) {
     scene.add(str);
   });
 
-  interactions.add({
+  // sushi chef behind the counter — white coat, headband, mid-prep
+const chef = makePerson({ top: 0xf0f0f0, bottom: 0x303038, skin: 0xe8c098, hair: 0x181818, hairStyle: 'short', name: 'Chef' });
+chef.group.position.set(0, 0, -3.2);
+chef.group.rotation.y = Math.PI;
+scene.add(chef.group);
+const chefHat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.14, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+chefHat.position.y = 2.0;
+chef.group.add(chefHat);
+
+interactions.add({
     pos: new THREE.Vector3(-5, 0, -4), radius: 2.0, label: 'The conveyor belt',
     action: async () => {
       await dialogue.play([{ speaker: 'Christian', text: 'The belt never stops. Plates orbit the room like little sushi satellites. Somewhere a salmon nigiri has done forty laps.' },

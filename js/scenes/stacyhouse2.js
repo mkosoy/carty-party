@@ -224,6 +224,38 @@ export function buildRest(game, env, shell) {
   }
   wall(8.0, 9.2, zz(0.2), zz(0.9));
 
+  // the photo's signatures: big cream area rug, leafy ficus in white pots, table lamp
+  {
+    // cream area rug unifying the seating — soft off-white with fringe hint
+    const rugT = ctex(128, 128, (x) => {
+      x.fillStyle = '#e8e2d2'; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = '#c8c0aa'; x.lineWidth = 4; x.strokeRect(8, 8, 112, 112);
+      x.strokeStyle = '#d8d0bc'; x.lineWidth = 2; x.strokeRect(16, 16, 96, 96);
+    }, 1, 1);
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.03, 3.2), new THREE.MeshLambertMaterial({ map: rugT }));
+    rug.position.set(8.6, 0.02, zz(0.7));
+    IN.add(rug);
+    // two big ficus plants in white pots flanking the shoji wall side
+    for (const [px, pz] of [[13.2, zz(0.9)], [13.6, zz(-1.2)]]) {
+      cyl(0.22, 0.17, 0.4, 0xf0f0ea, px, 0.2, pz, IN, 10);
+      cyl(0.03, 0.04, 0.9, 0x5a4a30, px, 0.85, pz, IN, 6);
+      for (let li = 0; li < 8; li++) {
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 6), mat(0x3a6a2e));
+        leaf.position.set(px + (Math.random() - 0.5) * 0.6, 1.25 + Math.random() * 0.6, pz + (Math.random() - 0.5) * 0.6);
+        leaf.scale.set(1, 0.7, 1);
+        IN.add(leaf);
+      }
+      wall(px - 0.25, px + 0.25, pz - 0.25, pz + 0.25);
+    }
+    // side table + white-shaded lamp by the sofa (photo left side)
+    box(0.45, 0.5, 0.45, 0x6a4526, 6.3, 0.25, zz(1.7), IN);
+    cyl(0.05, 0.07, 0.3, 0x8a6a3a, 6.3, 0.65, zz(1.7), IN, 8);
+    cyl(0.16, 0.22, 0.24, 0xf0ead8, 6.3, 0.9, zz(1.7), IN, 10);
+    const lampL = new THREE.PointLight(0xffe8c0, 2.5, 3.5);
+    lampL.position.set(6.3, 1.1, zz(1.7));
+    IN.add(lampL);
+    wall(6.0, 6.6, zz(1.45), zz(1.95));
+  }
   // shoji-grid window wall on the east — black-framed grid windows (the photo!)
   {
     const shM = mat(0x2a2a2e);

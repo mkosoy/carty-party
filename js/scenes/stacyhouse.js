@@ -252,18 +252,10 @@ export async function stacyhouseScene(game) {
 
   // ---- FOYER: x -4.2..4.2, z 94..102 (world zz) — two stories tall ----
   {
-    // floor segmented around the basement stairwell opening (x -5.0..-3.4, zz 0.25..1.75)
-    // so the stairwell is a REAL hole you can see steps descending into
-    const seg = (w, d, x, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), hardM);
-      m.position.set(x, -0.1, z);
-      m.receiveShadow = true;
-      IN.add(m);
-    };
-    seg(11, 6.75, 0, zz(-2.875));   // north of the hole (zz -6.25..0.5)
-    seg(11, 2.75, 0, zz(3.125));    // south of the hole (zz 1.75..4.5)
-    seg(6.0, 1.5, 2.5, zz(1.0));    // east of the hole (x -0.5..5.5)
-    seg(0.5, 1.5, -5.25, zz(1.0));  // west sliver (x -5.5..-5.0)
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(11, 0.2, 11), hardM);
+    fl.position.set(0, -0.1, zz(-1));
+    fl.receiveShadow = true;
+    IN.add(fl);
   }
   const cream = mat(0xe8e2d4);
   const creamWall = (w, h, d, x, y, z) => { const m = box(w, h, d, 0xe8e2d4, x, y, z, IN); return m; };

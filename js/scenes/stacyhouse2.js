@@ -118,17 +118,17 @@ export function buildRest(game, env, shell) {
   IN.add(kl);
   // right-hand (east) counter run — the photo's second counter wall
   {
-    box(0.65, 0.08, 5.6, 0xe8e2d8, -4.75, 1.02, zz(-2.4), IN); // counter
-    for (let i = 0; i < 4; i++) box(0.6, 0.85, 1.3, i % 2 ? maple : mapleD, -4.78, 0.55, zz(-4.6) + i * 1.45, IN); // lowers
-    for (let i = 0; i < 3; i++) box(0.55, 0.9, 1.3, i % 2 ? mapleD : maple, -4.8, 2.6, zz(-4.2) + i * 1.45, IN);   // uppers
+    box(0.65, 0.08, 4.2, 0xe8e2d8, -4.75, 1.02, zz(-3.1), IN); // counter
+    for (let i = 0; i < 3; i++) box(0.6, 0.85, 1.3, i % 2 ? maple : mapleD, -4.78, 0.55, zz(-4.6) + i * 1.45, IN); // lowers
+    for (let i = 0; i < 2; i++) box(0.55, 0.9, 1.3, i % 2 ? mapleD : maple, -4.8, 2.6, zz(-4.2) + i * 1.45, IN);   // uppers
     // beige tile backsplash strip
-    box(0.06, 0.6, 5.4, 0xcdbb9e, -4.98, 1.35, zz(-2.4), IN);
+    box(0.06, 0.6, 4.0, 0xcdbb9e, -4.98, 1.35, zz(-3.1), IN);
     // sink under the back-window side + faucet
     box(0.5, 0.06, 0.7, 0xb8bcc2, -4.75, 1.05, zz(-4.6), IN);
     cyl(0.025, 0.025, 0.35, 0x9aa0a8, -4.95, 1.25, zz(-4.6), IN, 8);
-    // black fridge at the south end of the run (photo: black appliances)
-    box(0.85, 1.9, 0.8, 0x161616, -4.85, 0.95, zz(0.6), IN);
-    wall(-5.15, -4.45, zz(-5.2), zz(1.1));
+    // black fridge at the north end of the run (photo: black appliances)
+    box(0.85, 1.9, 0.8, 0x161616, -4.85, 0.95, zz(-5.5), IN);
+    wall(-5.15, -4.45, zz(-5.9), zz(-1.5));
   }
   // pass-through window to the family room area (photo detail)
   box(1.4, 1.0, 0.1, 0x3a4a58, -4.42, 1.9, zz(-4.2), IN).rotation.y = Math.PI / 2;
@@ -234,7 +234,8 @@ export function buildRest(game, env, shell) {
       for (let gi = 0; gi < 5; gi++) box(0.04, 0.05, 2.0, shM, wx - 0.02, 0.5 + gi * 0.55, wz, IN);
     }
   }
-  wall(15.2, 15.6, zz(-6.2), zz(2.2));
+  wall(15.2, 15.6, zz(-6.2), zz(-1.3));   // sunroom west wall — upper segment
+  wall(15.2, 15.6, zz(0.9), zz(2.2));     // lower segment — door gap zz -1.3..0.9
   // big monstera plant in a white pot — the photo's giant leaf plant
   {
     cyl(0.22, 0.17, 0.4, 0xf0f0ea, 13.6, 0.2, zz(-4.6), IN, 10);
@@ -695,7 +696,7 @@ export function buildRest(game, env, shell) {
   scene.add(carmen.group);
   // Hector — in the basement by the bar. Mustache, striped button-down.
   const hector = makePerson({ photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, hairStyle: 'short', top: 0x2a3a5a, bottom: 0x2c2c34, name: 'Hector' });
-  hector.group.position.set(6.5, 0, zb(-4.4));
+  hector.group.position.set(8.3, 0, zb(-3.6));
   hector.group.rotation.y = Math.PI;
   scene.add(hector.group);
 
@@ -786,7 +787,7 @@ export function buildRest(game, env, shell) {
   // ============ HECTOR — the swap emergency chain ============
   const closetState = { started: false, done: false, round: 0, score: 0 };
   interactions.add({
-    pos: new THREE.Vector3(6.5, 0, zb(-4.4)), radius: 2.0, label: 'Talk to Hector',
+    pos: new THREE.Vector3(8.3, 0, zb(-3.6)), radius: 2.0, label: 'Talk to Hector',
     action: async () => {
       player.frozen = true;
       if (!closetState.started) {
@@ -937,7 +938,7 @@ export function buildRest(game, env, shell) {
 
   // ============ BAR — grab a drink ============
   interactions.add({
-    pos: new THREE.Vector3(6.5, 0, zb(-4.6)), radius: 1.5, label: 'Grab a drink at the bar',
+    pos: new THREE.Vector3(4.2, 0, zb(-4.6)), radius: 1.5, label: 'Grab a drink at the bar',
     action: async () => {
       player.frozen = true;
       const pick = await choice(['🍊 orange crush', '🍺 whatever\'s cold', '🥤 just a soda']);

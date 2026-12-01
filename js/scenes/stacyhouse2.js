@@ -268,12 +268,12 @@ export function buildRest(game, env, shell) {
     rug.position.set(8.6, 0.02, zz(0.7));
     IN.add(rug);
     // two big ficus plants in white pots flanking the shoji wall side
-    for (const [px, pz] of [[13.2, zz(0.9)], [13.6, zz(-1.2)]]) {
+    for (const [px, pz] of [[14.7, zz(1.6)], [14.75, zz(-2.2)]]) {
       cyl(0.22, 0.17, 0.4, 0xf0f0ea, px, 0.2, pz, IN, 10);
       cyl(0.03, 0.04, 0.9, 0x5a4a30, px, 0.85, pz, IN, 6);
       for (let li = 0; li < 8; li++) {
         const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 6), mat(0x3a6a2e));
-        leaf.position.set(px + (Math.random() - 0.5) * 0.6, 1.25 + Math.random() * 0.6, pz + (Math.random() - 0.5) * 0.6);
+        leaf.position.set(px + (Math.random() - 0.5) * 0.42, 1.25 + Math.random() * 0.6, pz + (Math.random() - 0.5) * 0.42);
         leaf.scale.set(1, 0.7, 1);
         IN.add(leaf);
       }

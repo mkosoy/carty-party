@@ -49,6 +49,12 @@ export async function stacyhouseScene(game) {
   if (window.__keyLight) window.__keyLight.castShadow = false; // one shadow pass only
   scene.add(sun);
 
+  const ball = (r, m, x, y, z, parent) => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), typeof m === 'number' ? mat(m) : m);
+    s.position.set(x, y, z);
+    (parent || scene).add(s);
+    return s;
+  };
   const bounds = [];
   const wall = (x1, x2, z1, z2) => bounds.push({ minX: x1, maxX: x2, minZ: z1, maxZ: z2 });
 
@@ -306,10 +312,11 @@ export async function stacyhouseScene(game) {
     rail.position.set(1.8 - (steps - 1) * run / 2, (steps * rise) / 2 + 1.05, zz(-4.85));
     rail.rotation.z = Math.atan2(steps * rise, steps * run);
     stair.add(rail);
-    // newel posts — the chunky oak posts at base and top
-    box(0.16, 1.1, 0.16, oak, 1.95, 0.55, zz(-4.85), stair);
-    cyl(0.09, 0.05, 0.16, 0x8a5a30, 1.95, 1.18, zz(-4.85), stair, 8);
-    box(0.16, 1.1, 0.16, oak, 1.8 - (steps - 1) * run - 0.1, steps * rise + 0.55, zz(-4.85), stair);
+    // newel posts — the chunky round oak posts at base and top (photo: big round bottom newel)
+    cyl(0.11, 0.13, 1.15, 0x8a5a30, 1.95, 0.57, zz(-4.85), stair, 10);
+    ball(0.13, 0x7a4e28, 1.95, 1.22, zz(-4.85), stair);
+    cyl(0.11, 0.13, 1.15, 0x8a5a30, 1.8 - (steps - 1) * run - 0.1, steps * rise + 0.57, zz(-4.85), stair, 10);
+    ball(0.12, 0x7a4e28, 1.8 - (steps - 1) * run - 0.1, steps * rise + 1.22, zz(-4.85), stair);
     // upper landing: rail continuing across the second-story overlook
     const landY = steps * rise + 0.1;
     box(2.2, 0.1, 1.6, treadM, 1.8 - (steps - 1) * run - 1.2, landY - 0.05, zz(-5.2), stair); // landing slab
@@ -317,6 +324,12 @@ export async function stacyhouseScene(game) {
       cyl(0.022, 0.022, 0.85, 0xf4f4f0, 1.8 - (steps - 1) * run - 2.1 + lx * 0.28, landY + 0.45, zz(-4.6), stair, 6);
     }
     box(2.3, 0.09, 0.12, oak, 1.8 - (steps - 1) * run - 1.1, landY + 0.9, zz(-4.6), stair);
+    // upstairs overlook running further along the back wall — white balcony face + balusters + oak rail
+    box(7.5, 0.72, 0.1, whiteM, -0.6, landY + 0.36, zz(-5.85), stair);
+    for (let lx = 0; lx < 26; lx++) {
+      cyl(0.02, 0.02, 0.8, 0xf4f4f0, -4.2 + lx * 0.29, landY + 1.1, zz(-5.8), stair, 6);
+    }
+    box(7.6, 0.09, 0.12, oak, -0.6, landY + 1.55, zz(-5.8), stair);
     IN.add(stair);
     wall(-3.2, 2.2, zz(-6.0), zz(-4.6)); // staircase is not climbable (decor) — collision block
   }

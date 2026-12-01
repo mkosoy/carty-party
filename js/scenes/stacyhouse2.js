@@ -100,7 +100,9 @@ export function buildRest(game, env, shell) {
     box(0.05, 2.2, 0.95, 0xf6f6f2, 0, 1.1, 0.48, dr);
     box(0.06, 0.8, 0.7, 0xecece6, 0, 1.55, 0.48, dr);  // upper panel inset
     box(0.06, 0.7, 0.7, 0xecece6, 0, 0.55, 0.48, dr);  // lower panel inset
-    ball(0.035, 0x8a6a3a, 0.05, 1.1, 0.85, dr);        // brass knob
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0x8a6a3a));
+    knob.position.set(0.05, 1.1, 0.85);
+    dr.add(knob);
     dr.position.set(-10.05, 0, zz(2.0));
     dr.rotation.y = -2.2; // swung open into the kitchen
     IN.add(dr);

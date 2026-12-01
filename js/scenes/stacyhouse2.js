@@ -1278,6 +1278,11 @@ export function buildRest(game, env, shell) {
             out: [-18, 18, -8, 17],
           }[zone];
           followCam.setRoom(...Z);
+          // zone music — party groove in the basement, warm house vibe upstairs
+          try {
+            const want = (zone === 'base' || zone === 'stacy') ? 'swap' : 'stacyhouse';
+            if (window.__music && window.__music.scene !== want) window.__music.play(want);
+          } catch {}
         }
       }
       player.update(dt);

@@ -607,6 +607,35 @@ export function buildRest(game, env, shell) {
   discoL2.position.set(-1.5, 2.2, zb(2));
   BM.add(discoL2);
 
+  // basement ceiling fan with light + recessed cans + chair rail + wall tapestry (photo details)
+  {
+    cyl(0.04, 0.04, 0.35, 0x3a2a1a, 3, 2.7, zb(4.5), BM, 8);
+    const bf = new THREE.Group();
+    for (let bi = 0; bi < 4; bi++) {
+      const bl = box(0.85, 0.02, 0.16, 0x5a3a22, 0.42, 0, 0, bf);
+      bl.rotation.y = 0;
+      const holder = new THREE.Group();
+      holder.rotation.y = bi * Math.PI / 2;
+      holder.add(bl);
+      bf.add(holder);
+    }
+    cyl(0.14, 0.14, 0.12, 0xe8d8b8, 0, -0.1, 0, bf, 10);
+    bf.position.set(3, 2.55, zb(4.5));
+    BM.add(bf);
+    shell.fanBlades2 = bf;
+    // recessed can lights across the basement ceiling
+    for (const [cx, cz] of [[-8, -2], [-4, 2], [0, -3], [4, 2], [8, -2], [-6, 5], [6, 5]]) {
+      const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 10), new THREE.MeshBasicMaterial({ color: 0xfff4e0 }));
+      rl.position.set(cx, 3.32, zb(cz));
+      BM.add(rl);
+    }
+    // white chair rail strip around the basement walls
+    box(24.6, 0.08, 0.06, 0xf4f4f0, 0, 1.1, zb(-8.28), BM);
+    box(24.6, 0.08, 0.06, 0xf4f4f0, 0, 1.1, zb(8.28), BM);
+    // dark tapestry/art on the east wall (photo right side)
+    box(1.2, 1.5, 0.06, 0x3a2a20, 12.3, 1.9, zb(1), BM).rotation.y = -Math.PI / 2;
+    box(1.0, 1.3, 0.03, 0x6a4a3a, 12.28, 1.9, zb(1), BM).rotation.y = -Math.PI / 2;
+  }
   // SOCCER ZONE — east half open floor, goal on the east wall, ball
   {
     // goal: white frame + net

@@ -428,6 +428,40 @@ export function buildRest(game, env, shell) {
       IN.add(wallG);
     };
     mkWinWall(18.9, zz(2.2), 7, false);
+    // the photo's signatures: ceiling fan, arched french doors at the far end, potted plants
+    {
+      cyl(0.04, 0.04, 0.4, 0x3a2a1a, 18.9, 3.2, zz(-2), IN, 8);
+      const sf = new THREE.Group();
+      for (let bi = 0; bi < 5; bi++) {
+        const holder = new THREE.Group();
+        holder.rotation.y = bi * Math.PI * 2 / 5;
+        box(0.8, 0.02, 0.14, 0x6a5a48, 0.4, 0, 0, holder);
+        sf.add(holder);
+      }
+      cyl(0.15, 0.15, 0.1, 0xe8d8b8, 0, -0.12, 0, sf, 10);
+      sf.position.set(18.9, 3.1, zz(-2));
+      IN.add(sf);
+      shell.fanBlades3 = sf;
+      // arched french-door assembly on the east wall — the photo's centerpiece
+      box(1.6, 2.2, 0.12, 0xf6f2e8, 22.3, 1.1, zz(-2), IN).rotation.y = Math.PI / 2;
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.12, 16, 1, false, 0, Math.PI), mat(0xf6f2e8));
+      arch.rotation.z = Math.PI / 2;
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(22.3, 2.2, zz(-2));
+      IN.add(arch);
+      box(0.02, 0.65, 0.65, 0xd8e8f0, 22.24, 1.35, zz(-2.35), IN);
+      box(0.02, 0.65, 0.65, 0xd8e8f0, 22.24, 1.35, zz(-1.65), IN);
+      // potted dracaena in white pots by the windows
+      for (const [px, pz] of [[21.7, zz(-4.6)], [17.2, zz(1.4)]]) {
+        cyl(0.18, 0.14, 0.32, 0xf0f0ea, px, 0.16, pz, IN, 10);
+        for (let li = 0; li < 7; li++) {
+          const leaf = box(0.03, 0.7, 0.03, 0x4a7a3a, px, 0.75, pz, IN);
+          leaf.rotation.z = (li - 3) * 0.22;
+          leaf.rotation.y = li * 0.9;
+        }
+        wall(px - 0.2, px + 0.2, pz - 0.2, pz + 0.2);
+      }
+    }
     mkWinWall(22.35, zz(-2), 8.6, true);
     mkWinWall(18.9, zz(-6.2), 7, false);
     wall(15.7, 22.3, zz(2.0), zz(2.5));
@@ -1204,6 +1238,8 @@ export function buildRest(game, env, shell) {
       hector.animateIdle(t);
       // ceiling fans spin
       if (shell.fanBlades) shell.fanBlades.rotation.y += dt * 2.4;
+      if (shell.fanBlades2) shell.fanBlades2.rotation.y += dt * 1.8;
+      if (shell.fanBlades3) shell.fanBlades3.rotation.y += dt * 2.0;
       // disco ball rotates; lights pulse
       disco.rotation.y += dt * 0.8;
       discoL1.intensity = 4 + Math.sin(t * 5) * 1.6;

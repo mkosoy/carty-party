@@ -306,6 +306,17 @@ export async function stacyhouseScene(game) {
       const sy = i * rise + rise;
       cyl(0.022, 0.022, 0.85, 0xf4f4f0, sx, sy + 0.42, zz(-4.85), stair, 6);
     }
+    // curved flare at the base — the bottom two steps bow outward into the room
+    // (the photo's signature curved commode step), wider and rounded
+    {
+      const f1 = box(0.55, 0.12, 1.45, treadM, 2.15, 0.02, zz(-5.15), stair);
+      f1.rotation.y = 0.35;
+      const f2 = box(0.5, 0.12, 1.35, treadM, 2.35, -0.001, zz(-5.0), stair);
+      f2.rotation.y = 0.7;
+      f2.position.y = 0.01;
+      // white curved riser beneath the flare
+      box(0.55, 0.26, 1.4, whiteM, 2.15, -0.001, zz(-5.15), stair).rotation.y = 0.35;
+    }
     // oak handrail — angled along the run
     const railLen = Math.hypot(steps * run, steps * rise);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.09, 0.12), oak);
@@ -334,36 +345,68 @@ export async function stacyhouseScene(game) {
     wall(-3.2, 2.2, zz(-6.0), zz(-4.6)); // staircase is not climbable (decor) — collision block
   }
 
-  // THE LANTERN CHANDELIER — big black iron + glass rectangular lantern on a chain
+  // THE LANTERN CHANDELIER — hexagonal double-tier black iron lantern (the photo's
+  // exact fixture): crown scroll, wide belly rim, tapered lower tier, candle cluster.
   {
     const ch = new THREE.Group();
-    const iron = mat(0x181818);
-    // frame: top and bottom rims + corner posts
-    box(0.62, 0.05, 0.62, iron, 0, 0.02, 0, ch);
-    box(0.5, 0.04, 0.5, iron, 0, -1.0, 0, ch);
-    for (const [cx, cz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
-      box(0.045, 1.0, 0.045, iron, cx, -0.5, cz, ch);
-    }
-    // glass panels
-    const glassM = new THREE.MeshStandardMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.18, roughness: 0.1 });
-    box(0.56, 0.95, 0.01, glassM, 0, -0.5, 0.28, ch);
-    box(0.56, 0.95, 0.01, glassM, 0, -0.5, -0.28, ch);
-    box(0.01, 0.95, 0.56, glassM, 0.28, -0.5, 0, ch);
-    box(0.01, 0.95, 0.56, glassM, -0.28, -0.5, 0, ch);
-    // candle cluster inside
-    for (const [cx, cz] of [[-0.1, 0], [0.1, 0], [0, -0.12], [0, 0.12]]) {
-      cyl(0.02, 0.02, 0.22, 0xf4f0e0, cx, -0.75, cz, ch, 6);
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd890 }));
-      fl.position.set(cx, -0.6, cz);
+    const iron = mat(0x1a1a1a);
+    const hex = (r, y, h = 0.05) => {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 6), iron);
+      ring.position.y = y;
+      ch.add(ring);
+      return ring;
+    };
+    // hex rims: crown, belly (widest), waist, lower tier, bottom finial taper
+    hex(0.16, 0.0);            // crown ring
+    hex(0.42, -0.5);           // belly rim — widest point
+    hex(0.3, -1.05);           // waist
+    hex(0.34, -1.35);          // lower-tier rim (the photo's second hexagon)
+    hex(0.14, -1.62);          // bottom taper ring
+    // iron ribs connecting the rims at the 6 hex vertices
+    const rib = (r1, y1, r2, y2) => {
+      for (let v = 0; v < 6; v++) {
+        const a = v * Math.PI / 3;
+        const x1 = Math.cos(a) * r1, z1 = Math.sin(a) * r1;
+        const x2 = Math.cos(a) * r2, z2 = Math.sin(a) * r2;
+        const len = Math.hypot(x2 - x1, y2 - y1, z2 - z1);
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.03), iron);
+        bar.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+        bar.lookAt(x2, y2, z2);
+        bar.rotateX(Math.PI / 2);
+        ch.add(bar);
+      }
+    };
+    rib(0.16, 0.0, 0.42, -0.5);    // upper flare
+    rib(0.42, -0.5, 0.3, -1.05);   // belly taper
+    rib(0.3, -1.05, 0.34, -1.35);  // waist to lower tier
+    rib(0.34, -1.35, 0.14, -1.62); // bottom taper
+    // glass panels — hexagonal shell, smoky clear
+    const glassM = new THREE.MeshStandardMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.15, roughness: 0.1, side: THREE.DoubleSide });
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.95, 6, 1, true), glassM);
+    glass.position.y = -0.72;
+    ch.add(glass);
+    const glass2 = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.3, 6, 1, true), glassM);
+    glass2.position.y = -1.28;
+    ch.add(glass2);
+    // candle cluster — 6 candles in a ring, warm flames
+    for (let ci = 0; ci < 6; ci++) {
+      const a = ci * Math.PI / 3;
+      const cx = Math.cos(a) * 0.13, cz = Math.sin(a) * 0.13;
+      cyl(0.018, 0.018, 0.2, 0xf4f0e0, cx, -0.85, cz, ch, 6);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd890 }));
+      fl.position.set(cx, -0.72, cz);
       ch.add(fl);
     }
-    // chain up to the ceiling
-    cyl(0.015, 0.015, 2.2, 0x282828, 0, 1.2, 0, ch, 6);
-    ch.position.set(0, 5.2, zz(-2.0));
+    // center stem + crown finial curl
+    cyl(0.02, 0.02, 1.6, 0x1a1a1a, 0, -0.8, 0, ch, 6);
+    ball(0.05, 0x1a1a1a, 0, -1.68, 0, ch);
+    // chain up to the ceiling vault
+    cyl(0.014, 0.014, 1.9, 0x282828, 0, 1.0, 0, ch, 6);
+    ch.position.set(0, 5.6, zz(-2.0));
     IN.add(ch);
     // warm point light inside the lantern
     const ll = new THREE.PointLight(0xffe0b0, 14, 12);
-    ll.position.set(0, 4.4, zz(-2.0));
+    ll.position.set(0, 4.6, zz(-2.0));
     IN.add(ll);
   }
 

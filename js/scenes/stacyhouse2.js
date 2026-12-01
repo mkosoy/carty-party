@@ -900,7 +900,10 @@ export function buildRest(game, env, shell) {
         for (const item of shuffled) {
           const card = document.createElement('div');
           card.style.cssText = 'background:rgba(255,255,255,.08);border:2px solid rgba(200,150,255,.25);border-radius:12px;padding:8px;color:#fff;font-size:13px;cursor:pointer;text-align:center;transition:border-color .15s';
-          card.innerHTML = `<div style="font-size:15px">${item.label}</div><div style="opacity:.6;font-size:11px;margin-top:2px">${item.desc}</div>`;
+          const emoMatch = item.label.match(/^(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
+          const emoImg = emoMatch ? `<img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/${[...emoMatch[1]].map((c) => c.codePointAt(0).toString(16)).filter((h) => h !== 'fe0f').join('-')}.png" style="width:15px;height:15px;vertical-align:-2px" alt=""> ` : '';
+          const labelText = emoMatch ? item.label.slice(emoMatch[0].length) : item.label;
+          card.innerHTML = `<div style="font-size:15px">${emoImg}${labelText}</div><div style="opacity:.6;font-size:11px;margin-top:2px">${item.desc}</div>`;
           card.addEventListener('click', () => {
             if (picked.size >= 3 && !picked.has(item.id)) return;
             if (picked.has(item.id)) {

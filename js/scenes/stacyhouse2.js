@@ -1144,7 +1144,7 @@ export function buildRest(game, env, shell) {
 
   // leave the looks by the front door — Ginny's pickup. hidden until the closet is done.
   const doorDrop = {
-    pos: new THREE.Vector3(0.4, 0, zz(3.4)), radius: 1.6, label: 'Leave the looks by the door',
+    pos: new THREE.Vector3(1.8, 0, zz(3.6)), radius: 1.4, label: 'Leave the looks by the door',
     hidden: true,
     action: async () => {
       player.frozen = true;
@@ -1163,6 +1163,57 @@ export function buildRest(game, env, shell) {
   };
   interactions.add(doorDrop);
   shell._doorDrop = doorDrop;
+
+  // ============ flavor interactions — more to do in the house ============
+  interactions.add({
+    pos: new THREE.Vector3(14.3, 0, zz(-3.9)), radius: 1.4, label: 'Turn on the TV',
+    action: async () => {
+      sfxChime();
+      await dialogue.play([
+        { speaker: 'Christian', text: 'The remote is alphabetical. Carmen has a SYSTEM. There is a laminated chart.' },
+        { speaker: 'Carmen', text: 'I heard that! Volume at 23, not 24 — this is a civilized house!' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-4.9, 0, zz(-4.9)), radius: 1.3, label: 'Open the fridge',
+    action: async () => {
+      sfxChime();
+      await dialogue.play([
+        { speaker: 'Christian', text: 'Leftovers in labeled containers. Stacy\'s half-eaten acai bowl. A truly alarming amount of hot sauce.' },
+        { speaker: 'Carmen', text: 'Close that door! You are letting the cold out AND the cat in!' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(0, 0, zb(-2.2)), radius: 2.0, label: 'Sit on the sectional',
+    action: async () => {
+      sfxChime();
+      await dialogue.play([
+        { speaker: 'Christian', text: 'This couch seats eleven people comfortably. I counted. It has absorbed me. I live here now.' },
+        { speaker: 'Hector', text: 'Careful — the left corner is MY spot. Indentation is custom-molded. Years of work.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-18.4, 0, zb(2.4)), radius: 1.3, label: 'Charge the crystals',
+    action: async () => {
+      sfxChime();
+      await dialogue.play([
+        { speaker: 'Christian', text: 'I touched the big amethyst. Nothing happened. Or everything happened. Hard to tell with crystals.' },
+        { speaker: 'Hector', text: 'Stacy says the selenite charges the others. I do not ask questions. The electricity bill says otherwise.' },
+      ]);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(1.35, 0, zz(-3.9)), radius: 1.3, label: 'The gold vitrine',
+    action: async () => {
+      sfxChime();
+      await dialogue.play([
+        { speaker: 'Carmen', text: 'The crystal glasses are for COMPANY. Not for orange crush. I know what you did last thanksgiving, Hector.' },
+      ]);
+    },
+  });
 
   // ============ BAR — grab a drink ============
   interactions.add({

@@ -106,6 +106,7 @@ async function loadFaces() {
     christian: f('christian'), stacy: f('stacy'), kylie: f('kylie'),
     olivia: f('olivia'), jim: f('jim'), mark: f('mark'),
     tre: f('tre'), olivia2: f('olivia2'), pilot: f('pilot'),
+    carmen: f('carmen'), hector: f('hector'),
   };
 }
 
@@ -356,6 +357,7 @@ async function startGame(sceneName) {
     museum: (await import('./scenes/museum.js')).museumScene,
     hopkins: (await import('./scenes/hopkins.js')).hopkinsScene,
     yogi: (await import('./scenes/yogi.js')).yogiScene,
+    stacyhouse: (await import('./scenes/stacyhouse.js')).stacyhouseScene,
   };
   music.play(sceneName || 'airport');
   loop();

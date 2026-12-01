@@ -1,0 +1,396 @@
+import * as THREE from 'three';
+import { sfxChime, positionalLoop } from '../engine/sfx.js';
+import { makePerson, playerIdentity } from '../engine/character.js';
+import { FollowCam, PlayerController, Interactions, showObjective, setObjective, choice, GuideMarker } from '../engine/core.js';
+import { woodFloor, brickWall, carpet } from '../engine/textures.js';
+
+// Stacy's house — 104 Prettyman Dr, Rockville. Brick colonial: walk in the
+// front door into the two-story foyer with the curved staircase and lantern
+// chandelier. Kitchen left, living/family right, sunroom far right, deck out
+// back, basement with the big sectional, bar, disco ball and soccer.
+// Rebuilt from the Redfin listing photos.
+
+const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
+
+function box(w, h, d, m, x, y, z, parent) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'number' ? mat(m) : m);
+  b.position.set(x, y, z);
+  (parent).add(b);
+  return b;
+}
+function cyl(r1, r2, h, m, x, y, z, parent, seg = 10) {
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), typeof m === 'number' ? mat(m) : m);
+  c.position.set(x, y, z);
+  (parent).add(c);
+  return c;
+}
+
+// canvas texture helper
+function ctex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export async function stacyhouseScene(game) {
+  const { scene, camera, input, dialogue, faces } = game;
+
+  scene.background = new THREE.Color(0x9ab8d8); // bright winter day
+  scene.fog = new THREE.Fog(0x9ab8d8, 60, 160);
+  scene.add(new THREE.AmbientLight(0xfff4e4, 1.35));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 0.9);
+  sun.position.set(8, 14, 10);
+  sun.castShadow = true;
+  if (window.__keyLight) window.__keyLight.castShadow = false; // one shadow pass only
+  scene.add(sun);
+
+  const bounds = [];
+  const wall = (x1, x2, z1, z2) => bounds.push({ minX: x1, maxX: x2, minZ: z1, maxZ: z2 });
+
+  // ============================================================
+  // EXTERIOR — the front of the house from the listing photo
+  // ============================================================
+  const ex = new THREE.Group();
+  scene.add(ex);
+
+  // lawn — bright green manicured grass with light snow dusting at edges
+  const lawnT = ctex(128, 128, (x) => {
+    x.fillStyle = '#4a7a3a'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 300; i++) {
+      x.fillStyle = Math.random() < 0.5 ? '#54844' + '0' : '#446f34';
+      x.fillRect(Math.random() * 128, Math.random() * 128, 2, 3);
+    }
+  }, 8, 6);
+  const lawn = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 18), new THREE.MeshStandardMaterial({ map: lawnT, roughness: 1 }));
+  lawn.position.set(0, -0.1, 7);
+  lawn.receiveShadow = true;
+  ex.add(lawn);
+
+  // street + sidewalk + driveway
+  const street = new THREE.Mesh(new THREE.BoxGeometry(40, 0.22, 5), mat(0x4a4a4e));
+  street.position.set(0, -0.09, 18.5);
+  ex.add(street);
+  const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(40, 0.24, 1.6), mat(0xb8b4ac));
+  sidewalk.position.set(0, -0.08, 15.2);
+  ex.add(sidewalk);
+  // concrete walkway to the front door
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.24, 13), mat(0xbcb8b0));
+  walk.position.set(0.6, -0.07, 8);
+  ex.add(walk);
+  // driveway along the garage wing (west)
+  const drive = new THREE.Mesh(new THREE.BoxGeometry(7, 0.22, 14), mat(0x6a6a6e));
+  drive.position.set(-10.5, -0.08, 9.5);
+  ex.add(drive);
+  // black SUV in the driveway
+  {
+    const suv = new THREE.Group();
+    box(1.9, 0.75, 4.4, 0x18181c, 0, 0.75, 0, suv);
+    box(1.7, 0.6, 2.6, 0x101014, 0, 1.4, 0.2, suv);
+    for (const [wx, wz] of [[-0.85, 1.4], [0.85, 1.4], [-0.85, -1.4], [0.85, -1.4]]) {
+      const w = cyl(0.34, 0.34, 0.22, 0x0a0a0a, wx, 0.34, wz, suv, 12);
+      w.rotation.z = Math.PI / 2;
+    }
+    suv.position.set(-10.5, 0, 7);
+    suv.rotation.y = Math.PI / 2 + 0.15;
+    ex.add(suv);
+    wall(-12.6, -8.4, 4.8, 9.2);
+  }
+
+  // THE HOUSE — red brick colonial, grey hip roof, white trim
+  const brickT = brickWall('#8a4a38', 10, 4);
+  const brickM = new THREE.MeshStandardMaterial({ map: brickT, roughness: 0.9 });
+  // main two-story block: x -6..7, facade at z=0
+  const main = new THREE.Mesh(new THREE.BoxGeometry(13, 6.4, 6), brickM);
+  main.position.set(0.5, 3.2, -3);
+  main.castShadow = true;
+  ex.add(main);
+  // garage wing on the left, slightly lower, set forward a touch
+  const gar = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.2, 5.4), brickM);
+  gar.position.set(-9, 2.1, -2.6);
+  gar.castShadow = true;
+  ex.add(gar);
+  // garage doors — two white panel doors facing the street (+z)
+  for (const gx of [-10.6, -7.6]) {
+    const gd = box(2.4, 2.6, 0.12, 0xf0f0ec, gx, 1.3, 0.14, ex);
+    gd.castShadow = false;
+    // panel lines
+    for (let pi = 0; pi < 3; pi++) box(2.2, 0.04, 0.02, 0xd0d0cc, gx, 0.7 + pi * 0.8, 0.22, ex);
+  }
+  // hip roofs — gray shingles, sloped slabs
+  const roofM = mat(0x5a5a60);
+  const roof1 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 5.6, 2.4, 4), roofM);
+  roof1.rotation.y = Math.PI / 4;
+  roof1.scale.set(1.5, 1, 0.75);
+  roof1.position.set(0.5, 7.6, -3);
+  ex.add(roof1);
+  const roof2 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 4.2, 1.8, 4), roofM);
+  roof2.rotation.y = Math.PI / 4;
+  roof2.scale.set(1.2, 1, 0.8);
+  roof2.position.set(-9, 5.1, -2.6);
+  ex.add(roof2);
+  // white frieze board under the eaves
+  box(13.2, 0.35, 6.1, 0xf2f2ee, 0.5, 6.45, -3, ex);
+
+  // windows with white shutters — two stories, symmetric colonial
+  function windowUnit(wx, wy, shutters = true, parentG = ex, zoff = 0.06) {
+    const wg = new THREE.Group();
+    box(0.95, 1.35, 0.08, 0xf2f2ee, 0, 0, 0, wg); // white frame
+    box(0.8, 1.2, 0.09, 0x3a4a58, 0, 0, 0.005, wg); // dark glass
+    box(0.04, 1.2, 0.1, 0xf2f2ee, 0, 0, 0.01, wg); // mullion v
+    box(0.8, 0.04, 0.1, 0xf2f2ee, 0, 0, 0.01, wg); // mullion h
+    if (shutters) {
+      box(0.32, 1.35, 0.06, 0xd8d8d2, -0.66, 0, 0, wg);
+      box(0.32, 1.35, 0.06, 0xd8d8d2, 0.66, 0, 0, wg);
+    }
+    wg.position.set(wx, wy, zoff);
+    parentG.add(wg);
+    return wg;
+  }
+  // upper floor: four windows across
+  for (const wx of [-4.2, -1.9, 2.9, 5.2]) windowUnit(wx, 4.6);
+  // lower floor windows flanking the portico
+  for (const wx of [-4.2, -1.9, 2.9, 5.2]) windowUnit(wx, 1.8);
+
+  // THE PORTICO — white columns, entablature, black door, balcony above
+  {
+    const pt = new THREE.Group();
+    // two round columns + square pilasters feel
+    for (const cx of [-0.85, 0.85]) {
+      cyl(0.11, 0.13, 2.9, 0xf4f4f0, cx, 1.45, 0.55, pt, 12);
+      box(0.3, 0.14, 0.3, 0xf4f4f0, cx, 0.07, 0.55, pt);
+      box(0.28, 0.12, 0.28, 0xf4f4f0, cx, 2.86, 0.55, pt);
+    }
+    // entablature beam over the columns
+    box(2.6, 0.35, 1.1, 0xf4f4f0, 0, 3.05, 0.45, pt);
+    // the balcony: white floor slab, decorative railing, finials
+    box(2.4, 0.12, 1.0, 0xf4f4f0, 0, 3.35, 0.45, pt);
+    for (let bx = -1.05; bx <= 1.06; bx += 0.21) {
+      cyl(0.025, 0.025, 0.65, 0xf4f4f0, bx, 3.75, 0.9, pt, 6);
+    }
+    box(2.35, 0.07, 0.07, 0xf4f4f0, 0, 4.08, 0.9, pt);
+    // urn finials at balcony corners — the little white ornaments in the photo
+    for (const fx of [-1.1, 1.1]) {
+      cyl(0.02, 0.09, 0.28, 0xf4f4f0, fx, 4.2, 0.45, pt, 8);
+    }
+    // black front door with brass handle + sidelights
+    box(1.05, 2.25, 0.1, 0x141416, 0, 1.15, 0.08, pt);
+    box(0.06, 0.06, 0.06, 0xd0a030, 0.35, 1.1, 0.15, pt);
+    box(0.28, 2.25, 0.08, 0x9ab8c8, -0.68, 1.15, 0.08, pt);
+    box(0.28, 2.25, 0.08, 0x9ab8c8, 0.68, 1.15, 0.08, pt);
+    // arched fanlight window above the door (second story center)
+    box(1.0, 1.1, 0.08, 0xd8e4ea, 0, 4.6, 0.06, pt);
+    const arch = cyl(0.5, 0.5, 0.08, 0xd8e4ea, 0, 5.15, 0.06, pt, 16);
+    arch.rotation.x = Math.PI / 2;
+    box(0.05, 1.6, 0.09, 0xf4f4f0, 0, 4.95, 0.07, pt);
+    // house number
+    const numT = ctex(64, 128, (x) => {
+      x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, 64, 128);
+      x.fillStyle = '#222'; x.font = 'bold 44px Arial'; x.textAlign = 'center';
+      x.fillText('1', 32, 42); x.fillText('0', 32, 82); x.fillText('4', 32, 122);
+    });
+    const num = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.44), new THREE.MeshBasicMaterial({ map: numT }));
+    num.position.set(0.82, 1.6, 0.12);
+    pt.add(num);
+    pt.position.set(0.5, 0, 0);
+    ex.add(pt);
+  }
+
+  // young tree in the front yard — the photo's leafless-ish sapling
+  {
+    cyl(0.09, 0.13, 2.6, 0x4a3828, 4.2, 1.3, 7.5, ex, 8);
+    for (const [fx, fy, fz, s] of [[4.2, 3.1, 7.5, 1.15], [3.7, 2.7, 7.2, 0.8], [4.7, 2.8, 7.8, 0.75]]) {
+      const fol = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), mat(0x3a6a2e));
+      fol.position.set(fx, fy, fz);
+      fol.scale.y = 0.75;
+      ex.add(fol);
+    }
+    wall(3.9, 4.5, 7.2, 7.8);
+  }
+  // foundation shrubs along the facade
+  for (const [sx, sz, ss] of [[-4.5, 0.9, 0.55], [-2.6, 0.9, 0.45], [3.4, 0.9, 0.6], [5.0, 0.9, 0.5], [-1.2, 0.9, 0.4], [2.0, 0.9, 0.42]]) {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(ss, 7, 5), mat(0x2e5a26));
+    sh.position.set(sx, ss * 0.7, sz);
+    sh.scale.y = 0.8;
+    ex.add(sh);
+    wall(sx - ss, sx + ss, sz - ss, sz + ss);
+  }
+  // black mailbox on a post by the driveway
+  {
+    cyl(0.04, 0.04, 1.1, 0x1a1a1e, -5.4, 0.55, 13.8, ex, 6);
+    box(0.5, 0.28, 0.28, 0x141418, -5.4, 1.2, 13.8, ex);
+    wall(-5.7, -5.1, 13.5, 14.1);
+  }
+  // exterior collision: street fence + yard edges + house face
+  wall(-20, 20, 15.8, 16.4); // don't cross into the street beyond sidewalk edge — actually keep player in yard
+  wall(-20, -16.4, -2, 20);
+  wall(16.4, 20, -2, 20);
+  wall(-16, 16, -0.6, 0.3); // the house face — except the door interaction happens before contact
+  wall(-20, 20, 20.4, 21);
+
+  // ============================================================
+  // INTERIOR — offset z +100. Foyer first: THE entry view.
+  // ============================================================
+  const IN = new THREE.Group();
+  scene.add(IN);
+  const Z0 = 100; // interior z-origin offset
+  const zz = (z) => z + Z0;
+
+  // flooring: rich reddish-brown hardwood like the photos
+  const hardT = woodFloor('#8a5230', 6, 5);
+  const hardM = new THREE.MeshStandardMaterial({ map: hardT, roughness: 0.35, metalness: 0.05 });
+
+  // ---- FOYER: x -4.2..4.2, z 94..102 (world zz) — two stories tall ----
+  {
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(11, 0.2, 11), hardM);
+    fl.position.set(0, -0.1, zz(-1));
+    fl.receiveShadow = true;
+    IN.add(fl);
+  }
+  const cream = mat(0xe8e2d4);
+  const creamWall = (w, h, d, x, y, z) => { const m = box(w, h, d, 0xe8e2d4, x, y, z, IN); return m; };
+  // foyer walls — south wall holds the front door opening
+  creamWall(11, 7, 0.3, -3.75, 3.5, zz(4.2));   // south wall left of door
+  creamWall(3.4, 7, 0.3, 3.8, 3.5, zz(4.2));   // south wall right of door (door gap x -0.5..0.9)
+  creamWall(11, 7, 0.3, 0, 3.5, zz(-6.2));     // north (back) wall — staircase wall
+  creamWall(0.3, 7, 11, -5.35, 3.5, zz(-1));   // west wall — kitchen door cut visually
+  creamWall(0.3, 7, 11, 5.35, 3.5, zz(-1));    // east wall — living room side
+  // foyer bounds with door gaps handled by teleport flow
+  wall(-5.2, 5.2, zz(3.9), zz(4.5));   // south — re-opened by door interaction teleport anyway
+  wall(-5.2, 5.2, zz(-6.5), zz(-6.0)); // north
+  wall(-5.6, -5.2, zz(-6.2), zz(-1.2)); // west upper segment
+  wall(-5.6, -5.2, zz(1.2), zz(4.2));  // west lower segment — door gap zz -1.2..1.2
+  wall(5.2, 5.6, zz(-6.2), zz(-1.2));  // east upper
+  wall(5.2, 5.6, zz(1.2), zz(4.2));    // east lower — door gap zz -1.2..1.2
+
+  // white wainscoting strip along the foyer walls (photo detail)
+  for (const [wx, wz, ww, rot] of [[0, zz(-6.0), 10.4, 0], [-5.2, zz(-1), 10.2, 1], [5.2, zz(-1), 10.2, 1]]) {
+    const wains = box(ww, 0.9, 0.06, 0xf4f4f0, wx, 0.45, wz, IN);
+    if (rot) { wains.rotation.y = Math.PI / 2; wains.position.x = wx; }
+  }
+
+  // THE STAIRCASE — the centerpiece. Ascends along the back wall to the west,
+  // white balusters, oak handrail, white risers + wood treads.
+  {
+    const stair = new THREE.Group();
+    const oak = mat(0x8a5a30);
+    const whiteM = mat(0xf4f4f0);
+    const treadM = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.4 });
+    const steps = 11;
+    const rise = 0.28, run = 0.42;
+    // straight run hugging the back wall going up westward (right-to-left as you enter)
+    for (let i = 0; i < steps; i++) {
+      const sx = 1.8 - i * run;
+      const sy = i * rise;
+      // tread
+      box(run + 0.04, 0.07, 1.15, treadM, sx, sy + rise - 0.035, zz(-5.3), stair);
+      // riser
+      box(run + 0.04, rise, 0.05, whiteM, sx, sy + rise / 2, zz(-4.75), stair);
+    }
+    // solid stringer panel under the run (the white wall-side base in the photo)
+    const strL = box(steps * run + 0.3, steps * rise + 0.35, 0.08, whiteM, 1.8 - (steps - 1) * run / 2, (steps * rise) / 2 - 0.1, zz(-5.92), stair);
+    strL.rotation.x = 0;
+    // balusters along the open edge of the run
+    for (let i = 0; i < steps; i++) {
+      const sx = 1.8 - i * run;
+      const sy = i * rise + rise;
+      cyl(0.022, 0.022, 0.85, 0xf4f4f0, sx, sy + 0.42, zz(-4.85), stair, 6);
+    }
+    // oak handrail — angled along the run
+    const railLen = Math.hypot(steps * run, steps * rise);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.09, 0.12), oak);
+    rail.position.set(1.8 - (steps - 1) * run / 2, (steps * rise) / 2 + 1.05, zz(-4.85));
+    rail.rotation.z = Math.atan2(steps * rise, steps * run);
+    stair.add(rail);
+    // newel posts — the chunky oak posts at base and top
+    box(0.16, 1.1, 0.16, oak, 1.95, 0.55, zz(-4.85), stair);
+    cyl(0.09, 0.05, 0.16, 0x8a5a30, 1.95, 1.18, zz(-4.85), stair, 8);
+    box(0.16, 1.1, 0.16, oak, 1.8 - (steps - 1) * run - 0.1, steps * rise + 0.55, zz(-4.85), stair);
+    // upper landing: rail continuing across the second-story overlook
+    const landY = steps * rise + 0.1;
+    box(2.2, 0.1, 1.6, treadM, 1.8 - (steps - 1) * run - 1.2, landY - 0.05, zz(-5.2), stair); // landing slab
+    for (let lx = 0; lx < 8; lx++) {
+      cyl(0.022, 0.022, 0.85, 0xf4f4f0, 1.8 - (steps - 1) * run - 2.1 + lx * 0.28, landY + 0.45, zz(-4.6), stair, 6);
+    }
+    box(2.3, 0.09, 0.12, oak, 1.8 - (steps - 1) * run - 1.1, landY + 0.9, zz(-4.6), stair);
+    IN.add(stair);
+    wall(-3.2, 2.2, zz(-6.0), zz(-4.6)); // staircase is not climbable (decor) — collision block
+  }
+
+  // THE LANTERN CHANDELIER — big black iron + glass rectangular lantern on a chain
+  {
+    const ch = new THREE.Group();
+    const iron = mat(0x181818);
+    // frame: top and bottom rims + corner posts
+    box(0.62, 0.05, 0.62, iron, 0, 0.02, 0, ch);
+    box(0.5, 0.04, 0.5, iron, 0, -1.0, 0, ch);
+    for (const [cx, cz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+      box(0.045, 1.0, 0.045, iron, cx, -0.5, cz, ch);
+    }
+    // glass panels
+    const glassM = new THREE.MeshStandardMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.18, roughness: 0.1 });
+    box(0.56, 0.95, 0.01, glassM, 0, -0.5, 0.28, ch);
+    box(0.56, 0.95, 0.01, glassM, 0, -0.5, -0.28, ch);
+    box(0.01, 0.95, 0.56, glassM, 0.28, -0.5, 0, ch);
+    box(0.01, 0.95, 0.56, glassM, -0.28, -0.5, 0, ch);
+    // candle cluster inside
+    for (const [cx, cz] of [[-0.1, 0], [0.1, 0], [0, -0.12], [0, 0.12]]) {
+      cyl(0.02, 0.02, 0.22, 0xf4f0e0, cx, -0.75, cz, ch, 6);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd890 }));
+      fl.position.set(cx, -0.6, cz);
+      ch.add(fl);
+    }
+    // chain up to the ceiling
+    cyl(0.015, 0.015, 2.2, 0x282828, 0, 1.2, 0, ch, 6);
+    ch.position.set(0, 5.2, zz(-2.0));
+    IN.add(ch);
+    // warm point light inside the lantern
+    const ll = new THREE.PointLight(0xffe0b0, 14, 12);
+    ll.position.set(0, 4.4, zz(-2.0));
+    IN.add(ll);
+  }
+
+  // the gold French vitrine cabinet at the stair base + flowers on top
+  {
+    const vit = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc8a038, roughness: 0.35, metalness: 0.4 });
+    box(0.8, 1.05, 0.42, gold, 0, 0.75, 0, vit);
+    box(0.66, 0.75, 0.02, new THREE.MeshStandardMaterial({ color: 0x9ab8a8, transparent: true, opacity: 0.35 }), 0, 0.8, 0.22, vit);
+    // cabriole legs — little curved gold feet
+    for (const [lx, lz] of [[-0.33, -0.15], [0.33, -0.15], [-0.33, 0.15], [0.33, 0.15]]) {
+      cyl(0.03, 0.05, 0.24, gold, lx, 0.12, lz, vit, 6);
+    }
+    // vase with white/pink flowers on top
+    cyl(0.07, 0.1, 0.2, 0x7a9a8a, 0, 1.38, 0, vit, 8);
+    for (let fi = 0; fi < 5; fi++) {
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), mat(fi % 2 ? 0xf0e0e8 : 0xf6f0f0));
+      bl.position.set((Math.random() - 0.5) * 0.24, 1.56 + Math.random() * 0.1, (Math.random() - 0.5) * 0.2);
+      vit.add(bl);
+    }
+    vit.position.set(1.35, 0, zz(-4.2));
+    IN.add(vit);
+    wall(0.8, 1.9, zz(-4.5), zz(-3.9));
+  }
+
+  // the white square paneled columns flanking the entry view
+  for (const cx of [-3.6, 3.6]) {
+    box(0.4, 3.2, 0.4, 0xf4f4f0, cx, 1.6, zz(0.4), IN);
+    box(0.5, 0.18, 0.5, 0xf4f4f0, cx, 0.09, zz(0.4), IN);
+    box(0.5, 0.18, 0.5, 0xf4f4f0, cx, 3.15, zz(0.4), IN);
+    // recessed panel detail
+    box(0.42, 1.8, 0.42, 0xeceae2, cx, 1.7, zz(0.4), IN);
+    wall(cx - 0.25, cx + 0.25, zz(0.15), zz(0.65));
+  }
+
+  // ============================================================
+  // write continuation in part 2 — appended below
+  // ============================================================
+  return buildRest(game, { scene, camera, input, dialogue, faces }, { IN, ex, bounds, wall, zz, Z0, hardM, cream });
+}
+
+// part 2 lives in the same file below — rooms, basement, NPCs, loop
+import { buildRest } from './stacyhouse2.js';

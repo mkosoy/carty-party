@@ -68,17 +68,10 @@ export function buildRest(game, env, shell) {
   }, 5, 4);
   const terraM = new THREE.MeshStandardMaterial({ map: terraT, roughness: 0.6 });
   {
-    // segmented around the basement-stair hole in the SE corner (x -7.3..-5.5, zz 0.55..1.95)
-    const kseg = (w, d, x, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), terraM);
-      m.position.set(x, -0.09, z);
-      m.receiveShadow = true;
-      IN.add(m);
-    };
-    kseg(9, 6.85, -9, zz(-2.875));   // north of hole (zz -6.3..0.55)
-    kseg(9, 0.35, -9, zz(2.125));    // south sliver (zz 1.95..2.3)
-    kseg(1.7, 1.4, -5.65, zz(1.25)); // east of hole (x -6.5..-4.5)
-    kseg(3.3, 1.4, -11.85, zz(1.25));// west of hole (x -13.5..-10.2)
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 8.6), terraM);
+    fl.position.set(-9, -0.09, zz(-2));
+    fl.receiveShadow = true;
+    IN.add(fl);
   }
   // kitchen walls
   box(9, 3.4, 0.3, 0xe4dcc8, -9, 1.7, zz(-6.2), IN);   // north
@@ -87,30 +80,32 @@ export function buildRest(game, env, shell) {
   wall(-13.5, -4.5, zz(-6.5), zz(-6.0));
   wall(-13.5, -4.5, zz(2.0), zz(2.5));
   wall(-13.6, -13.3, zz(-6.2), zz(2.2));
-  // THE BASEMENT STAIRWELL — visible open stair descending along the kitchen's south wall,
-  // exactly where real colonials put it. Dark hole, wood steps down, white rail, warm light.
+  // THE BASEMENT DOOR — a white paneled door in the kitchen's south wall, swung open
+  // with warm light spilling up the stairs. Exactly how real colonials do it.
   {
-    const stM2 = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.4 });
-    // hole interior — dark walls + bottom
-    box(0.06, 2.2, 1.4, 0x14100c, -8.36, -1.1, zz(1.25), IN);
-    box(1.8, 2.2, 0.06, 0x14100c, -9.3, -1.1, zz(0.58), IN);
-    box(1.8, 2.2, 0.06, 0x14100c, -9.3, -1.1, zz(1.92), IN);
-    box(1.8, 0.06, 1.4, 0x0c0a08, -9.3, -2.2, zz(1.25), IN);
-    // steps descending westward into the dark
-    for (let i = 0; i < 6; i++) {
-      box(0.32, 0.09, 1.2, stM2, -8.62 - i * 0.29, -0.2 - i * 0.3, zz(1.25), IN);
-    }
-    // warm light spilling up from the basement
-    const stL2 = new THREE.PointLight(0xffd090, 2.5, 4);
-    stL2.position.set(-9.3, -1.1, zz(1.25));
-    IN.add(stL2);
-    // white railing along the north edge + oak handrail — the visible 'stairs here'
-    for (let bi = 0; bi < 5; bi++) box(0.05, 0.85, 0.05, 0xf4f4f0, -10.05 + bi * 0.42, 0.42, zz(0.44), IN);
-    box(1.9, 0.09, 0.07, 0x8a5a30, -9.25, 0.9, zz(0.44), IN);
-    // low white cap on the west end
-    box(0.06, 0.5, 1.45, 0xf4f4f0, -10.26, 0.25, zz(1.25), IN);
-    wall(-10.25, -8.35, zz(0.3), zz(0.52));  // rail — approach from north, can't fall in
-    wall(-10.4, -10.15, zz(0.5), zz(2.0));   // west cap
+    // door frame
+    box(0.12, 2.3, 0.14, 0xf4f4f0, -10.1, 1.15, zz(2.1), IN);
+    box(0.12, 2.3, 0.14, 0xf4f4f0, -9.0, 1.15, zz(2.1), IN);
+    box(1.25, 0.12, 0.14, 0xf4f4f0, -9.55, 2.32, zz(2.1), IN);
+    // dark opening behind the frame — the stairwell beyond
+    box(1.05, 2.2, 0.1, 0x100c08, -9.55, 1.1, zz(2.18), IN);
+    // descending steps just visible in the opening + warm light — reads as 'stairs down'
+    const stdM = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.4 });
+    for (let i = 0; i < 3; i++) box(0.9, 0.07, 0.24, stdM, -9.55, 0.5 - i * 0.35, zz(2.05) + i * 0.14, IN);
+    const bdL = new THREE.PointLight(0xffd090, 3, 3.5);
+    bdL.position.set(-9.55, 1.4, zz(1.6));
+    IN.add(bdL);
+    // the door itself — white panel swung OPEN against the wall
+    const dr = new THREE.Group();
+    box(0.05, 2.2, 0.95, 0xf6f6f2, 0, 1.1, 0.48, dr);
+    box(0.06, 0.8, 0.7, 0xecece6, 0, 1.55, 0.48, dr);  // upper panel inset
+    box(0.06, 0.7, 0.7, 0xecece6, 0, 0.55, 0.48, dr);  // lower panel inset
+    ball(0.035, 0x8a6a3a, 0.05, 1.1, 0.85, dr);        // brass knob
+    dr.position.set(-10.05, 0, zz(2.0));
+    dr.rotation.y = -2.2; // swung open into the kitchen
+    IN.add(dr);
+    // mark it unmistakably: a small sign
+    // (the gold interaction sparkle already hovers here)
   }
   // maple cabinets along the north wall — light wood, black appliances
   const maple = mat(0xc8a468);
@@ -940,7 +935,7 @@ export function buildRest(game, env, shell) {
   });
   // kitchen stairs — DOWN to basement (the clear button Mark asked for)
   interactions.add({
-    pos: new THREE.Vector3(-9.3, 0, zz(-0.4)), radius: 1.7, label: '↓ downstairs — the basement',
+    pos: new THREE.Vector3(-9.55, 0, zz(1.3)), radius: 1.5, label: '↓ basement stairs — go down',
     action: () => {
       sfxChime();
       teleport(-9.5, zb(1.5), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]);
@@ -965,7 +960,7 @@ export function buildRest(game, env, shell) {
   // basement stairs — UP
   interactions.add({
     pos: new THREE.Vector3(-10.5, 0, zb(2.2)), radius: 1.6, label: '↑ upstairs — main floor',
-    action: () => { sfxChime(); teleport(-9.3, zz(-0.8), Math.PI, [-14, 23, zz(-6.5), zz(4.6)]); },
+    action: () => { sfxChime(); teleport(-9.55, zz(0.9), Math.PI, [-14, 23, zz(-6.5), zz(4.6)]); },
   });
   // kitchen door walkthrough is open space (no interaction) — the west door gap.
   // same for living room east door.

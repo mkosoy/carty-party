@@ -919,26 +919,44 @@ export function buildRest(game, env, shell) {
 
   // ============ THE CLOSET MINIGAME — shop her closet, assemble the looks ============
   const CLOSET = [
-    { id: 'bandtee', label: '🎸 vintage band tee', tags: ['concert'], desc: 'worn soft, slightly cursed' },
-    { id: 'bohodress', label: '🌸 flowy boho dress', tags: ['brunch'], desc: 'twirls correctly' },
-    { id: 'sequin', label: '✨ sequin crop top', tags: ['party'], desc: 'visible from space' },
-    { id: 'momjeans', label: '👖 mom jeans', tags: ['brunch'], desc: 'the perfect fade' },
-    { id: 'leather', label: '🧥 leather jacket', tags: ['concert'], desc: 'instant cool +40' },
-    { id: 'slipdress', label: '🖤 silk slip dress', tags: ['party'], desc: 'dangerous elegance' },
-    { id: 'cowboy', label: '🤠 cowboy boots', tags: ['concert'], desc: 'yeehaw energy' },
-    { id: 'sneakers', label: '👟 white sneakers', tags: ['brunch'], desc: 'immaculate, somehow' },
-    { id: 'clutch', label: '👛 sparkly clutch', tags: ['party'], desc: 'holds one (1) lip gloss' },
-    { id: 'platforms', label: '👢 platform boots', tags: ['party'], desc: 'four inches of confidence' },
-    { id: 'flannel', label: '🪵 dad flannel', tags: [], desc: 'wait — this is HECTOR\'S' },
-    { id: 'sunhat', label: '👒 woven sun hat', tags: ['brunch'], desc: 'main character energy' },
-    { id: 'crystalpendant', label: '🔮 crystal pendant', tags: ['concert', 'brunch', 'party'], desc: 'literally any look. it\'s stacy.' },
-    { id: 'overalls', label: '🩳 paint overalls', tags: [], desc: 'artistic? maybe just paint' },
+    { id: 'bandtee', shape: 'tee', color: '#3a3a42', label: '🎸 vintage band tee', tags: ['concert'], desc: 'worn soft, slightly cursed' },
+    { id: 'bohodress', shape: 'dress', color: '#d8a8b8', label: '🌸 flowy boho dress', tags: ['brunch'], desc: 'twirls correctly' },
+    { id: 'sequin', shape: 'tee', color: '#c0c0e8', label: '✨ sequin crop top', tags: ['party'], desc: 'visible from space' },
+    { id: 'momjeans', shape: 'jeans', color: '#6a8ab8', label: '👖 mom jeans', tags: ['brunch'], desc: 'the perfect fade' },
+    { id: 'leather', shape: 'jacket', color: '#2a2a2e', label: '🧥 leather jacket', tags: ['concert'], desc: 'instant cool +40' },
+    { id: 'slipdress', shape: 'dress', color: '#1a1a22', label: '🖤 silk slip dress', tags: ['party'], desc: 'dangerous elegance' },
+    { id: 'cowboy', shape: 'boots', color: '#8a5a30', label: '🤠 cowboy boots', tags: ['concert'], desc: 'yeehaw energy' },
+    { id: 'sneakers', shape: 'sneakers', color: '#f0f0f0', label: '👟 white sneakers', tags: ['brunch'], desc: 'immaculate, somehow' },
+    { id: 'clutch', shape: 'clutch', color: '#e8a8c8', label: '👛 sparkly clutch', tags: ['party'], desc: 'holds one (1) lip gloss' },
+    { id: 'platforms', shape: 'boots', color: '#4a2a5a', label: '👢 platform boots', tags: ['party'], desc: 'four inches of confidence' },
+    { id: 'flannel', shape: 'tee', color: '#a03a30', label: '🪵 dad flannel', tags: [], desc: 'wait — this is HECTOR\'S' },
+    { id: 'sunhat', shape: 'hat', color: '#d8c088', label: '👒 woven sun hat', tags: ['brunch'], desc: 'main character energy' },
+    { id: 'crystalpendant', shape: 'pendant', color: '#b88ae8', label: '🔮 crystal pendant', tags: ['concert', 'brunch', 'party'], desc: 'literally any look. it\'s stacy.' },
+    { id: 'overalls', shape: 'overalls', color: '#7a8a9a', label: '🩳 paint overalls', tags: [], desc: 'artistic? maybe just paint' },
   ];
   const REQUESTS = [
     { key: 'concert', prompt: 'LOOK 1: something I\'d wear to a CONCERT 🎸', need: 2 },
     { key: 'brunch', prompt: 'LOOK 2: brunch before the swap 🥂', need: 2 },
     { key: 'party', prompt: 'LOOK 3: the afterparty look ✨', need: 2 },
   ];
+
+  // garment silhouettes — you actually SEE the clothes. color per piece.
+  function garmentSVG(shape, color) {
+    const c = color;
+    const S = {
+      tee: `<path d="M20 22 L8 32 L14 46 L22 42 L22 66 L58 66 L58 42 L66 46 L72 32 L60 22 Q52 30 40 30 Q28 30 20 22 Z" fill="${c}" stroke="#222" stroke-width="2"/>`,
+      dress: `<path d="M30 14 L26 30 L16 68 Q40 78 64 68 L54 30 L50 14 Q40 22 30 14 Z" fill="${c}" stroke="#222" stroke-width="2"/>`,
+      jeans: `<path d="M24 12 L22 68 L36 68 L38 34 L42 34 L44 68 L58 68 L56 12 Q40 18 24 12 Z" fill="${c}" stroke="#222" stroke-width="2"/>`,
+      jacket: `<path d="M24 18 L10 28 L16 44 L24 40 L24 66 L38 66 L38 30 L42 30 L42 66 L56 66 L56 40 L64 44 L70 28 L56 18 Q48 26 40 26 Q32 26 24 18 Z" fill="${c}" stroke="#222" stroke-width="2"/>`,
+      boots: `<path d="M26 14 L26 48 L16 62 Q16 68 24 68 L44 68 L44 14 Z" fill="${c}" stroke="#222" stroke-width="2"/><path d="M50 14 L50 48 L42 62 Q42 68 50 68 L66 68 L66 14 Z" fill="${c}" stroke="#222" stroke-width="2" opacity=".85"/>`,
+      sneakers: `<path d="M14 44 Q14 34 26 34 L44 34 Q58 34 62 46 L64 56 Q64 62 56 62 L22 62 Q14 62 14 54 Z" fill="${c}" stroke="#222" stroke-width="2"/><path d="M14 54 L64 54" stroke="#c04040" stroke-width="3"/>`,
+      clutch: `<rect x="18" y="30" width="44" height="26" rx="6" fill="${c}" stroke="#222" stroke-width="2"/><rect x="34" y="26" width="12" height="8" rx="3" fill="#d8b860" stroke="#222"/>`,
+      hat: `<ellipse cx="40" cy="46" rx="30" ry="8" fill="${c}" stroke="#222" stroke-width="2"/><path d="M26 44 Q26 22 40 22 Q54 22 54 44 Z" fill="${c}" stroke="#222" stroke-width="2"/><path d="M26 38 L54 38" stroke="#8a5a30" stroke-width="4"/>`,
+      pendant: `<path d="M20 14 Q40 34 60 14" fill="none" stroke="#c0c0c0" stroke-width="3"/><path d="M40 30 L30 44 L40 62 L50 44 Z" fill="${c}" stroke="#222" stroke-width="2"/><circle cx="40" cy="44" r="4" fill="#fff" opacity=".6"/>`,
+      overalls: `<path d="M26 12 L24 68 L36 68 L38 40 L42 40 L44 68 L56 68 L54 12 L46 12 L46 26 L34 26 L34 12 Z" fill="${c}" stroke="#222" stroke-width="2"/><rect x="30" y="30" width="8" height="4" fill="#e8e0c8" opacity=".7"/><rect x="44" y="50" width="7" height="4" fill="#e8e0c8" opacity=".7"/>`,
+    };
+    return `<svg width="54" height="54" viewBox="0 0 80 80" style="display:block;margin:0 auto 4px">${S[shape] || S.tee}</svg>`;
+  }
 
   function closetGame() {
     return new Promise((resolve) => {
@@ -968,7 +986,7 @@ export function buildRest(game, env, shell) {
           const emoMatch = item.label.match(/^(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
           const emoImg = emoMatch ? `<img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/${[...emoMatch[1]].map((c) => c.codePointAt(0).toString(16)).filter((h) => h !== 'fe0f').join('-')}.png" style="width:15px;height:15px;vertical-align:-2px" alt=""> ` : '';
           const labelText = emoMatch ? item.label.slice(emoMatch[0].length) : item.label;
-          card.innerHTML = `<div style="font-size:15px">${emoImg}${labelText}</div><div style="opacity:.6;font-size:11px;margin-top:2px">${item.desc}</div>`;
+          card.innerHTML = `${garmentSVG(item.shape, item.color)}<div style="font-size:14px">${emoImg}${labelText}</div><div style="opacity:.6;font-size:11px;margin-top:2px">${item.desc}</div>`;
           card.addEventListener('click', () => {
             if (picked.size >= 3 && !picked.has(item.id)) return;
             if (picked.has(item.id)) {
@@ -986,15 +1004,32 @@ export function buildRest(game, env, shell) {
           grid.appendChild(card);
         }
         sendBtn.addEventListener('click', () => {
-          const hits = [...picked].filter((id) => CLOSET.find((c) => c.id === id).tags.includes(req.key)).length;
+          const ids = [...picked];
+          const hits = ids.filter((id) => CLOSET.find((c) => c.id === id).tags.includes(req.key)).length;
           totalHits += hits;
           totalPicks += 3;
           round++;
-          if (round >= REQUESTS.length) {
-            resolve({ hits: totalHits, picks: totalPicks });
-            return;
-          }
-          renderRound();
+          // combo-aware instant reaction — stacy texts back immediately
+          const dadItems = ids.filter((id) => id === 'flannel' || id === 'overalls');
+          const pendantIn = ids.includes('crystalpendant');
+          let react, reactCls;
+          if (hits === 3) { react = "PERFECT. no notes. are you sure you're my dad?? 🔥"; reactCls = '#7affa0'; }
+          else if (hits === 2) { react = pendantIn ? 'the pendant is doing so much heavy lifting rn 💎' : 'ok ok!! I can work with this!!'; reactCls = '#c0e8ff'; }
+          else if (hits === 1 && dadItems.length) { react = "DAD. is that YOUR flannel?? I can see it from here 🙄"; reactCls = '#ffb0a0'; }
+          else if (dadItems.length) { react = "hector. NO. ...fine, ironic-core is a thing, I'll allow it"; reactCls = '#ffb0a0'; }
+          else { react = "hmm. it's giving eclectic. it's giving chaos. send the next one"; reactCls = '#ffd080'; }
+          const flash = document.createElement('div');
+          flash.style.cssText = 'margin-top:12px;color:' + reactCls + ';font-size:15px;max-width:480px;text-align:center;font-style:italic;min-height:40px';
+          flash.textContent = '💬 stacy: "' + react + '"';
+          ov.appendChild(flash);
+          sendBtn.style.display = 'none';
+          setTimeout(() => {
+            if (round >= REQUESTS.length) {
+              resolve({ hits: totalHits, picks: totalPicks });
+              return;
+            }
+            renderRound();
+          }, 2000);
         }, { once: true });
       }
       renderRound();
@@ -1027,16 +1062,41 @@ export function buildRest(game, env, shell) {
       await dialogue.play([
         { speaker: 'Hector', text: ratio >= 0.6 ? 'Ha! The eye! I told Carmen we had vision in this family.' : 'The flannel is timeless, mija. TIMELESS.' },
         { speaker: 'Stacy', text: stacyLine },
+        { speaker: 'Stacy', text: 'omg wait — GINNY\'s picking them up!! thanks dad — just leave them by the door ❤️' },
         { speaker: 'Christian', text: 'Crisis averted. The swap lives another day.' },
       ]);
       try { localStorage.setItem('cp-done-closet', '1'); } catch {}
-      setObjective('the looks are on their way to the swap — explore the house, or grab a drink at Hector\'s bar.');
+      closetState.leaveByDoor = true;
+      if (shell._doorDrop) shell._doorDrop.hidden = false;
+      setObjective('leave the looks by the front door — Ginny\'s picking them up.');
       player.frozen = false;
     },
   });
   // closet interaction reveals once you enter her room — always visible actually (hidden=false) so it's findable
   const closetInt = interactions.items.find((i) => i.id === 'closet-int');
   if (closetInt) closetInt.hidden = false;
+
+  // leave the looks by the front door — Ginny's pickup. hidden until the closet is done.
+  const doorDrop = {
+    pos: new THREE.Vector3(0.4, 0, zz(3.4)), radius: 1.6, label: 'Leave the looks by the door',
+    hidden: true,
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      doorDrop.hidden = true;
+      doorDrop.consumed = true;
+      await dialogue.play([
+        { speaker: 'Hector', text: 'One garment bag, zippered with love and mild panic. Ginny, it is all yours.' },
+        { speaker: 'Carmen', text: 'Did I just see you fold a slip dress correctly? Twenty-six years and NOW you learn?' },
+        { speaker: 'Christian', text: 'The curated rack lives. Somewhere across town, a swap is saved.' },
+      ]);
+      setObjective('looks delivered — explore the house, or grab a drink at Hector\'s bar.');
+      try { localStorage.setItem('cp-done-door', '1'); } catch {}
+      player.frozen = false;
+    },
+  };
+  interactions.add(doorDrop);
+  shell._doorDrop = doorDrop;
 
   // ============ BAR — grab a drink ============
   interactions.add({

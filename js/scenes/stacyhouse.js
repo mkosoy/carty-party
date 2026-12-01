@@ -432,6 +432,22 @@ export async function stacyhouseScene(game) {
     wall(0.8, 1.9, zz(-4.5), zz(-3.9));
   }
 
+  // under-stairs closet door — the small white door in the photo, slightly ajar
+  {
+    box(0.85, 1.9, 0.08, 0xf4f4f0, -1.4, 0.95, zz(-4.62), IN).rotation.y = -0.12;
+    ball(0.03, 0x8a6a3a, -1.15, 0.95, zz(-4.5), IN);
+    // cased opening trim around the kitchen + living doorways (photo detail)
+    for (const [dx, rot] of [[-5.2, 0], [5.2, 0]]) {
+      box(0.12, 2.5, 0.12, 0xf4f4f0, dx, 1.25, zz(-1.25), IN);
+      box(0.12, 2.5, 0.12, 0xf4f4f0, dx, 1.25, zz(1.25), IN);
+      box(0.14, 0.14, 2.6, 0xf4f4f0, dx, 2.56, zz(0), IN);
+    }
+    // crown molding strip along the foyer walls at the vault spring line
+    box(10.6, 0.12, 0.1, 0xf4f4f0, 0, 4.42, zz(-5.98), IN);
+    box(0.1, 0.12, 10.4, 0xf4f4f0, -5.28, 4.42, zz(-1), IN);
+    box(0.1, 0.12, 10.4, 0xf4f4f0, 5.28, 4.42, zz(-1), IN);
+  }
+
   // THE COLUMNS — full two-story white paneled square columns flanking the entry
   // view (the photo's defining feature): tiered pedestal base, recessed panel
   // molding on the shaft, capital at the vault.

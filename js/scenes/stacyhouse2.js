@@ -316,6 +316,40 @@ export function buildRest(game, env, shell) {
     glassT.position.set(10.6, 0.48, zz(-3.2));
     glassT.scale.x = 1.4;
     IN.add(glassT);
+    // brown leather sofa facing in from the west (photo: tan/brown leather, left side)
+    const brownL = mat(0x8a5f3e);
+    box(0.85, 0.45, 2.0, brownL, 6.6, 0.35, zz(-1.6), IN);
+    box(0.25, 0.5, 2.0, brownL, 6.25, 0.75, zz(-1.6), IN);
+    wall(6.1, 7.1, zz(-2.7), zz(-0.5));
+    // leopard-print throw draped on the cream sofa
+    const leoT = ctex(64, 64, (x) => {
+      x.fillStyle = '#c8a878'; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = '#4a3220';
+      for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(Math.random() * 64, Math.random() * 64, 2 + Math.random() * 2.5, 0, 7); x.fill(); }
+    }, 2, 2);
+    const leo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.7), new THREE.MeshLambertMaterial({ map: leoT }));
+    leo.position.set(7.6, 0.62, zz(-3.4));
+    leo.rotation.y = 0.2;
+    IN.add(leo);
+    // tall gold asian floor screen in the corner by the TV (photo detail)
+    {
+      const scr = new THREE.Group();
+      for (let pi = 0; pi < 3; pi++) {
+        box(0.5, 2.0, 0.05, 0xc8a860, pi * 0.52 - 0.5, 1.0, (pi % 2) * 0.14, scr);
+        box(0.44, 1.8, 0.02, 0x8a6a38, pi * 0.52 - 0.5, 1.0, (pi % 2) * 0.14 + 0.03, scr);
+      }
+      scr.position.set(15.0, 0, zz(-5.2));
+      scr.rotation.y = -0.5;
+      IN.add(scr);
+      wall(14.5, 15.5, zz(-5.7), zz(-4.7));
+    }
+    // large framed asian landscape scroll art on the wall above the TV zone
+    box(1.1, 1.4, 0.06, 0x2a2a2a, 14.3, 2.6, zz(-5.9), IN);
+    box(0.95, 1.25, 0.02, 0xd8d4c8, 14.3, 2.6, zz(-5.86), IN);
+    box(0.5, 0.7, 0.02, 0x6a7a6a, 14.3, 2.6, zz(-5.84), IN); // ink-wash mountain suggestion
+    // small wooden stool with the black pot by the window (photo detail)
+    box(0.35, 0.3, 0.35, 0x8a5f3e, 13.0, 0.15, zz(-5.0), IN);
+    cyl(0.1, 0.08, 0.14, 0x1a1a1a, 13.0, 0.37, zz(-5.0), IN, 8);
     cyl(0.05, 0.3, 0.46, new THREE.MeshStandardMaterial({ color: 0xc8a038, metalness: 0.7, roughness: 0.3 }), 10.6, 0.24, zz(-3.2), IN, 10);
     wall(10.0, 11.2, zz(-3.7), zz(-2.7));
   }

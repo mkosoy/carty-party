@@ -176,16 +176,33 @@ export async function hopkinsScene(game) {
     beam.visible = false;
     scene.add(beam);
     beams['sample' + i] = beam;
-    pickups.add(sampleMesh(), sx, sz, 'sample' + i, () => {
-      if (!st.active) return;
-      st.got++;
-      collectedIds.add('sample' + i);
-      beams['sample' + i].visible = false;
-      sfxChime();
-            showObjective(`🧪 sample ${st.got}/5 collected`, 1800);
-      if (st.got >= 5) finish(true);
-    }, false);
   });
+  // samples spawn only when the study starts — the Pickups system consumes on
+  // touch unconditionally, so pre-spawned vials were silently destroyed by
+  // players exploring the lab before the quest, making 5/5 impossible
+  const liveSamples = [];
+  function spawnSamples() {
+    sampleSpots.forEach(([sx, sz], i) => {
+      if (collectedIds.has('sample' + i)) return;
+      const before = pickups.items.length;
+      pickups.add(sampleMesh(), sx, sz, 'sample' + i, () => {
+        if (!st.active) return;
+        st.got++;
+        collectedIds.add('sample' + i);
+        beams['sample' + i].visible = false;
+        sfxChime();
+        showObjective(`🧪 sample ${st.got}/5 collected`, 1800);
+        if (st.got >= 5) finish(true);
+      }, false);
+      liveSamples.push(pickups.items[pickups.items.length - 1]);
+    });
+  }
+  function clearSamples() {
+    for (const it of liveSamples) {
+      if (!it.taken) { it.taken = true; scene.remove(it.mesh); }
+    }
+    liveSamples.length = 0;
+  }
   const hud = document.createElement('div');
   hud.style.cssText = 'position:fixed;top:108px;left:50%;transform:translateX(-50%);z-index:40;display:none;color:#fff;font:bold 16px Arial;text-shadow:0 2px 6px #000';
   hud.classList.add('scene-dom-extra');
@@ -193,8 +210,10 @@ export async function hopkinsScene(game) {
   function finish(won) {
     if (won) try { localStorage.setItem('cp-done-hopkins', '1'); } catch {}
     if (st.done) return;
-    st.done = true; st.active = false;
+    st.done = won; st.active = false; // losses are retryable — only winning closes the study
+    if (!won) { st.got = 0; for (let i = 0; i < 5; i++) collectedIds.delete('sample' + i); }
     hud.style.display = 'none';
+    clearSamples();
     Object.values(beams).forEach(b => { b.visible = false; });
     (async () => {
       player.frozen = true;
@@ -310,6 +329,7 @@ export async function hopkinsScene(game) {
       player.frozen = false;
       st.active = true; st.timeLeft = 60;
       Object.values(beams).forEach(b => { b.visible = true; });
+      spawnSamples();
       hud.style.display = 'block';
     },
   });

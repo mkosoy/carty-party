@@ -77,8 +77,8 @@ export function buildRest(game, env, shell) {
     };
     kseg(9, 6.85, -9, zz(-2.875));   // north of hole (zz -6.3..0.55)
     kseg(9, 0.35, -9, zz(2.125));    // south sliver (zz 1.95..2.3)
-    kseg(1.0, 1.4, -5.0, zz(1.25));  // east of hole (x -5.5..-4.5)
-    kseg(6.2, 1.4, -10.4, zz(1.25)); // west of hole (x -13.5..-7.3)
+    kseg(1.7, 1.4, -5.65, zz(1.25)); // east of hole (x -6.5..-4.5)
+    kseg(3.3, 1.4, -11.85, zz(1.25));// west of hole (x -13.5..-10.2)
   }
   // kitchen walls
   box(9, 3.4, 0.3, 0xe4dcc8, -9, 1.7, zz(-6.2), IN);   // north
@@ -87,30 +87,30 @@ export function buildRest(game, env, shell) {
   wall(-13.5, -4.5, zz(-6.5), zz(-6.0));
   wall(-13.5, -4.5, zz(2.0), zz(2.5));
   wall(-13.6, -13.3, zz(-6.2), zz(2.2));
-  // THE BASEMENT STAIRWELL — visible open stair descending in the kitchen's SE corner,
+  // THE BASEMENT STAIRWELL — visible open stair descending along the kitchen's south wall,
   // exactly where real colonials put it. Dark hole, wood steps down, white rail, warm light.
   {
     const stM2 = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.4 });
     // hole interior — dark walls + bottom
-    box(0.06, 2.2, 1.4, 0x14100c, -5.46, -1.1, zz(1.25), IN);
-    box(1.8, 2.2, 0.06, 0x14100c, -6.4, -1.1, zz(0.58), IN);
-    box(1.8, 2.2, 0.06, 0x14100c, -6.4, -1.1, zz(1.92), IN);
-    box(1.8, 0.06, 1.4, 0x0c0a08, -6.4, -2.2, zz(1.25), IN);
+    box(0.06, 2.2, 1.4, 0x14100c, -8.36, -1.1, zz(1.25), IN);
+    box(1.8, 2.2, 0.06, 0x14100c, -9.3, -1.1, zz(0.58), IN);
+    box(1.8, 2.2, 0.06, 0x14100c, -9.3, -1.1, zz(1.92), IN);
+    box(1.8, 0.06, 1.4, 0x0c0a08, -9.3, -2.2, zz(1.25), IN);
     // steps descending westward into the dark
     for (let i = 0; i < 6; i++) {
-      box(0.32, 0.09, 1.2, stM2, -5.72 - i * 0.29, -0.2 - i * 0.3, zz(1.25), IN);
+      box(0.32, 0.09, 1.2, stM2, -8.62 - i * 0.29, -0.2 - i * 0.3, zz(1.25), IN);
     }
     // warm light spilling up from the basement
     const stL2 = new THREE.PointLight(0xffd090, 2.5, 4);
-    stL2.position.set(-6.4, -1.1, zz(1.25));
+    stL2.position.set(-9.3, -1.1, zz(1.25));
     IN.add(stL2);
     // white railing along the north edge + oak handrail — the visible 'stairs here'
-    for (let bi = 0; bi < 5; bi++) box(0.05, 0.85, 0.05, 0xf4f4f0, -7.15 + bi * 0.42, 0.42, zz(0.44), IN);
-    box(1.9, 0.09, 0.07, 0x8a5a30, -6.35, 0.9, zz(0.44), IN);
+    for (let bi = 0; bi < 5; bi++) box(0.05, 0.85, 0.05, 0xf4f4f0, -10.05 + bi * 0.42, 0.42, zz(0.44), IN);
+    box(1.9, 0.09, 0.07, 0x8a5a30, -9.25, 0.9, zz(0.44), IN);
     // low white cap on the west end
-    box(0.06, 0.5, 1.45, 0xf4f4f0, -7.36, 0.25, zz(1.25), IN);
-    wall(-7.35, -5.45, zz(0.3), zz(0.52));  // rail — approach from north, can't fall in
-    wall(-7.5, -7.25, zz(0.5), zz(2.0));    // west cap
+    box(0.06, 0.5, 1.45, 0xf4f4f0, -10.26, 0.25, zz(1.25), IN);
+    wall(-10.25, -8.35, zz(0.3), zz(0.52));  // rail — approach from north, can't fall in
+    wall(-10.4, -10.15, zz(0.5), zz(2.0));   // west cap
   }
   // maple cabinets along the north wall — light wood, black appliances
   const maple = mat(0xc8a468);
@@ -940,7 +940,7 @@ export function buildRest(game, env, shell) {
   });
   // kitchen stairs — DOWN to basement (the clear button Mark asked for)
   interactions.add({
-    pos: new THREE.Vector3(-6.4, 0, zz(-0.4)), radius: 1.7, label: '↓ downstairs — the basement',
+    pos: new THREE.Vector3(-9.3, 0, zz(-0.4)), radius: 1.7, label: '↓ downstairs — the basement',
     action: () => {
       sfxChime();
       teleport(-9.5, zb(1.5), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]);
@@ -965,7 +965,7 @@ export function buildRest(game, env, shell) {
   // basement stairs — UP
   interactions.add({
     pos: new THREE.Vector3(-10.5, 0, zb(2.2)), radius: 1.6, label: '↑ upstairs — main floor',
-    action: () => { sfxChime(); teleport(-6.4, zz(-0.8), Math.PI, [-14, 23, zz(-6.5), zz(4.6)]); },
+    action: () => { sfxChime(); teleport(-9.3, zz(-0.8), Math.PI, [-14, 23, zz(-6.5), zz(4.6)]); },
   });
   // kitchen door walkthrough is open space (no interaction) — the west door gap.
   // same for living room east door.

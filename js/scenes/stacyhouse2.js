@@ -197,10 +197,10 @@ export function buildRest(game, env, shell) {
     return g;
   }
   const sofa1 = frenchSofa();
-  sofa1.position.set(8.6, 0, zz(-0.6));
-  sofa1.rotation.y = Math.PI; // faces south into the room
+  sofa1.position.set(8.6, 0, zz(1.25));
+  sofa1.rotation.y = 0; // faces north toward the fireplace — and leaves the walkway open
   IN.add(sofa1);
-  wall(7.5, 9.7, zz(-1.1), zz(-0.1));
+  wall(7.5, 9.7, zz(0.8), zz(1.8));
   const ch1 = frenchChair();
   ch1.position.set(6.9, 0, zz(0.9));
   ch1.rotation.y = Math.PI * 0.75;
@@ -318,9 +318,9 @@ export function buildRest(game, env, shell) {
     IN.add(glassT);
     // brown leather sofa facing in from the west (photo: tan/brown leather, left side)
     const brownL = mat(0x8a5f3e);
-    box(0.85, 0.45, 2.0, brownL, 6.6, 0.35, zz(-1.6), IN);
-    box(0.25, 0.5, 2.0, brownL, 6.25, 0.75, zz(-1.6), IN);
-    wall(6.1, 7.1, zz(-2.7), zz(-0.5));
+    box(0.85, 0.45, 2.0, brownL, 5.75, 0.35, zz(-3.5), IN);
+    box(0.25, 0.5, 2.0, brownL, 5.4, 0.75, zz(-3.5), IN);
+    wall(5.25, 6.25, zz(-4.6), zz(-2.4));
     // leopard-print throw draped on the cream sofa
     const leoT = ctex(64, 64, (x) => {
       x.fillStyle = '#c8a878'; x.fillRect(0, 0, 64, 64);

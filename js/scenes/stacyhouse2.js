@@ -509,7 +509,22 @@ export function buildRest(game, env, shell) {
       }
     }
     mkWinWall(22.35, zz(-2), 8.6, true);
-    mkWinWall(18.9, zz(-6.2), 7, false);
+    // north wall: windows LEFT + RIGHT of a real sliding glass door to the deck
+    mkWinWall(16.6, zz(-6.2), 2.6, false);
+    mkWinWall(21.2, zz(-6.2), 2.6, false);
+    {
+      // sliding glass door — white frame, one panel slid open, deck visible through it
+      const dfM = mat(0xf6f2e8);
+      box(0.09, 2.5, 0.14, 0xf6f2e8, 17.85, 1.25, zz(-6.2), IN);
+      box(0.09, 2.5, 0.14, 0xf6f2e8, 19.95, 1.25, zz(-6.2), IN);
+      box(2.2, 0.09, 0.14, 0xf6f2e8, 18.9, 2.55, zz(-6.2), IN);
+      // fixed panel (right half) — glass
+      box(0.95, 2.4, 0.05, 0xcfe4ec, 19.45, 1.25, zz(-6.18), IN);
+      box(0.06, 2.4, 0.07, 0xf6f2e8, 18.95, 1.25, zz(-6.16), IN);
+      // slid-open panel (left half, offset toward the fixed one — the doorway is OPEN)
+      box(0.95, 2.4, 0.05, 0xcfe4ec, 19.42, 1.25, zz(-6.05), IN);
+      // golden guide sparkle marks it; interaction prompt does the rest
+    }
     wall(15.7, 22.3, zz(2.0), zz(2.5));
     wall(15.7, 22.3, zz(-6.5), zz(-6.0));
     wall(22.2, 22.5, zz(-6.2), zz(2.2));
@@ -924,7 +939,7 @@ export function buildRest(game, env, shell) {
     action: async () => {
       sfxChime();
       teleport(0, zz(0.6), Math.PI, [-6, 6, zz(-6.8), zz(4.6)]);
-      showObjective('Stacy\'s house — kitchen to the left, living room to the right, basement stairs by the kitchen.', 6000);
+      showObjective('Stacy\'s house — hear that? Hector\'s on the phone downstairs. Basement door is in the kitchen.', 6500);
     },
   });
 

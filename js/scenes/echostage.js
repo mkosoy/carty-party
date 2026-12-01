@@ -354,6 +354,16 @@ export async function echostageScene(game) {
   const drinkImgs = {};
   DRINKS.forEach((d) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/' + TW2[d.emoji] + '.png'; drinkImgs[d.emoji] = im; });
 
+  // tip jar on the bar — the universal club-detail
+  {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xa8c8e0, transparent: true, opacity: 0.45, roughness: 0.1 }));
+    jar.position.set(11.5, 1.14, -1.5);
+    scene.add(jar);
+    const bills = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.05), new THREE.MeshLambertMaterial({ color: 0x4a7a4a }));
+    bills.position.set(11.5, 1.1, -1.5);
+    scene.add(bills);
+  }
+
   // overlay UI
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;left:0;right:0;bottom:188px;z-index:40;display:none;pointer-events:none;font-family:Arial,sans-serif';

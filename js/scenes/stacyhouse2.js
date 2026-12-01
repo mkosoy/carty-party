@@ -60,12 +60,18 @@ export function buildRest(game, env, shell) {
 
   // =============== KITCHEN (west wing) — maple cabinets, terracotta tile ===============
   const terraT = ctex(128, 128, (x) => {
-    x.fillStyle = '#a06038'; x.fillRect(0, 0, 128, 128);
-    x.strokeStyle = '#7a4626'; x.lineWidth = 3;
-    x.strokeRect(0, 0, 128, 128);
-    x.fillStyle = 'rgba(255,255,255,0.05)';
-    x.fillRect(4, 4, 60, 60);
-  }, 5, 4);
+    // square terracotta TILES with strong pale grout — reads as kitchen tile,
+    // not wood planks (the plank-like look was confusing at doorways)
+    x.fillStyle = '#c8b49a'; x.fillRect(0, 0, 128, 128); // grout base
+    for (const [tx, ty] of [[0, 0], [64, 0], [0, 64], [64, 64]]) {
+      x.fillStyle = '#a4603a';
+      x.fillRect(tx + 3, ty + 3, 58, 58);
+      x.fillStyle = 'rgba(255,255,255,0.06)';
+      x.fillRect(tx + 8, ty + 8, 24, 24);
+      x.fillStyle = 'rgba(0,0,0,0.08)';
+      x.fillRect(tx + 30, ty + 34, 22, 18);
+    }
+  }, 4, 4);
   const terraM = new THREE.MeshStandardMaterial({ map: terraT, roughness: 0.6 });
   {
     const fl = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 8.6), terraM);

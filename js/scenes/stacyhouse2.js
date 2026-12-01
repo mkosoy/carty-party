@@ -116,6 +116,20 @@ export function buildRest(game, env, shell) {
   const kl = new THREE.PointLight(0xfff0d8, 9, 10);
   kl.position.set(-9, 2.8, zz(-2));
   IN.add(kl);
+  // right-hand (east) counter run — the photo's second counter wall
+  {
+    box(0.65, 0.08, 5.6, 0xe8e2d8, -4.75, 1.02, zz(-2.4), IN); // counter
+    for (let i = 0; i < 4; i++) box(0.6, 0.85, 1.3, i % 2 ? maple : mapleD, -4.78, 0.55, zz(-4.6) + i * 1.45, IN); // lowers
+    for (let i = 0; i < 3; i++) box(0.55, 0.9, 1.3, i % 2 ? mapleD : maple, -4.8, 2.6, zz(-4.2) + i * 1.45, IN);   // uppers
+    // beige tile backsplash strip
+    box(0.06, 0.6, 5.4, 0xcdbb9e, -4.98, 1.35, zz(-2.4), IN);
+    // sink under the back-window side + faucet
+    box(0.5, 0.06, 0.7, 0xb8bcc2, -4.75, 1.05, zz(-4.6), IN);
+    cyl(0.025, 0.025, 0.35, 0x9aa0a8, -4.95, 1.25, zz(-4.6), IN, 8);
+    // black fridge at the south end of the run (photo: black appliances)
+    box(0.85, 1.9, 0.8, 0x161616, -4.85, 0.95, zz(0.6), IN);
+    wall(-5.15, -4.45, zz(-5.2), zz(1.1));
+  }
   // pass-through window to the family room area (photo detail)
   box(1.4, 1.0, 0.1, 0x3a4a58, -4.42, 1.9, zz(-4.2), IN).rotation.y = Math.PI / 2;
   box(1.6, 1.2, 0.06, 0xf2f2ee, -4.44, 1.9, zz(-4.2), IN).rotation.y = Math.PI / 2;

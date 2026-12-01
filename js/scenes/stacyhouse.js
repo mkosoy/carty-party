@@ -293,9 +293,9 @@ export async function stacyhouseScene(game) {
       const sx = 1.8 - i * run;
       const sy = i * rise;
       // tread
-      box(run + 0.04, 0.07, 1.15, treadM, sx, sy + rise - 0.035, zz(-5.3), stair);
+      box(run + 0.04, 0.12, 1.15, treadM, sx, sy + rise - 0.06, zz(-5.3), stair);
       // riser
-      box(run + 0.04, rise, 0.05, whiteM, sx, sy + rise / 2, zz(-4.75), stair);
+      box(run + 0.04, rise, 1.05, whiteM, sx, sy + rise / 2, zz(-5.32), stair);
     }
     // solid stringer panel under the run (the white wall-side base in the photo)
     const strL = box(steps * run + 0.3, steps * rise + 0.35, 0.08, whiteM, 1.8 - (steps - 1) * run / 2, (steps * rise) / 2 - 0.1, zz(-5.92), stair);

@@ -958,6 +958,34 @@ export function buildRest(game, env, shell) {
   return {
     update(dt) {
       window.__sceneHooks = { interactions, player, christian: hero, self: this };
+      // per-room camera zones — tight per-room rectangles so the orbit clamp
+      // doesn't push the camera through walls in the smaller rooms.
+      {
+        const px = hero.group.position.x, pz = hero.group.position.z;
+        let zone = 'out';
+        if (pz > 150) zone = px < -12.2 ? 'stacy' : 'base';
+        else if (pz > 60) {
+          if (pz < zz(-5.6) && px > 13) zone = 'deck';
+          else if (px < -4.8) zone = 'kitchen';
+          else if (px > 15.4) zone = 'sunroom';
+          else if (px > 4.8) zone = 'east';
+          else zone = 'foyer';
+        }
+        if (zone !== this._camZone) {
+          this._camZone = zone;
+          const Z = {
+            kitchen: [-13.3, -5.0, zz(-5.85), zz(1.75)],
+            foyer: [-5.05, 5.05, zz(-5.95), zz(4.25)],
+            east: [5.0, 15.3, zz(-5.85), zz(1.75)],
+            sunroom: [15.6, 22.8, zz(-5.85), zz(1.75)],
+            deck: [14.4, 23.4, zz(-13.2), zz(-6.0)],
+            base: [-12.3, 12.3, zb(-8.3), zb(8.3)],
+            stacy: [-20.0, -12.3, zb(-4.5), zb(4.5)],
+            out: [-18, 18, -8, 17],
+          }[zone];
+          followCam.setRoom(...Z);
+        }
+      }
       player.update(dt);
       followCam.update(dt, hero.group.position);
       pickups.update(dt, hero.group.position);

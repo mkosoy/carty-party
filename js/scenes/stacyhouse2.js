@@ -1339,7 +1339,7 @@ export function buildRest(game, env, shell) {
             stacy: [-20.0, -12.3, zb(-4.5), zb(4.5)],
             out: [-18, 18, -8, 17],
           }[zone];
-          followCam.setRoom(...Z);
+          followCam.setRoom(Z[0], Z[1], Z[2], Z[3], zone === 'out' || zone === 'deck' ? 6.5 : 2.9);
           // zone music — party groove in the basement, warm house vibe upstairs
           try {
             const want = (zone === 'base' || zone === 'stacy') ? 'swap' : 'stacyhouse';

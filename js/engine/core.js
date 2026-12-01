@@ -67,7 +67,7 @@ export class FollowCam {
     );
     let desired = target.clone().add(rot);
     if (this.room) {
-      const m = 0.55;
+      const m = 0.8;
       // pull-in instead of wall-slide: if the orbit position would leave the room,
       // shrink the camera distance toward the player until it fits — this keeps
       // rotation smooth in small venues instead of the camera grinding along walls
@@ -85,6 +85,9 @@ export class FollowCam {
       }
       desired.x = Math.max(this.room.minX + m, Math.min(this.room.maxX - m, desired.x));
       desired.z = Math.max(this.room.minZ + m, Math.min(this.room.maxZ - m, desired.z));
+      // never rise above the room's walls — past wall-top height the camera sees
+      // gray voids and ceiling planes (the 'camera inside the wall' screenshots)
+      if (this.room.maxY) desired.y = Math.min(desired.y, target.y + this.room.maxY);
     }
     // camera collision-lite: if the desired spot is inside a collision box, pull toward the player
     const obs = window.__playerBounds;

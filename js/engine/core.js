@@ -12,7 +12,7 @@ export class FollowCam {
     this.yaw = 0;
     this.pitch = 0;
   }
-  setRoom(minX, maxX, minZ, maxZ, maxY = 3.1) {
+  setRoom(minX, maxX, minZ, maxZ, maxY = 0) {
     this.room = { minX, maxX, minZ, maxZ, maxY };
   }
   update(dt, target) {
@@ -87,7 +87,7 @@ export class FollowCam {
       desired.z = Math.max(this.room.minZ + m, Math.min(this.room.maxZ - m, desired.z));
       // never rise above the room's walls — past wall-top height the camera sees
       // gray voids and ceiling planes (the 'camera inside the wall' screenshots)
-      if (this.room.maxY) desired.y = Math.min(desired.y, target.y + this.room.maxY);
+      if (this.room.maxY > 0) desired.y = Math.min(desired.y, target.y + this.room.maxY);
     }
     // camera collision-lite: if the desired spot is inside a collision box, pull toward the player
     const obs = window.__playerBounds;

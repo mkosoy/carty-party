@@ -259,11 +259,30 @@ export function buildRest(game, env, shell) {
   // shoji-grid window wall on the east — black-framed grid windows (the photo!)
   {
     const shM = mat(0x2a2a2e);
-    for (let wi = 0; wi < 3; wi++) {
-      const wx = 15.35, wz = zz(-4.5 + wi * 2.6);
-      box(0.06, 2.6, 2.0, 0xd8e4ea, wx, 1.5, wz, IN); // glass glow
-      for (let gi = 0; gi < 4; gi++) box(0.04, 2.6, 0.05, shM, wx - 0.02, 1.5, wz - 0.75 + gi * 0.5, IN);
-      for (let gi = 0; gi < 5; gi++) box(0.04, 0.05, 2.0, shM, wx - 0.02, 0.5 + gi * 0.55, wz, IN);
+    // panels avoid the door gap zz(-1.3..0.9) — glass stops at the cased opening
+    for (const [wz, ww] of [[zz(-4.9), 2.0], [zz(-2.8), 1.9], [zz(1.55), 1.2]]) {
+      const wx = 15.35;
+      box(0.06, 2.6, ww, 0xd8e4ea, wx, 1.5, wz, IN); // glass glow
+      for (let gi = 0; gi < 4; gi++) box(0.04, 2.6, 0.05, shM, wx - 0.02, 1.5, wz - ww / 2 + 0.25 + gi * (ww - 0.5) / 3, IN);
+      for (let gi = 0; gi < 5; gi++) box(0.04, 0.05, ww, shM, wx - 0.02, 0.5 + gi * 0.55, wz, IN);
+    }
+    // FRENCH DOORS at the gap — white framed glass doors swung OPEN into the sunroom,
+    // so the way in is unmistakable (no more walking through a window)
+    const fdM = mat(0xf2efe6);
+    box(0.1, 2.6, 0.1, 0xf2efe6, 15.35, 1.3, zz(-1.3), IN);
+    box(0.1, 2.6, 0.1, 0xf2efe6, 15.35, 1.3, zz(0.9), IN);
+    box(0.1, 0.3, 2.3, 0xf2efe6, 15.35, 2.72, zz(-0.2), IN); // header
+    for (const [dz, side] of [[-1.3, 1], [0.9, -1]]) {
+      const leaf = new THREE.Group();
+      box(0.05, 2.4, 0.09, 0xf2efe6, 0, 1.2, 0.45, leaf);
+      box(0.05, 2.4, 0.09, 0xf2efe6, 0, 1.2, -0.45, leaf);
+      box(0.05, 0.09, 0.9, 0xf2efe6, 0, 2.32, 0, leaf);
+      box(0.05, 0.09, 0.9, 0xf2efe6, 0, 1.15, 0, leaf);
+      box(0.05, 0.09, 0.9, 0xf2efe6, 0, 0.12, 0, leaf);
+      box(0.03, 2.0, 0.7, 0xcfe0e8, 0, 1.2, 0, leaf); // glass
+      leaf.position.set(15.35, 0, zz(dz));
+      leaf.rotation.y = side * 1.9; // swung wide open
+      IN.add(leaf);
     }
   }
   wall(15.2, 15.6, zz(-6.2), zz(-1.3));   // sunroom west wall — upper segment
@@ -881,6 +900,33 @@ export function buildRest(game, env, shell) {
       showObjective('Stacy\'s house — kitchen to the left, living room to the right, basement stairs by the kitchen.', 6000);
     },
   });
+  // THE BASEMENT STAIRWELL — a real visible stair opening descending at the foyer's
+  // SW corner by the kitchen door: dark opening, steps going down, white rail.
+  {
+    const stM = new THREE.MeshStandardMaterial({ color: 0x9a6238, roughness: 0.4 });
+    // the hole interior — dark walls so it reads as a stairwell going down
+    box(0.06, 2.2, 1.5, 0x14100c, -3.36, -1.1, zz(1.0), IN);  // east inner wall
+    box(1.6, 2.2, 0.06, 0x14100c, -4.2, -1.1, zz(0.28), IN);  // north inner wall
+    box(1.6, 2.2, 0.06, 0x14100c, -4.2, -1.1, zz(1.72), IN);  // south inner wall
+    box(1.6, 0.06, 1.5, 0x0c0a08, -4.2, -2.2, zz(1.0), IN);   // dark bottom
+    // descending steps — visible through the hole, going down westward like a real stair
+    for (let i = 0; i < 6; i++) {
+      box(0.32, 0.09, 1.3, stM, -3.62 - i * 0.3, -0.2 - i * 0.3, zz(1.0), IN);
+    }
+    // warm light spilling up from below — reads as 'the basement is down there'
+    const stL = new THREE.PointLight(0xffd090, 2.5, 4);
+    stL.position.set(-4.3, -1.2, zz(1.0));
+    IN.add(stL);
+    // white railing along the north edge — the visual 'stairs here' signal
+    for (let bi = 0; bi < 4; bi++) box(0.05, 0.85, 0.05, 0xf4f4f0, -4.85 + bi * 0.42, 0.42, zz(0.14), IN);
+    box(1.7, 0.09, 0.07, 0x8a5a30, -4.2, 0.9, zz(0.14), IN); // oak handrail
+    // low white cap wall on east + south edges so the opening is framed
+    box(0.06, 0.5, 1.6, 0xf4f4f0, -3.32, 0.25, zz(1.0), IN);
+    box(1.75, 0.5, 0.06, 0xf4f4f0, -4.2, 0.25, zz(1.85), IN);
+    wall(-5.05, -3.3, zz(-0.02), zz(0.26)); // rail collision — player can't step into the hole
+    wall(-5.05, -3.3, zz(1.72), zz(1.95));
+    wall(-3.45, -3.2, zz(0.2), zz(1.8));
+  }
   // front door from inside — back out
   interactions.add({
     pos: new THREE.Vector3(0.3, 0, zz(3.6)), radius: 1.5, label: 'Step back outside',
@@ -888,7 +934,7 @@ export function buildRest(game, env, shell) {
   });
   // kitchen stairs — DOWN to basement (the clear button Mark asked for)
   interactions.add({
-    pos: new THREE.Vector3(-5.4, 0, zz(0.9)), radius: 1.5, label: '↓ downstairs — the basement',
+    pos: new THREE.Vector3(-4.2, 0, zz(-0.5)), radius: 1.6, label: '↓ downstairs — the basement',
     action: () => {
       sfxChime();
       teleport(-9.5, zb(1.5), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]);

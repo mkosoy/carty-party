@@ -811,7 +811,7 @@ export function buildRest(game, env, shell) {
     pos: new THREE.Vector3(0.5, 0, 1.0), radius: 1.6, label: 'Open the front door',
     action: async () => {
       sfxChime();
-      teleport(0.3, zz(0.2), Math.PI, [-6, 6, zz(-6.8), zz(4.6)]);
+      teleport(0, zz(0.6), Math.PI, [-6, 6, zz(-6.8), zz(4.6)]);
       showObjective('Stacy\'s house — kitchen to the left, living room to the right, basement stairs by the kitchen.', 6000);
     },
   });

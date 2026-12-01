@@ -389,15 +389,47 @@ export async function stacyhouseScene(game) {
     wall(0.8, 1.9, zz(-4.5), zz(-3.9));
   }
 
-  // the white square paneled columns flanking the entry view
-  for (const cx of [-3.6, 3.6]) {
-    box(0.4, 3.2, 0.4, 0xf4f4f0, cx, 1.6, zz(0.4), IN);
-    box(0.5, 0.18, 0.5, 0xf4f4f0, cx, 0.09, zz(0.4), IN);
-    box(0.5, 0.18, 0.5, 0xf4f4f0, cx, 3.15, zz(0.4), IN);
-    // recessed panel detail
-    box(0.42, 1.8, 0.42, 0xeceae2, cx, 1.7, zz(0.4), IN);
-    wall(cx - 0.25, cx + 0.25, zz(0.15), zz(0.65));
+  // THE COLUMNS — full two-story white paneled square columns flanking the entry
+  // view (the photo's defining feature): tiered pedestal base, recessed panel
+  // molding on the shaft, capital at the vault.
+  for (const cx of [-1.95, 1.95]) {
+    const colM = mat(0xf4f4f0);
+    const colG = new THREE.Group();
+    // pedestal base — two tiers
+    box(0.62, 0.22, 0.62, colM, 0, 0.11, 0, colG);
+    box(0.52, 0.18, 0.52, colM, 0, 0.31, 0, colG);
+    // shaft — full height of the vault
+    const shaftH = 5.9;
+    box(0.44, shaftH, 0.44, colM, 0, 0.4 + shaftH / 2, 0, colG);
+    // recessed panel molding: thin raised strips outlining panels on each face.
+    // two panel tiers per face, matching the photo's tall double-panel look.
+    for (let face = 0; face < 4; face++) {
+      const fg = new THREE.Group();
+      fg.rotation.y = face * Math.PI / 2;
+      for (const [py, ph] of [[1.3, 1.7], [3.7, 2.1]]) {
+        // vertical strips
+        box(0.025, ph, 0.02, 0xe8e6dc, -0.14, py, 0.225, fg);
+        box(0.025, ph, 0.02, 0xe8e6dc, 0.14, py, 0.225, fg);
+        // horizontal strips top + bottom of panel
+        box(0.29, 0.025, 0.02, 0xe8e6dc, 0, py - ph / 2, 0.225, fg);
+        box(0.29, 0.025, 0.02, 0xe8e6dc, 0, py + ph / 2, 0.225, fg);
+      }
+      colG.add(fg);
+    }
+    // capital — two tiers flaring out, then the abacus
+    box(0.54, 0.16, 0.54, colM, 0, 0.4 + shaftH + 0.08, 0, colG);
+    box(0.66, 0.14, 0.66, colM, 0, 0.4 + shaftH + 0.23, 0, colG);
+    box(0.56, 0.3, 0.56, colM, 0, 0.4 + shaftH + 0.44, 0, colG);
+    colG.position.set(cx, 0, zz(-1.6));
+    IN.add(colG);
+    wall(cx - 0.28, cx + 0.28, zz(-1.88), zz(-1.32));
   }
+  // entablature band the columns carry — horizontal trim running across the side
+  // walls at capital height, separating lower walls from the vault flare
+  for (const ex of [-5.15, 5.15]) {
+    box(0.35, 0.35, 10.8, 0xf4f4f0, ex, 4.55, zz(-1), IN).rotation.y = 0;
+  }
+  box(10.6, 0.35, 0.3, 0xf4f4f0, 0, 4.55, zz(-6.05), IN);
 
   // ============================================================
   // write continuation in part 2 — appended below

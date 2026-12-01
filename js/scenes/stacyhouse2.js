@@ -725,6 +725,42 @@ export function buildRest(game, env, shell) {
     crystalCluster(-16.5, zb(2.8), 7, 1.4); // big floor cluster — the centerpiece
     crystalCluster(-14.2, zb(-0.8), 4, 0.9);
     crystalCluster(-18.5, zb(2.5), 5, 1.0);
+    // more of stacy's vibes: dreamcatcher, moon phases, plants, crystal books, incense smoke
+    {
+      // dreamcatcher on the wall over the bed
+      const dc = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 6, 18), mat(0x8a6a4a));
+      dc.add(ring);
+      for (let fi = 0; fi < 3; fi++) {
+        cyl(0.008, 0.008, 0.3, 0xd8c8a8, -0.12 + fi * 0.12, -0.3, 0, dc, 4);
+        { const bd = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0xc8b8e8)); bd.position.set(-0.12 + fi * 0.12, -0.48, 0); dc.add(bd); }
+      }
+      dc.position.set(-18.0, 2.2, zb(-3.3));
+      dc.rotation.x = 0.1;
+      SR.add(dc);
+      // moon-phase garland — little gold discs along the east wall
+      for (let mi = 0; mi < 7; mi++) {
+        const phase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.01, 12), new THREE.MeshStandardMaterial({ color: 0xd8b860, metalness: 0.5, roughness: 0.4 }));
+        phase.rotation.x = Math.PI / 2;
+        phase.position.set(-12.6, 2.0, zb(-2.2) + mi * 0.55);
+        SR.add(phase);
+      }
+      // trailing pothos plant on a shelf
+      box(0.9, 0.06, 0.3, 0x6a4a2a, -12.7, 1.5, zb(2.2), SR);
+      cyl(0.09, 0.07, 0.14, 0xb06038, -12.7, 1.6, zb(2.2), SR, 8);
+      for (let vi = 0; vi < 5; vi++) {
+        { const lf = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mat(0x3a7a3a)); lf.position.set(-12.7 + (Math.random() - 0.5) * 0.25, 1.45 - vi * 0.18, zb(2.2) + (Math.random() - 0.5) * 0.15); SR.add(lf); }
+      }
+      // little stack of crystal/tarot books by the bed
+      for (let bi = 0; bi < 3; bi++) {
+        box(0.3, 0.045, 0.22, [0x7a4a8a, 0x2a4a6a, 0x8a6a3a][bi], -19.2, 0.55 + bi * 0.05, zb(-2.9), SR);
+      }
+      // incense holder with a wisp
+      cyl(0.04, 0.05, 0.03, 0x4a3220, -14.5, 0.42, zb(2.9), SR, 8);
+      const wisp = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.02, 0.5, 6), new THREE.MeshBasicMaterial({ color: 0xd8d8e0, transparent: true, opacity: 0.35 }));
+      wisp.position.set(-14.5, 0.7, zb(2.9));
+      SR.add(wisp);
+    }
     // selenite lamp glow + fairy lights string on the wall
     cyl(0.08, 0.11, 0.4, 0xf0e0d0, -14.5, 0.2, zb(3.3), SR, 8);
     const selenite = new THREE.PointLight(0xffe0c0, 2.5, 3);

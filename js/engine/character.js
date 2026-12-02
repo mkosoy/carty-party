@@ -452,11 +452,14 @@ export function playerIdentity(faces) {
   const cid = typeof localStorage !== 'undefined' && localStorage.getItem('cp-character');
   if (!cid) return {};
   const fem = ['olivia', 'stacy', 'kylie'].includes(cid);
-  return {
+  const base = {
     photo: faces[cid] || faces.christian,
     name: cid[0].toUpperCase() + cid.slice(1),
     outfit: fem ? 'dress' : undefined,
     hairStyle: fem ? 'long' : 'short',
     hair: fem ? 0x2e1e14 : 0x6a4a2e,
   };
+  // unlocked characters carry their real look, not the default skin
+  if (cid === 'hector') Object.assign(base, { skin: 0xc08858, hair: 0x1a1210, top: 0x2a3a5a, bottom: 0x2c2c34, outfit: 'shirt' });
+  return base;
 }

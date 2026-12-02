@@ -1042,7 +1042,8 @@ export function buildRest(game, env, shell) {
     action: async () => {
       sfxChime();
       teleport(0, zz(0.6), Math.PI, [-6, 6, zz(-6.8), zz(4.6)]);
-      showObjective('Stacy\'s house — hear that? Hector\'s on the phone downstairs. Basement door is in the kitchen.', 6500);
+      if (!playingAsHector) showObjective('Stacy\'s house — hear that? Hector\'s on the phone downstairs. Basement door is in the kitchen.', 6500);
+      else showObjective('home sweet home, hector. carmen\'s in the kitchen — she will absolutely feed you.', 6500);
     },
   });
 

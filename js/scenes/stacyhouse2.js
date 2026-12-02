@@ -1013,7 +1013,7 @@ export function buildRest(game, env, shell) {
   // ============ NPCs ============
   // Carmen — in the kitchen, at the island. Long dark hair, warm smile, dark sparkle top.
   const carmen = makePerson({ photo: faces.carmen, skin: 0xc89878, hair: 0x241610, hairStyle: 'long', top: 0x2a2a32, bottom: 0x3a3a44, name: 'Carmen' });
-  carmen.group.position.set(-9.2, 0, zz(-4.2));
+  carmen.group.position.set(-7.6, 0, zz(-1.2));
   carmen.group.rotation.y = Math.PI;
   scene.add(carmen.group);
   // Hector — in the basement by the bar. Mustache, striped button-down.
@@ -1107,7 +1107,7 @@ export function buildRest(game, env, shell) {
   // ============ CARMEN + HECTOR dialogue ============
   const say = (lines) => async () => { player.frozen = true; await dialogue.play(lines); player.frozen = false; };
   interactions.add({
-    pos: new THREE.Vector3(-9.2, 0, zz(-4.2)), radius: 1.8, label: 'Talk to Carmen',
+    pos: new THREE.Vector3(-7.6, 0, zz(-1.2)), radius: 1.8, label: 'Talk to Carmen',
     action: () => { faceYou(carmen); return (say([
       { speaker: 'Carmen', text: 'Mijo! You came! Sit, sit — you want food? I made too much, obviously. I always make too much.' },
       { speaker: 'Christian', text: 'It smells incredible in here, Carmen.' },

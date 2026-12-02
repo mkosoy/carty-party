@@ -353,7 +353,7 @@ export async function stacyhouseScene(game) {
     }
     box(7.6, 0.09, 0.12, oak, -0.6, landY + 1.55, zz(-5.8), stair);
     IN.add(stair);
-    wall(-3.2, 2.2, zz(-6.0), zz(-4.6)); // staircase is not climbable (decor) — collision block
+    wall(-2.6, 2.2, zz(-6.0), zz(-4.75)); // staircase is not climbable (decor) — collision block
   }
 
   // THE LANTERN CHANDELIER — hexagonal double-tier black iron lantern (the photo's

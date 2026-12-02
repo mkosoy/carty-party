@@ -132,7 +132,9 @@ export class FollowCam {
           const px2 = tx2 + oux * s, pz2 = tz2 + ouz * s;
           for (const b of obs) {
             const bw = b.maxX - b.minX, bd = b.maxZ - b.minZ;
-            if (b.tall && px2 > b.minX - 0.05 && px2 < b.maxX + 0.05 && pz2 > b.minZ - 0.05 && pz2 < b.maxZ + 0.05) { cut = s; break; }
+            // wall-like = thin in one axis, long in the other (structural), not furniture chunks
+            const wallish = b.tall || (Math.min(bw, bd) <= 0.6 && Math.max(bw, bd) >= 1.8);
+            if (wallish && px2 > b.minX - 0.05 && px2 < b.maxX + 0.05 && pz2 > b.minZ - 0.05 && pz2 < b.maxZ + 0.05) { cut = s; break; }
           }
           if (cut > 0) break;
         }

@@ -167,7 +167,18 @@ export class FollowCam {
     // the usual chest-height point looks straight into the wall. drop the aim
     // toward the player's feet so the view becomes a readable look-down.
     const la = this.lookOffset.clone();
-    if (this._crush) la.y = Math.max(0.7, la.y - this._crush * 1.6);
+    if (this._crush) {
+      la.y = Math.max(0.7, la.y - this._crush * 1.6);
+      // shoulder-cam aim: pan the frame sideways as the camera gets close — the
+      // player's back stops filling the frame and the room stays readable.
+      // scales with actual closeness, not just the hard-crush threshold
+      const fdx = target.x - this.camera.position.x, fdz = target.z - this.camera.position.z;
+      const fl = Math.hypot(fdx, fdz) || 1;
+      const close = Math.max(this._crush || 0, Math.max(0, (2.7 - fl) / 2.7));
+      const px2 = -fdz / fl, pz2 = fdx / fl;
+      la.x += px2 * close * 1.05;
+      la.z += pz2 * close * 1.05;
+    }
     this.camera.lookAt(target.clone().add(la));
   }
   snap(target, facing = 0) {

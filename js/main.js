@@ -376,6 +376,7 @@ if (cp && cp !== 'airport') {
 }
 window.__startGame = startGame;
 initMapScreen();
+document.getElementById('home-map-btn')?.addEventListener('click', () => window.__showMap?.());
 sb.addEventListener('click', () => startGame(cp && cp !== 'airport' ? cp : undefined), { once: true });
 for (const btn of document.querySelectorAll('.mg-btn')) {
   btn.addEventListener('click', () => startGame(btn.dataset.scene));

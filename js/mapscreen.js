@@ -5,18 +5,18 @@
 const PLACES = [
 
   // id matches scene key; lng/lat real; emoji pin label
-  { id: 'swap',     name: 'The Swap — Baltimore',        lng: -76.61, lat: 39.29, emoji: '🧥', sub: 'swap season, more taste less waste' },
+  { id: 'swap',     name: 'The Swap — Baltimore',        lng: -76.61, lat: 39.29, emoji: '🧥', sub: 'swap season, more taste less waste', ox: -5, oy: 4 },
   { id: 'house',    name: "Olivia's — Columbia",         lng: -76.86, lat: 39.20, emoji: '🏠', sub: 'two olivias. somehow.' },
-  { id: 'runclub',  name: "Kylie's Run Club — Rockville",lng: -77.15, lat: 39.08, emoji: '🏃', sub: 'wootton track, marathon prep' },
+  { id: 'runclub',  name: "Kylie's Run Club — Rockville",lng: -77.15, lat: 39.08, emoji: '🏃', sub: 'wootton track, marathon prep', ox: 3, oy: -3 },
   { id: 'airport',  name: 'Dulles Airport',              lng: -77.45, lat: 38.95, emoji: '✈️', sub: 'chapter 1 — where it all starts' },
   { id: 'shopping', name: 'Montgomery Mall — Bethesda',  lng: -77.10, lat: 38.98, emoji: '🛍️', sub: "kylie's last-minute run" },
-  { id: 'dc',       name: 'National Mall — DC',          lng: -77.02, lat: 38.89, emoji: '⛸️', sub: 'the finale — tree, rink, monuments' },
+  { id: 'dc',       name: 'National Mall — DC',          lng: -77.02, lat: 38.89, emoji: '⛸️', sub: 'the finale — tree, rink, monuments', ox: -7, oy: -4 },
   { id: 'echostage',name: 'Echostage — NE DC',           lng: -76.96, lat: 38.92, emoji: '🎧', sub: 'work a shift behind the stick' },
-  { id: 'yogi',     name: 'Yo Yogi — Gaithersburg',      lng: -77.20, lat: 39.14, emoji: '🍣', sub: 'downtown crown — closes at 9. no exceptions.' },
-  { id: 'dentist',  name: "Dr. Fritz's Office",          lng: -77.12, lat: 39.11, emoji: '🦷', sub: 'every tooth, sparkling' },
-  { id: 'hopkins',  name: 'Johns Hopkins — Baltimore',   lng: -76.62, lat: 39.33, emoji: '🧪', sub: "stacy's environmental science lab" },
-  { id: 'museum',   name: 'Air & Space — the Mall',      lng: -77.02, lat: 38.888, emoji: '🚀', sub: "mark's cathedral of flight" },
-  { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is' },
+  { id: 'yogi',     name: 'Yo Yogi — Gaithersburg',      lng: -77.20, lat: 39.14, emoji: '🍣', sub: 'downtown crown — closes at 9. no exceptions.', ox: 8, oy: -2 },
+  { id: 'dentist',  name: "Dr. Fritz's Office",          lng: -77.12, lat: 39.11, emoji: '🦷', sub: 'every tooth, sparkling', ox: -4, oy: 7 },
+  { id: 'hopkins',  name: 'Johns Hopkins — Baltimore',   lng: -76.62, lat: 39.33, emoji: '🧪', sub: "stacy's environmental science lab", ox: 6, oy: -5 },
+  { id: 'museum',   name: 'Air & Space — the Mall',      lng: -77.02, lat: 38.888, emoji: '🚀', sub: "mark's cathedral of flight", ox: 7, oy: 7 },
+  { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is', ox: -8, oy: 5 },
   { id: 'miami',    name: 'E11EVEN Miami',             lng: -76.55, lat: 38.86, emoji: '🌴', sub: 'the reward — very much not local' },
 ];
 const CAST = [
@@ -207,7 +207,8 @@ export async function initMapScreen() {
     // pin elements
     pinsEl.innerHTML = '';
     for (const p of PLACES) {
-      const [dx, dy] = xy(p.lng, p.lat, 100, 100);
+      let [dx, dy] = xy(p.lng, p.lat, 100, 100);
+      dx += p.ox || 0; dy += p.oy || 0; // declutter spread — true dot stays on the map
       const pin = document.createElement('div');
       const hx = dx > 80 ? -100 : dx < 20 ? 0 : -50;
       pin.style.cssText = `position:absolute;left:${dx}%;top:${dy}%;transform:translate(${hx}%,-100%);cursor:pointer;text-align:center;z-index:5;transition:transform .15s`;

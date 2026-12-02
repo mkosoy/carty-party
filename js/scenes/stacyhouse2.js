@@ -983,7 +983,7 @@ export function buildRest(game, env, shell) {
   // basement stairs — UP
   interactions.add({
     pos: new THREE.Vector3(-10.5, 0, zb(2.2)), radius: 1.6, label: '↑ upstairs — main floor',
-    action: () => { sfxChime(); teleport(-9.55, zz(0.9), Math.PI, [-14, 23, zz(-6.5), zz(4.6)]); },
+    action: () => { sfxChime(); teleport(-9.55, zz(-0.6), Math.PI, [-14, 23, zz(-6.5), zz(4.6)]); },
   });
   // kitchen door walkthrough is open space (no interaction) — the west door gap.
   // same for living room east door.

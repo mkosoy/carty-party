@@ -1002,10 +1002,10 @@ export function buildRest(game, env, shell) {
   // sunroom french doors → deck
   interactions.add({
     pos: new THREE.Vector3(18.9, 0, zz(-5.7)), radius: 1.4, label: 'out to the deck',
-    action: () => { sfxChime(); teleport(18.9, zz(-7.6), Math.PI, [14, 23.8, zz(-13.4), zz(-6)]); },
+    action: () => { sfxChime(); teleport(18.9, zz(-9.8), Math.PI, [14, 23.8, zz(-13.4), zz(-6)]); },
   });
   interactions.add({
-    pos: new THREE.Vector3(18.9, 0, zz(-7.4)), radius: 1.2, label: 'back inside', hidden: false, id: 'deck-exit',
+    pos: new THREE.Vector3(18.9, 0, zz(-7.0)), radius: 1.4, label: 'back inside', hidden: false, id: 'deck-exit',
     action: () => { sfxChime(); teleport(18.9, zz(-5.4), 0, [-14, 23, zz(-6.5), zz(4.6)]); },
   });
 

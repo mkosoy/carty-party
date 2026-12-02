@@ -48,7 +48,7 @@ export class FollowCam {
         // deliberate direction changes (strafe, reverse, big turns) re-center.
         // once a re-center starts it finishes (hysteresis 0.12) so it never stutters
         const ad = Math.abs(d);
-        const engageAt = inputActive ? 0.5 : 1.2;
+        const engageAt = inputActive ? 0.75 : 1.2;
         if (ad > engageAt) this._recentering = true;
         if (ad < 0.06) this._recentering = false;
         if (this._recentering) {

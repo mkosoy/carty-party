@@ -26,6 +26,8 @@ const CAST = [
   { id: 'kylie',     name: 'Kylie' },
   { id: 'mark',      name: 'Mark' },
 ];
+// hector is a session unlock — earn the mustache at stacy's house, play as dad
+try { if (sessionStorage.getItem('cp-hector-unlocked')) CAST.push({ id: 'hector', name: 'Hector' }); } catch {}
 const LNG0 = -77.52, LNG1 = -76.50, LAT0 = 38.84, LAT1 = 39.33;
 
 export async function initMapScreen() {

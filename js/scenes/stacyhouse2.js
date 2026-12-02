@@ -45,7 +45,7 @@ export function buildRest(game, env, shell) {
   addCeil(7.6, 9.2, 18.9, 3.45, zz(-2));     // sunroom
   addCeil(7.6, 8.6, -16, 3.45, 200);          // stacy's room
 
-  const hero = makePerson({ ...playerIdentity(faces), photo: faces[localStorage.getItem('cp-character') || 'christian'] || faces.christian });
+  let hero = makePerson({ ...playerIdentity(faces), photo: faces[localStorage.getItem('cp-character') || 'christian'] || faces.christian });
   hero.group.position.set(0, 0, 13.5); // spawn on the front walkway facing the house
   hero.group.rotation.y = Math.PI; // face the house (-z)... person faces +z by default; PI turns toward house
   scene.add(hero.group);
@@ -1106,32 +1106,86 @@ export function buildRest(game, env, shell) {
 
   // ============ CARMEN + HECTOR dialogue ============
   const say = (lines) => async () => { player.frozen = true; await dialogue.play(lines); player.frozen = false; };
+
+  // ============ BECOME HECTOR — the body-swap. after the swap, you roam the
+  // house AS hector: his own dialogue everywhere, the jocelin quest, the works.
+  let playingAsHector = false;
+  const hectorQuest = { jocelinCalled: false, boxesChecked: false, carmenBeats: 0 };
+  const hsay = (cLines, hLines) => async () => { player.frozen = true; await dialogue.play(playingAsHector ? hLines : cLines); player.frozen = false; };
+  function becomeHector() {
+    if (playingAsHector) return;
+    playingAsHector = true;
+    const fade = document.createElement('div');
+    fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity .55s;z-index:200;pointer-events:none';
+    document.body.appendChild(fade);
+    requestAnimationFrame(() => { fade.style.opacity = '1'; });
+    setTimeout(() => {
+      const nh = makePerson({ photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, hairStyle: 'short', top: 0x2a3a5a, bottom: 0x2c2c34 });
+      nh.group.position.copy(hero.group.position);
+      nh.group.rotation.copy(hero.group.rotation);
+      scene.add(nh.group);
+      scene.remove(hero.group);
+      player.person = nh;
+      player._fadeMats = null;
+      hero = nh;
+      hector.group.visible = false;
+      if (shell._hectorInt) shell._hectorInt.pos.set(9999, 0, 9999); // you ARE him — no npc to talk to
+      try { sessionStorage.setItem('cp-hector-unlocked', '1'); } catch {}
+      fade.style.opacity = '0';
+      setTimeout(() => fade.remove(), 650);
+    }, 600);
+  }
   interactions.add({
     pos: new THREE.Vector3(-7.6, 0, zz(-1.2)), radius: 1.8, label: 'Talk to Carmen',
-    action: () => { faceYou(carmen); return (say([
-      { speaker: 'Carmen', text: 'Mijo! You came! Sit, sit — you want food? I made too much, obviously. I always make too much.' },
-      { speaker: 'Christian', text: 'It smells incredible in here, Carmen.' },
-      { speaker: 'Carmen', text: 'Stacy is at her little swap thing in Baltimore. Selling clothes she swore she would never part with. Growth!' },
-      { speaker: 'Carmen', text: 'Hector is downstairs with his bar and his soccer. Men retire and immediately become ten years old. Go say hi — and eat something first!' },
-    ])()); },
+    action: async () => {
+      faceYou(carmen);
+      player.frozen = true;
+      if (playingAsHector) {
+        hectorQuest.carmenBeats++;
+        if (hectorQuest.carmenBeats === 1) {
+          await dialogue.play([
+            { speaker: 'Carmen', text: 'There he is. The man of the house. Did you eat? Don\'t answer — sit. I\'m making the plate.' },
+            { speaker: 'Hector', text: 'Carmen. Mi amor. I just ate —' },
+            { speaker: 'Carmen', text: 'That was a SNACK. Snacks don\'t count. Twenty-six years, Hector — you think I don\'t know the difference?' },
+            { speaker: 'Hector', text: '...The plate sounds good, actually.' },
+            { speaker: 'Carmen', text: 'Mmhmm. That\'s what I thought. And after — the Henderson contract needs your signature. Jocelin sent it TWICE.' },
+            { speaker: 'Carmen', text: 'And Hector — did you call the bartender? The annual Christmas party is in THREE WEEKS. The whole cul-de-sac is coming. Tell me you called him.' },
+            { speaker: 'Hector', text: 'I... was just about to call him. This exact minute. You caught me in the act of almost calling.' },
+            { speaker: 'Carmen', text: 'Hector. Twenty-six years. The bartender. TODAY. The orange crush incident cannot happen with a crowd of forty.' },
+          ]);
+        } else {
+          await dialogue.play([
+            { speaker: 'Carmen', text: ['The plate is coming! Patience is a virtue, Hector.', 'Did you sign the contract? Don\'t look at me like that. SIGN THE CONTRACT.', 'The bartender, Hector. I am asking with my eyes. You know the eyes.', 'Stacy texted. She says you did a good job with the closet. I said miracles happen.'][hectorQuest.carmenBeats % 4] },
+          ]);
+        }
+      } else {
+        await dialogue.play([
+          { speaker: 'Carmen', text: 'Mijo! You came! Sit, sit — you want food? I made too much, obviously. I always make too much.' },
+          { speaker: 'Christian', text: 'It smells incredible in here, Carmen.' },
+          { speaker: 'Carmen', text: 'Stacy is at her little swap thing in Baltimore. Selling clothes she swore she would never part with. Growth!' },
+          { speaker: 'Carmen', text: 'Hector is downstairs with his bar and his soccer. Men retire and immediately become ten years old. Go say hi — and eat something first!' },
+        ]);
+      }
+      player.frozen = false;
+    },
   });
   // flavor interactions
   interactions.add({
     pos: new THREE.Vector3(18.9, 0, zz(-1.4)), radius: 1.4, label: 'The glass table',
-    action: say([{ speaker: 'Christian', text: 'Brunch happens here. Six green chairs, wall of windows, plants thriving. This room is a vitamin.' }]),
+    action: hsay([{ speaker: 'Christian', text: 'Brunch happens here. Six green chairs, wall of windows, plants thriving. This room is a vitamin.' }], [{ speaker: 'Hector', text: 'Six chairs. Carmen counts them like soldiers. The Windex budget of this house is a line item. A LINE ITEM.' }]),
   });
   interactions.add({
     pos: new THREE.Vector3(15.6, 0, zz(-11.8)), radius: 1.5, label: 'The covered grill',
-    action: say([{ speaker: 'Hector', text: 'The grill sleeps for winter. In summer, though — the whole cul-de-sac knows. The WHOLE cul-de-sac.' }]),
+    action: hsay([{ speaker: 'Hector', text: 'The grill sleeps for winter. In summer, though — the whole cul-de-sac knows. The WHOLE cul-de-sac.' }], [{ speaker: 'Hector', text: 'My grill. My kingdom. Spring cannot come fast enough — the cul-de-sac has forgotten my power.' }]),
   });
   interactions.add({
     pos: new THREE.Vector3(11.5, 0, zz(-5.0)), radius: 1.6, label: 'The stone fireplace',
-    action: say([{ speaker: 'Christian', text: 'Real stone, brass insert, family photos on the mantel. This fireplace has seen some holidays.' }]),
+    action: hsay([{ speaker: 'Christian', text: 'Real stone, brass insert, family photos on the mantel. This fireplace has seen some holidays.' }], [{ speaker: 'Hector', text: 'I split the wood myself for ten years. Then I discovered the gas button. I have told no one. NO ONE.' }]),
   });
 
   // ============ HECTOR — the swap emergency chain ============
   const closetState = { started: false, done: false, round: 0, score: 0 };
-  interactions.add({
+  shell._hectorInt = interactions.add({
     pos: new THREE.Vector3(8.3, 0, zb(-3.6)), radius: 2.0, label: 'Talk to Hector',
     action: async () => {
       faceYou(hector);
@@ -1148,16 +1202,20 @@ export function buildRest(game, env, shell) {
           { speaker: 'Stacy', text: 'DAD. Emergency at the swap. Someone knocked over the curated rack — the WHOLE rack. I need backup stock NOW.' },
           { speaker: 'Hector', text: 'Mija, breathe. What do you need?' },
           { speaker: 'Stacy', text: 'Go to my room and shop my closet! I need three looks — a concert look, a brunch look, and an afterparty look. Text me photos. Do NOT touch my crystals.' },
-          { speaker: 'Hector', text: '...Christian. You heard her. I know nothing of fashion. I know grout, and I know the grill. PLEASE help me — her room is down here, by the stairs. The sparkly door.' },
+          { speaker: 'Hector', text: '...Mija. Your old man is on the case. Yes. YES. I know what a crop top is. ...Goodbye. ...She hung up.' },
+          { speaker: 'Hector', text: 'Christian. I know nothing of fashion. I know grout, and I know the grill. But a father does not outsource his daughter\'s emergency. Lend me your legs, mijo — hold my drink. I\'m going in.' },
+          { speaker: 'Narrator', text: 'there is a flash of cul-de-sac magic. you are HECTOR now. the mustache is yours. use it wisely.' },
         ]);
+        becomeHector();
+        await new Promise((r) => setTimeout(r, 900));
         closetState.started = true;
-        setObjective('Shop Stacy\'s closet — her room is the door by the basement stairs. Assemble 3 looks!');
+        setObjective('YOU ARE HECTOR — shop Stacy\'s closet! Her room is the sparkly door by the basement stairs.');
         guide.setTarget(-13.4, zb(0));
       } else if (!closetState.done) {
-        await dialogue.play([{ speaker: 'Hector', text: 'The closet, my friend! Stacy does not accept late deliveries. Her room — by the stairs!' }]);
+        await dialogue.play([{ speaker: 'Hector', text: 'The closet! Stacy does not accept late deliveries. My room — HER room — by the stairs!' }]);
       } else {
         await dialogue.play([
-          { speaker: 'Hector', text: 'Three looks, delivered. You have the eye, Christian. When the swap riches come in, I owe you a plate from the grill. The GOOD tongs.' },
+          { speaker: 'Hector', text: 'Three looks, delivered. When the swap riches come in, I owe myself a plate from the grill. The GOOD tongs.' },
         ]);
       }
       player.frozen = false;
@@ -1310,7 +1368,7 @@ export function buildRest(game, env, shell) {
         { speaker: 'Hector', text: ratio >= 0.6 ? 'Ha! The eye! I told Carmen we had vision in this family.' : 'The flannel is timeless, mija. TIMELESS.' },
         { speaker: 'Stacy', text: stacyLine },
         { speaker: 'Stacy', text: 'omg wait — GINNY\'s picking them up!! thanks dad — just leave them by the door ❤️' },
-        { speaker: 'Christian', text: 'Crisis averted. The swap lives another day.' },
+        { speaker: 'Hector', text: 'Crisis averted. The swap lives another day. Dad of the year — the mug did not lie.' },
       ]);
       try { localStorage.setItem('cp-done-closet', '1'); } catch {}
       closetState.leaveByDoor = true;
@@ -1335,7 +1393,7 @@ export function buildRest(game, env, shell) {
       await dialogue.play([
         { speaker: 'Hector', text: 'One garment bag, zippered with love and mild panic. Ginny, it is all yours.' },
         { speaker: 'Carmen', text: 'Did I just see you fold a slip dress correctly? Twenty-six years and NOW you learn?' },
-        { speaker: 'Christian', text: 'The curated rack lives. Somewhere across town, a swap is saved.' },
+        { speaker: 'Hector', text: 'The curated rack lives. Somewhere across town, my daughter is unstoppable.' },
       ]);
       setObjective('looks delivered — explore the house, or grab a drink at Hector\'s bar.');
       try { localStorage.setItem('cp-done-door', '1'); } catch {}
@@ -1350,7 +1408,9 @@ export function buildRest(game, env, shell) {
     pos: new THREE.Vector3(14.3, 0, zz(-3.9)), radius: 1.4, label: 'Turn on the TV',
     action: async () => {
       sfxChime();
-      await dialogue.play([
+      await dialogue.play(playingAsHector ? [
+        { speaker: 'Hector', text: 'Volume at 23. Carmen\'s rule. Twenty-six years of marriage, volume twenty-three. Coincidence? I do not ask. I do not EVER ask.' },
+      ] : [
         { speaker: 'Christian', text: 'The remote is alphabetical. Carmen has a SYSTEM. There is a laminated chart.' },
         { speaker: 'Carmen', text: 'I heard that! Volume at 23, not 24 — this is a civilized house!' },
       ]);
@@ -1360,7 +1420,10 @@ export function buildRest(game, env, shell) {
     pos: new THREE.Vector3(-4.9, 0, zz(-4.9)), radius: 1.3, label: 'Open the fridge',
     action: async () => {
       sfxChime();
-      await dialogue.play([
+      await dialogue.play(playingAsHector ? [
+        { speaker: 'Hector', text: 'My house, my fridge — and still I ask permission. The hot sauce collection is mine though. THAT is a man\'s legacy.' },
+        { speaker: 'Carmen', text: 'Hector! I can HEAR the fridge door! Dinner is in an hour!' },
+      ] : [
         { speaker: 'Christian', text: 'Leftovers in labeled containers. Stacy\'s half-eaten acai bowl. A truly alarming amount of hot sauce.' },
         { speaker: 'Carmen', text: 'Close that door! You are letting the cold out AND the cat in!' },
       ]);
@@ -1370,7 +1433,9 @@ export function buildRest(game, env, shell) {
     pos: new THREE.Vector3(0, 0, zb(-2.2)), radius: 2.0, label: 'Sit on the sectional',
     action: async () => {
       sfxChime();
-      await dialogue.play([
+      await dialogue.play(playingAsHector ? [
+        { speaker: 'Hector', text: 'The left corner. Custom-molded to a very specific man. Years of work. A man\'s spot is his autobiography.' },
+      ] : [
         { speaker: 'Christian', text: 'This couch seats eleven people comfortably. I counted. It has absorbed me. I live here now.' },
         { speaker: 'Hector', text: 'Careful — the left corner is MY spot. Indentation is custom-molded. Years of work.' },
       ]);
@@ -1380,7 +1445,9 @@ export function buildRest(game, env, shell) {
     pos: new THREE.Vector3(-18.4, 0, zb(2.4)), radius: 1.3, label: 'Charge the crystals',
     action: async () => {
       sfxChime();
-      await dialogue.play([
+      await dialogue.play(playingAsHector ? [
+        { speaker: 'Hector', text: 'My daughter, the geologist of the invisible. The selenite charges the others, she says. The electricity bill — THAT energy I can measure.' },
+      ] : [
         { speaker: 'Christian', text: 'I touched the big amethyst. Nothing happened. Or everything happened. Hard to tell with crystals.' },
         { speaker: 'Hector', text: 'Stacy says the selenite charges the others. I do not ask questions. The electricity bill says otherwise.' },
       ]);
@@ -1390,7 +1457,9 @@ export function buildRest(game, env, shell) {
     pos: new THREE.Vector3(1.35, 0, zz(-3.9)), radius: 1.3, label: 'The gold vitrine',
     action: async () => {
       sfxChime();
-      await dialogue.play([
+      await dialogue.play(playingAsHector ? [
+        { speaker: 'Hector', text: 'The good glasses. Used once in twenty-six years. The orange crush incident of Thanksgiving. Carmen remembers. Carmen ALWAYS remembers.' },
+      ] : [
         { speaker: 'Carmen', text: 'The crystal glasses are for COMPANY. Not for orange crush. I know what you did last thanksgiving, Hector.' },
       ]);
     },
@@ -1404,9 +1473,87 @@ export function buildRest(game, env, shell) {
       const pick = await choice(['🍊 orange crush', '🍺 whatever\'s cold', '🥤 just a soda']);
       if (pick === -1) { player.frozen = false; return; }
       sfxChime();
-      await dialogue.play([
+      await dialogue.play(playingAsHector ? [
+        { speaker: 'Hector', text: ['The crush. Vitamin C, technically a health drink. My bar. My rules. Carmen\'s rules technically, but she is upstairs.', 'The coldest one. The garage fridge never lies... wait. Wrong fridge. These are also mine. I am a man of many fridges.', 'A soda it is. Even the bartender answers to Carmen\'s water-with-every-meal policy.'][pick] },
+      ] : [
         { speaker: 'Hector', text: ['Ah, the crush — vitamin C, technically a health drink.', 'Cold it is. The garage fridge never lies... wait. Wrong fridge. Never tell Carmen.', 'A soda! A person of restraint. I respect it and understand it not at all.'][pick] },
       ]);
+      player.frozen = false;
+    },
+  });
+
+  // ============ GABRIELLA'S DORM BOXES — packed for yale. the jocelin quest ============
+  {
+    const cardM = new THREE.MeshStandardMaterial({ color: 0xb0864e, roughness: 0.9 });
+    const cardM2 = new THREE.MeshStandardMaterial({ color: 0xa07840, roughness: 0.9 });
+    const tapeM = new THREE.MeshStandardMaterial({ color: 0xd8cfb8, roughness: 0.7 });
+    const bx = -9.2, bz = zb(-5.9);
+    const mkbox = (w, h, d, x, y, z, m) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      b.position.set(x, y, z);
+      b.castShadow = true;
+      IN.add(b);
+      // packing tape strip across the top — reads 'sealed box' instantly
+      const tp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.2, 0.012, d * 1.02), tapeM);
+      tp.position.set(x, y + h / 2 + 0.008, z);
+      IN.add(tp);
+    };
+    mkbox(0.62, 0.5, 0.62, bx, 0.25, bz, cardM);
+    mkbox(0.62, 0.5, 0.62, bx + 0.72, 0.25, bz + 0.1, cardM2);
+    mkbox(0.62, 0.5, 0.62, bx + 0.36, 0.25, bz + 0.72, cardM);
+    mkbox(0.58, 0.44, 0.58, bx + 0.3, 0.72, bz + 0.3, cardM2);
+    mkbox(0.5, 0.4, 0.5, bx + 0.75, 0.68, bz + 0.75, cardM);
+    // marker-penned labels — 'YALE — GABRIELLA — DORM' energy
+    const labT = ctex(128, 96, (x) => {
+      x.fillStyle = '#f2ecdc'; x.fillRect(0, 0, 128, 96);
+      x.fillStyle = '#2a2a2a'; x.font = 'bold 24px Arial'; x.textAlign = 'center';
+      x.fillText('SEND TO YALE', 64, 38);
+      x.font = 'bold 17px Arial';
+      x.fillText('GABRIELLA — DORM', 64, 62);
+      x.font = 'bold 14px Arial'; x.fillStyle = '#a03030';
+      x.fillText('FRAGILE: lights', 64, 82);
+    }, 1, 1);
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.38), new THREE.MeshBasicMaterial({ map: labT }));
+    lab.position.set(bx + 0.3, 0.72, bz + 0.3 + 0.3);
+    IN.add(lab);
+    const labT2 = ctex(128, 96, (x) => {
+      x.fillStyle = '#f2ecdc'; x.fillRect(0, 0, 128, 96);
+      x.fillStyle = '#2a2a2a'; x.font = 'bold 22px Arial'; x.textAlign = 'center';
+      x.fillText('SEND TO YALE', 64, 34);
+      x.font = 'bold 16px Arial';
+      x.fillText('bedding + decor', 64, 58);
+      x.font = 'bold 14px Arial'; x.fillStyle = '#a03030';
+      x.fillText('do NOT open — mom', 64, 80);
+    }, 1, 1);
+    const lab2 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.38), new THREE.MeshBasicMaterial({ map: labT2 }));
+    lab2.position.set(bx + 1.06, 0.4, bz + 0.42);
+    lab2.rotation.y = Math.PI / 5;
+    IN.add(lab2);
+    wall(bx - 0.5, bx + 1.5, bz - 0.5, bz + 1.5);
+  }
+  interactions.add({
+    pos: new THREE.Vector3(-9.2, 0, zb(-4.9)), radius: 1.9, label: "Gabriella's dorm boxes",
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      if (playingAsHector && hectorQuest.jocelinCalled && !hectorQuest.boxesChecked) {
+        hectorQuest.boxesChecked = true;
+        await dialogue.play([
+          { speaker: 'Hector', text: 'Labeled and everything. YALE — DORM — GABRIELLA. When did she get old enough for college? Wasn\'t she selling lemonade at the cul-de-sac last Tuesday?' },
+          { speaker: 'Hector', text: 'Bedding. Decorations. The string lights. Jocelin — it is DONE. Tell your sister the bulldogs get the finest room in the dorm.' },
+          { speaker: 'Carmen', text: 'Don\'t you DARE reopen those to reorganize, Hector! They are PACKED. They stay PACKED!' },
+        ]);
+        setObjective('boxes confirmed — the house is yours, hector. grill, bar, soccer: the dad trifecta.');
+        try { localStorage.setItem('cp-done-boxes', '1'); } catch {}
+      } else if (playingAsHector) {
+        await dialogue.play([
+          { speaker: 'Hector', text: 'Gabriella\'s dorm boxes. Yale. My baby at YALE. Carmen packed them — I was only allowed to carry and to weep quietly.' },
+        ]);
+      } else {
+        await dialogue.play([
+          { speaker: 'Christian', text: 'Moving boxes labeled for Yale — bedding, decorations, string lights. Someone\'s starting college. The tape job is professional-grade. Carmen energy.' },
+        ]);
+      }
       player.frozen = false;
     },
   });
@@ -1429,6 +1576,18 @@ export function buildRest(game, env, shell) {
   // stacy's room exit shortcut visibility fix — it's always available in her room
   const srExit = interactions.items.find((i) => i.id === 'sr-exit');
   if (srExit) srExit.hidden = false;
+
+  // arrived as hector from the map picker — he's unlocked, so the chain is already
+  // done in spirit: open straight into dad free-roam with the jocelin quest live.
+  if ((localStorage.getItem('cp-character') || '') === 'hector' && !playingAsHector) {
+    playingAsHector = true;
+    closetState.started = true;
+    closetState.done = true;
+    hector.group.visible = false;
+    if (shell._hectorInt) shell._hectorInt.pos.set(9999, 0, 9999);
+    setObjective('you are hector. the house is yours — carmen is in the kitchen, the bar is downstairs.');
+    setTimeout(() => { if (!hectorQuest.jocelinCalled) showObjective('something in the basement corner is stacked, taped, and judging you.', 6000); }, 16000);
+  }
 
   return {
     update(dt) {
@@ -1472,7 +1631,7 @@ export function buildRest(game, env, shell) {
       guide.update(dt, hero.group.position);
       const t = performance.now() / 1000;
       carmen.animateIdle(t);
-      hector.animateIdle(t);
+      if (hector.group.visible) hector.animateIdle(t);
       // ceiling fans spin
       if (shell.fanBlades) shell.fanBlades.rotation.y += dt * 2.4;
       if (shell.fanBlades2) shell.fanBlades2.rotation.y += dt * 1.8;
@@ -1484,6 +1643,30 @@ export function buildRest(game, env, shell) {
       // disco music in the basement — positional loop, only audible down there
       if (!this._disco) { try { this._disco = positionalLoop({ type: 'sine', freq: 120, x: 0, z: zb(2), maxDist: 14, gain: 0.05, rate: 2.2 }); } catch {} }
       if (this._disco) this._disco.update(hero.group.position.x, hero.group.position.z);
+
+      // the jocelin call — S&H floors, the henderson customer, gabriella's dorm reminder.
+      // fires once when hector (post-closet) wanders toward the boxes corner.
+      if (playingAsHector && closetState.done && !hectorQuest.jocelinCalled && !player.frozen && !dialogue.active) {
+        const hp2 = hero.group.position;
+        if (hp2.z > 150 && Math.hypot(hp2.x - (-9.2), hp2.z - zb(-4.9)) < 4.5) {
+          hectorQuest.jocelinCalled = true;
+          (async () => {
+            player.frozen = true;
+            phoneOverlay('Jocelin 💛', true);
+            await new Promise((r) => setTimeout(r, 1800));
+            phoneOverlay('Jocelin 💛', false);
+            await dialogue.play([
+              { speaker: 'Jocelin', text: 'Dad! Quick thing — the Hendersons SIGNED. S&H Floors is officially doing their whole main level. Wide-plank white oak — the good stuff!' },
+              { speaker: 'Hector', text: 'HA! The Henderson job! Jocelin — tell your mother the boat payment is safe!' },
+              { speaker: 'Jocelin', text: 'Already told her. She said, and I quote, what boat. ALSO — did you finish packing Gabriella\'s dorm stuff? She starts at Yale in five minutes and mom says the basement is a disaster zone.' },
+              { speaker: 'Hector', text: 'The boxes are packed. Mostly. ...I will go look at the boxes. Right now. Looking at them.' },
+              { speaker: 'Jocelin', text: 'Go confirm the boxes, dad. Love you! Oh — the grout sample for the Henderson job is in the mail. Mom will know what it means. Byee!' },
+            ]);
+            setObjective('confirm gabriella\'s dorm boxes are packed — they\'re right there in the corner.');
+            player.frozen = false;
+          })();
+        }
+      }
 
       // soccer ball physics — walk into it to push it; goal detection
       {

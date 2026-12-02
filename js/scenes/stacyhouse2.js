@@ -662,6 +662,39 @@ export function buildRest(game, env, shell) {
     }
   }
 
+  // rear facade above the sunroom — the colonial's brick rear wall + roofline as
+  // seen from the deck. without it the deck camera frames empty sky above the glass.
+  {
+    const brickT = ctex(128, 128, (x) => {
+      x.fillStyle = '#7a3e2e'; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = '#6e3628';
+      for (let ry = 0; ry < 8; ry++) for (let rx = 0; rx < 4; rx++) {
+        const off = (ry % 2) * 16;
+        x.fillRect(rx * 32 + off - 16, ry * 16 + 1, 29, 14);
+      }
+    }, 6, 3);
+    const brickM = new THREE.MeshStandardMaterial({ map: brickT, roughness: 0.9 });
+    const rear = new THREE.Mesh(new THREE.BoxGeometry(12, 5.2, 0.4), brickM);
+    rear.position.set(18.9, 5.9, zz(-6.35));
+    IN.add(rear);
+    // second-story rear windows — white frames, dark glass, shutters
+    for (const wx of [15.9, 18.9, 21.9]) {
+      box(0.95, 1.3, 0.1, 0xf4f4f0, wx, 6.4, zz(-6.66), IN);
+      box(0.78, 1.13, 0.08, 0x2a3a44, wx, 6.4, zz(-6.64), IN);
+      box(0.04, 1.13, 0.09, 0xf4f4f0, wx, 6.4, zz(-6.68), IN);
+      box(0.28, 1.3, 0.09, 0x3a4a3a, wx - 0.65, 6.4, zz(-6.66), IN);
+      box(0.28, 1.3, 0.09, 0x3a4a3a, wx + 0.65, 6.4, zz(-6.66), IN);
+    }
+    // roofline cap — dark shingles sloping up behind the brick mass
+    const roofM = new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.95 });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.25, 3.4), roofM);
+    roof.position.set(18.9, 8.9, zz(-5.2));
+    roof.rotation.x = -0.5;
+    IN.add(roof);
+    // gutters — the white line every colonial rear has
+    box(12.2, 0.12, 0.12, 0xf0f0ea, 18.9, 8.42, zz(-6.5), IN);
+  }
+
   // =============== BASEMENT — z offset +200 ===============
   const Z2 = 200;
   const zb = (z) => z + Z2;
@@ -1030,11 +1063,13 @@ export function buildRest(game, env, shell) {
   }
 
   // ============ ZONE TELEPORTS ============
+  let tpCooldownUntil = 0;
   function teleport(x, z, ry, roomBounds) {
     hero.group.position.set(x, 0, z);
     if (ry !== undefined) hero.group.rotation.y = ry;
     if (roomBounds) followCam.setRoom(...roomBounds);
     followCam.snap(hero.group.position, hero.group.rotation.y);
+    tpCooldownUntil = performance.now() + 750;
   }
   // front door — walk in, and YOU SEE THE FOYER. the money shot.
   interactions.add({
@@ -1050,14 +1085,14 @@ export function buildRest(game, env, shell) {
   // front door from inside — back out
   interactions.add({
     pos: new THREE.Vector3(0.3, 0, zz(3.6)), radius: 1.5, label: 'Step back outside',
-    action: () => { sfxChime(); teleport(0.5, 2.6, 0, [-18, 18, -8, 17]); },
+    action: () => { sfxChime(); teleport(0.5, 3.4, Math.PI, [-18, 18, -8, 17]); },
   });
   // kitchen stairs — DOWN to basement (the clear button Mark asked for)
   interactions.add({
     pos: new THREE.Vector3(-9.55, 0, zz(1.3)), radius: 1.5, label: '↓ basement stairs — go down',
     action: () => {
       sfxChime();
-      teleport(-9.5, zb(1.5), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]);
+      teleport(-7.8, zb(0.4), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]);
       showObjective('the basement — bar, big couch, soccer. Stacy\'s room is the door by the stairs.', 5000);
     },
   });
@@ -1090,7 +1125,7 @@ export function buildRest(game, env, shell) {
   });
   interactions.add({
     pos: new THREE.Vector3(-12.7, 0, zb(0)), radius: 1.5, label: 'back to the basement', hidden: false, id: 'sr-exit',
-    action: () => { sfxChime(); teleport(-11.4, zb(0.4), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]); },
+    action: () => { sfxChime(); teleport(-9.8, zb(0.8), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]); },
   });
   // hmm — door handled better as free walk: make the doorway a walkable gap instead.
   // (interactions above stay as labeled shortcuts — they read as doors)
@@ -1102,7 +1137,7 @@ export function buildRest(game, env, shell) {
   });
   interactions.add({
     pos: new THREE.Vector3(18.9, 0, zz(-7.0)), radius: 1.4, label: 'back inside', hidden: false, id: 'deck-exit',
-    action: () => { sfxChime(); teleport(18.9, zz(-5.4), 0, [-14, 23, zz(-6.5), zz(4.6)]); },
+    action: () => { sfxChime(); teleport(18.9, zz(-3.6), 0, [-14, 23, zz(-6.5), zz(4.6)]); },
   });
 
   // ============ CARMEN + HECTOR dialogue ============
@@ -1709,7 +1744,7 @@ export function buildRest(game, env, shell) {
         promptEl.textContent = ('ontouchstart' in window ? 'tap — ' : 'E — ') + nearI.label;
         promptEl.classList.remove('hidden');
       } else if (promptEl) promptEl.classList.add('hidden');
-      if (input.consumeInteract() && nearI && !player.frozen) nearI.action();
+      if (input.consumeInteract() && nearI && !player.frozen && performance.now() > tpCooldownUntil) nearI.action();
     },
   };
 }

@@ -279,9 +279,15 @@ export async function stacyhouseScene(game) {
   wall(5.2, 5.6, zz(1.2), zz(4.2));    // east lower — door gap zz -1.2..1.2
 
   // white wainscoting strip along the foyer walls (photo detail)
-  for (const [wx, wz, ww, rot] of [[0, zz(-6.0), 10.4, 0], [-5.2, zz(-1), 10.2, 1], [5.2, zz(-1), 10.2, 1]]) {
-    const wains = box(ww, 0.9, 0.06, 0xf4f4f0, wx, 0.45, wz, IN);
-    if (rot) { wains.rotation.y = Math.PI / 2; wains.position.x = wx; }
+  {
+    const wains = box(10.4, 0.9, 0.06, 0xf4f4f0, 0, 0.45, zz(-6.0), IN);
+    // side walls are segmented around the doorway gaps (zz -1.2..1.2) — no band crossing the opening
+    for (const wx of [-5.2, 5.2]) {
+      const w1 = box(4.7, 0.9, 0.06, 0xf4f4f0, 0, 0.45, 0, IN);
+      w1.rotation.y = Math.PI / 2; w1.position.set(wx, 0.45, zz(-3.55));
+      const w2 = box(2.8, 0.9, 0.06, 0xf4f4f0, 0, 0.45, 0, IN);
+      w2.rotation.y = Math.PI / 2; w2.position.set(wx, 0.45, zz(2.65));
+    }
   }
 
   // THE STAIRCASE — the centerpiece. Ascends along the back wall to the west,

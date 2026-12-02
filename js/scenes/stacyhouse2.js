@@ -104,8 +104,8 @@ export function buildRest(game, env, shell) {
     // the door itself — white panel swung OPEN against the wall
     const dr = new THREE.Group();
     box(0.05, 2.2, 0.95, 0xf6f6f2, 0, 1.1, 0.48, dr);
-    box(0.06, 0.8, 0.7, 0xecece6, 0, 1.55, 0.48, dr);  // upper panel inset
-    box(0.06, 0.7, 0.7, 0xecece6, 0, 0.55, 0.48, dr);  // lower panel inset
+    box(0.06, 0.8, 0.7, 0xecece6, -0.035, 1.55, 0.48, dr);  // upper panel inset
+    box(0.06, 0.7, 0.7, 0xecece6, -0.035, 0.55, 0.48, dr);  // lower panel inset
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0x8a6a3a));
     knob.position.set(0.05, 1.1, 0.85);
     dr.add(knob);
@@ -165,6 +165,39 @@ export function buildRest(game, env, shell) {
     box(0.85, 1.9, 0.8, 0x161616, -4.85, 0.95, zz(-5.5), IN);
     wall(-5.15, -4.45, zz(-5.9), zz(-1.5));
   }
+  // THE WINDOW over the sink — kitchen photo signature: bright window, view of green yard
+  {
+    box(2.4, 1.5, 0.08, 0xd8ecf4, -7.4, 1.9, zz(-6.28), IN); // glass sky glow
+    for (const fx of [-8.55, -7.4, -6.25]) box(0.08, 1.6, 0.1, 0xf4f4f0, fx, 1.9, zz(-6.24), IN);
+    box(2.5, 0.08, 0.1, 0xf4f4f0, -7.4, 2.68, zz(-6.24), IN);
+    box(2.5, 0.08, 0.1, 0xf4f4f0, -7.4, 1.12, zz(-6.24), IN);
+    box(0.05, 1.4, 0.06, 0xf4f4f0, -7.4, 1.9, zz(-6.22), IN); // center mullion
+    // green trees hint outside
+    box(0.7, 0.5, 0.04, 0x4a7a3a, -7.9, 1.75, zz(-6.3), IN);
+    box(0.5, 0.4, 0.04, 0x5a8a46, -6.8, 1.85, zz(-6.3), IN);
+  }
+  // island pendants — two brushed-metal dome lights over the island
+  for (const px of [-10.2, -8.2]) {
+    cyl(0.015, 0.015, 0.7, 0x2a2a2e, px, 2.9, zz(-2.6), IN, 6);
+    cyl(0.02, 0.22, 0.18, 0x8a8f96, px, 2.5, zz(-2.6), IN, 12);
+    const pl = new THREE.PointLight(0xffe8c0, 2.5, 3.5);
+    pl.position.set(px, 2.3, zz(-2.6));
+    IN.add(pl);
+  }
+  // bar stools tucked at the island (photo: seating at the island)
+  for (const sx of [-10.3, -9.2, -8.1]) {
+    cyl(0.03, 0.03, 0.6, 0x3a3a3e, sx, 0.3, zz(-1.55), IN, 8);
+    cyl(0.19, 0.19, 0.07, 0x6a4a2a, sx, 0.65, zz(-1.55), IN, 10);
+    wall(sx - 0.2, sx + 0.2, zz(-1.75), zz(-1.35));
+  }
+  // counter life: dish soap + sponge at sink, knife block, cutting board, coffee maker, fruit
+  cyl(0.03, 0.04, 0.16, 0x7ab8d8, -4.6, 1.13, zz(-4.75), IN, 8);
+  box(0.12, 0.05, 0.08, 0xf0e88a, -4.7, 1.07, zz(-4.5), IN);
+  box(0.18, 0.3, 0.12, 0x8a6a3a, -11.9, 1.17, zz(-5.7), IN); // knife block
+  box(0.35, 0.03, 0.25, 0xc8a468, -11.2, 1.06, zz(-5.7), IN); // cutting board
+  box(0.25, 0.35, 0.3, 0x2a2a2e, -5.3, 1.2, zz(-5.65), IN);  // coffee maker
+  // runner rug in front of the sink — the photo's kitchen rug
+  box(1.8, 0.02, 0.7, 0x9a4a3a, -7.4, 0.02, zz(-4.6), IN);
   // pass-through window to the family room area (photo detail)
   box(1.4, 1.0, 0.1, 0x3a4a58, -4.42, 1.9, zz(-4.2), IN).rotation.y = Math.PI / 2;
   box(1.6, 1.2, 0.06, 0xf2f2ee, -4.44, 1.9, zz(-4.2), IN).rotation.y = Math.PI / 2;
@@ -915,9 +948,46 @@ export function buildRest(game, env, shell) {
     wall(-17.4, -14.6, zb(3.3), zb(4.1));
   }
 
+  // STACY'S ROOM — extra decoration pass: vanity mirror w/ bulbs, polaroid string,
+  // more crystals, floor pouf, tapestry already there — now full crystal-shop energy
+  {
+    // vanity with hollywood mirror
+    box(1.3, 0.75, 0.5, 0xe8e2d8, -19.2, 0.38, zb(3.6), SR);
+    box(0.9, 0.7, 0.06, 0xcfe0e8, -19.2, 1.35, zb(3.85), SR); // mirror
+    for (let bi = 0; bi < 6; bi++) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), new THREE.MeshBasicMaterial({ color: 0xfff0c0 }));
+      bulb.position.set(-19.55 + (bi % 3) * 0.35, 1.75 - Math.floor(bi / 3) * 0.8, zb(3.8));
+      SR.add(bulb);
+    }
+    wall(-19.9, -18.5, zb(3.3), zb(4.2));
+    // polaroid photo string along the wall — clipped fairy-light photos
+    for (let pi = 0; pi < 7; pi++) {
+      box(0.14, 0.16, 0.02, [0xd8c8e8, 0xc8e0d8, 0xe8d8c8][pi % 3], -14.2 + pi * 0.45, 1.9 - (pi % 2) * 0.12, zb(-4.42), SR);
+    }
+    // big floor pouf — meditation cushion
+    const pouf = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 7), mat(0x8a5a8a));
+    pouf.scale.set(1, 0.45, 1);
+    pouf.position.set(-16.2, 0.16, zb(2.6));
+    SR.add(pouf);
+    wall(-16.6, -15.8, zb(2.2), zb(3.0));
+    // crystal shelf — grid of little sparkling clusters
+    box(1.6, 0.05, 0.3, 0x6a4a2a, -18.9, 1.5, zb(-4.3), SR);
+    for (let ci = 0; ci < 6; ci++) {
+      const cr = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 5), new THREE.MeshStandardMaterial({ color: [0xc8a8e8, 0xa8d8e8, 0xe8c8d8][ci % 3], emissive: [0x604880, 0x386068, 0x684858][ci % 3], emissiveIntensity: 0.4 }));
+      cr.position.set(-19.5 + ci * 0.24, 1.6, zb(-4.3));
+      SR.add(cr);
+    }
+    // salt lamp glow on nightstand vibe
+    const salt = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe88a5a, emissive: 0xa84818, emissiveIntensity: 0.7 }));
+    salt.position.set(-13.4, 0.72, zb(3.9));
+    SR.add(salt);
+    const saltL = new THREE.PointLight(0xff9860, 2, 2.5);
+    saltL.position.set(-13.4, 0.9, zb(3.9));
+    SR.add(saltL);
+  }
   // basement door visuals: stacy's room door on west wall by stairs + guest door east
-  box(0.9, 2.1, 0.1, 0x7a5a6a, -12.05, 1.05, zb(0), BM).rotation.y = Math.PI / 2;
-  box(0.9, 2.1, 0.1, 0x8a7a6a, 12.05, 1.05, zb(-2), BM).rotation.y = Math.PI / 2;
+  box(0.9, 2.1, 0.1, 0x7a5a6a, -11.93, 1.05, zb(0), BM).rotation.y = Math.PI / 2;
+  box(0.9, 2.1, 0.1, 0x8a7a6a, 11.93, 1.05, zb(-2), BM).rotation.y = Math.PI / 2;
 
   // stairs enclosure visual in the basement west (arrival point)
   box(2.2, 3.4, 0.2, 0xcfc8ba, -10.5, 1.7, zb(3.2), BM);
@@ -933,6 +1003,13 @@ export function buildRest(game, env, shell) {
   hector.group.position.set(8.3, 0, zb(-3.6));
   hector.group.rotation.y = Math.PI;
   scene.add(hector.group);
+
+  // faceYou — NPC turns toward the player when you talk to them
+  function faceYou(npc) {
+    const dx = hero.group.position.x - npc.group.position.x;
+    const dz = hero.group.position.z - npc.group.position.z;
+    npc.group.rotation.y = Math.atan2(dx, dz);
+  }
 
   // ============ ZONE TELEPORTS ============
   function teleport(x, z, ry, roomBounds) {
@@ -1013,12 +1090,12 @@ export function buildRest(game, env, shell) {
   const say = (lines) => async () => { player.frozen = true; await dialogue.play(lines); player.frozen = false; };
   interactions.add({
     pos: new THREE.Vector3(-9.2, 0, zz(-4.2)), radius: 1.8, label: 'Talk to Carmen',
-    action: say([
+    action: () => { faceYou(carmen); return (say([
       { speaker: 'Carmen', text: 'Mijo! You came! Sit, sit — you want food? I made too much, obviously. I always make too much.' },
       { speaker: 'Christian', text: 'It smells incredible in here, Carmen.' },
       { speaker: 'Carmen', text: 'Stacy is at her little swap thing in Baltimore. Selling clothes she swore she would never part with. Growth!' },
       { speaker: 'Carmen', text: 'Hector is downstairs with his bar and his soccer. Men retire and immediately become ten years old. Go say hi — and eat something first!' },
-    ]),
+    ])()); },
   });
   // flavor interactions
   interactions.add({
@@ -1039,6 +1116,7 @@ export function buildRest(game, env, shell) {
   interactions.add({
     pos: new THREE.Vector3(8.3, 0, zb(-3.6)), radius: 2.0, label: 'Talk to Hector',
     action: async () => {
+      faceYou(hector);
       player.frozen = true;
       if (!closetState.started) {
         await dialogue.play([
@@ -1397,14 +1475,14 @@ export function buildRest(game, env, shell) {
           const dx = bp.x - hp.x, dz = bp.z - hp.z;
           const d = Math.hypot(dx, dz);
           if (d < 0.55) {
-            const push = 3.2;
+            const push = 7.5;
             ballState.vx += (dx / (d || 1)) * push * dt * 12;
             ballState.vz += (dz / (d || 1)) * push * dt * 12;
           }
           bp.x += ballState.vx * dt;
           bp.z += ballState.vz * dt;
-          ballState.vx *= Math.pow(0.25, dt);
-          ballState.vz *= Math.pow(0.25, dt);
+          ballState.vx *= Math.pow(0.45, dt);
+          ballState.vz *= Math.pow(0.45, dt);
           // walls
           if (bp.x > 11.6) { bp.x = 11.6; ballState.vx = -ballState.vx * 0.4; }
           if (bp.x < -11.6) { bp.x = -11.6; ballState.vx = -ballState.vx * 0.4; }

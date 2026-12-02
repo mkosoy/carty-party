@@ -1120,11 +1120,11 @@ export function buildRest(game, env, shell) {
   // same for living room east door.
   // stacy's room door
   interactions.add({
-    pos: new THREE.Vector3(-11.7, 0, zb(0)), radius: 1.5, label: 'Stacy\'s room',
+    pos: new THREE.Vector3(-11.5, 0, zb(0)), radius: 1.2, label: 'Stacy\'s room',
     action: () => { sfxChime(); teleport(-14.6, zb(0.6), -Math.PI / 2, [-20.2, -12.1, zb(-4.7), zb(4.7)]); },
   });
   interactions.add({
-    pos: new THREE.Vector3(-12.7, 0, zb(0)), radius: 1.5, label: 'back to the basement', hidden: false, id: 'sr-exit',
+    pos: new THREE.Vector3(-12.9, 0, zb(0)), radius: 1.2, label: 'back to the basement', hidden: false, id: 'sr-exit',
     action: () => { sfxChime(); teleport(-9.8, zb(0.8), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]); },
   });
   // hmm — door handled better as free walk: make the doorway a walkable gap instead.
@@ -1132,11 +1132,11 @@ export function buildRest(game, env, shell) {
 
   // sunroom french doors → deck
   interactions.add({
-    pos: new THREE.Vector3(18.9, 0, zz(-5.7)), radius: 1.4, label: 'out to the deck',
+    pos: new THREE.Vector3(18.9, 0, zz(-5.55)), radius: 1.15, label: 'out to the deck',
     action: () => { sfxChime(); teleport(18.9, zz(-9.8), Math.PI, [14, 23.8, zz(-13.4), zz(-6)]); },
   });
   interactions.add({
-    pos: new THREE.Vector3(18.9, 0, zz(-7.0)), radius: 1.4, label: 'back inside', hidden: false, id: 'deck-exit',
+    pos: new THREE.Vector3(18.9, 0, zz(-7.15)), radius: 1.15, label: 'back inside', hidden: false, id: 'deck-exit',
     action: () => { sfxChime(); teleport(18.9, zz(-3.6), 0, [-14, 23, zz(-6.5), zz(4.6)]); },
   });
 

@@ -612,6 +612,18 @@ export class Interactions {
       const d = pos.distanceTo(it.pos);
       if (d < it.radius && d < bestD) { best = it; bestD = d; }
     }
+    // hysteresis: in dense clusters (fireplace + poster + card all in reach) the
+    // prompt used to flip between neighbors on every tiny step. once an item is
+    // selected, keep it until it's out of radius or a rival is CLEARLY closer —
+    // the prompt stays stable while still switching when you mean it to.
+    const last = this._lastNear;
+    if (last && !(last.done && last.once)) {
+      const ld = pos.distanceTo(last.pos);
+      if (ld < last.radius && best && last !== best && ld < bestD * 1.45) {
+        return last;
+      }
+    }
+    this._lastNear = best;
     return best;
   }
 }

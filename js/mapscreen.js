@@ -26,8 +26,7 @@ const CAST = [
   { id: 'kylie',     name: 'Kylie' },
   { id: 'mark',      name: 'Mark' },
 ];
-// hector is a session unlock — earn the mustache at stacy's house, play as dad
-try { if (sessionStorage.getItem('cp-hector-unlocked')) CAST.push({ id: 'hector', name: 'Hector' }); } catch {}
+
 const LNG0 = -77.52, LNG1 = -76.50, LAT0 = 38.84, LAT1 = 39.33;
 
 export async function initMapScreen() {
@@ -283,6 +282,25 @@ export async function initMapScreen() {
     snowRaf = requestAnimationFrame(snowLoop);
   }
   function show() {
+    // hector is a session unlock — earn the mustache at stacy's house. checked
+    // live on every open since the unlock happens long after boot.
+    try {
+      const unlocked = sessionStorage.getItem('cp-hector-unlocked');
+      const hasChip = !!castRow.querySelector('[data-cid="hector"]');
+      if (unlocked && !hasChip) {
+        const chip = document.createElement('div');
+        chip.style.cssText = 'cursor:pointer;padding:4px 10px;border-radius:20px;font-size:12px;color:#dde;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06)';
+        chip.innerHTML = `<img src="assets/portraits/hector.png" style="width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:5px" onerror="this.style.display='none'">Hector`;
+        chip.dataset.cid = 'hector';
+        chip.addEventListener('click', () => {
+          chosen = 'hector';
+          localStorage.setItem('cp-character', 'hector');
+          paintChips();
+        });
+        castRow.appendChild(chip);
+        paintChips();
+      }
+    } catch {}
     el.style.display = 'block';
     const mb = document.getElementById('menu-button'); if (mb) mb.style.visibility = 'hidden';
     setTimeout(() => window.__mapLabelFix && window.__mapLabelFix(), 60);

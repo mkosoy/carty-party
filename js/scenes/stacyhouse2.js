@@ -985,6 +985,24 @@ export function buildRest(game, env, shell) {
     saltL.position.set(-13.4, 0.9, zb(3.9));
     SR.add(saltL);
   }
+  // the door BACK to the basement — visible inside stacy's room on her east wall:
+  // white frame + door swung open toward the basement, warm light through the gap
+  {
+    box(0.1, 2.25, 0.12, 0xf4f4f0, -12.32, 1.12, zb(-0.6), SR);
+    box(0.1, 2.25, 0.12, 0xf4f4f0, -12.32, 1.12, zb(0.6), SR);
+    box(0.1, 0.12, 1.32, 0xf4f4f0, -12.32, 2.28, zb(0), SR);
+    // door leaf — swung open INTO the room so it reads as 'the way out'
+    const sd = new THREE.Group();
+    box(0.05, 2.1, 0.95, 0xf6f6f2, 0, 1.05, 0.5, sd);
+    box(0.05, 0.75, 0.65, 0xecece6, -0.035, 1.5, 0.5, sd);
+    box(0.05, 0.65, 0.65, 0xecece6, -0.035, 0.5, 0.5, sd);
+    const sknob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0x8a6a3a));
+    sknob.position.set(-0.05, 1.05, 0.88);
+    sd.add(sknob);
+    sd.position.set(-12.3, 0, zb(-0.58));
+    sd.rotation.y = 2.1;
+    SR.add(sd);
+  }
   // basement door visuals: stacy's room door on west wall by stairs + guest door east
   box(0.9, 2.1, 0.1, 0x7a5a6a, -11.93, 1.05, zb(0), BM).rotation.y = Math.PI / 2;
   box(0.9, 2.1, 0.1, 0x8a7a6a, 11.93, 1.05, zb(-2), BM).rotation.y = Math.PI / 2;
@@ -1070,7 +1088,7 @@ export function buildRest(game, env, shell) {
     action: () => { sfxChime(); teleport(-14.6, zb(0.6), -Math.PI / 2, [-20.2, -12.1, zb(-4.7), zb(4.7)]); },
   });
   interactions.add({
-    pos: new THREE.Vector3(-12.8, 0, zb(0)), radius: 1.1, label: 'back to the basement', hidden: true, id: 'sr-exit',
+    pos: new THREE.Vector3(-12.7, 0, zb(0)), radius: 1.5, label: 'back to the basement', hidden: false, id: 'sr-exit',
     action: () => { sfxChime(); teleport(-11.4, zb(0.4), Math.PI / 2, [-12.5, 12.5, zb(-8.5), zb(8.5)]); },
   });
   // hmm — door handled better as free walk: make the doorway a walkable gap instead.

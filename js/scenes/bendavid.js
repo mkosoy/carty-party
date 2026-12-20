@@ -470,6 +470,23 @@ export async function bendavidScene(game) {
   wseg(0.35, 6.6, 4.4, 14, 3.3, 6.0, wallM);    // east wall south of the wing doorway
   box(0.35, 4.2, 1.4, 0xf0ebe0, 14, 4.5, 3.1, IN); // header above the wing doorway
 
+  // basement stairwell visual at the foyer corner — descending dark opening + handrail
+  {
+    // recessed dark opening in the floor with descending steps
+    box(1.5, 0.04, 1.9, 0x14100c, 3.9, 0.02, 2.9, IN);
+    for (let st3 = 0; st3 < 4; st3++) {
+      box(1.3, 0.09, 0.3, 0x4a3a28, 3.9, 0.05 - st3 * 0.11, 2.3 + st3 * 0.35, IN);
+    }
+    // brass handrail + newel post — matches the grand staircase energy
+    cyl(0.03, 0.03, 1.6, 0xc8a038, 3.15, 0.85, 2.9, IN, 8).rotation.x = 0.5;
+    ball(0.06, 0xc8a038, 3.15, 1.5, 2.3, IN);
+    // half-wall guarding the opening on the south side
+    box(1.7, 0.9, 0.08, 0xf0ebe0, 3.9, 0.45, 3.95, IN);
+    wall(3.1, 4.7, 3.85, 4.05);
+    // a little sconce glow over the stairs — wayfinding
+    ball(0.06, 0xffe0a0, 3.9, 1.9, 2.2, IN);
+  }
+
   // INTERIOR: wall between front row and back row (z=+2)
   // living|family x -13..-4 — opening x -8..-6.5 (living→family)
   wseg(5, 3.4, 0.3, -10.5, 1.7, 2, wallM);      // x -13..-8
@@ -583,20 +600,20 @@ export async function bendavidScene(game) {
     ll2.position.set(1.5, 4.9, 5);
     IN.add(ll2);
     // round pedestal table center — white flowers like the listing photo
-    cyl(0.5, 0.42, 0.06, 0x3a2a1c, 1.5, 0.95, 4.6, IN, 14);
-    cyl(0.09, 0.14, 0.9, 0x3a2a1c, 1.5, 0.48, 4.6, IN, 10);
-    cyl(0.3, 0.24, 0.06, 0x3a2a1c, 1.5, 0.05, 4.6, IN, 12);
-    cyl(0.08, 0.11, 0.22, 0x7a9a8a, 1.5, 1.08, 4.6, IN, 8);
+    cyl(0.5, 0.42, 0.06, 0x3a2a1c, -0.9, 0.95, 5.4, IN, 14);
+    cyl(0.09, 0.14, 0.9, 0x3a2a1c, -0.9, 0.48, 5.4, IN, 10);
+    cyl(0.3, 0.24, 0.06, 0x3a2a1c, -0.9, 0.05, 5.4, IN, 12);
+    cyl(0.08, 0.11, 0.22, 0x7a9a8a, -0.9, 1.08, 5.4, IN, 8);
     for (let fi = 0; fi < 6; fi++) {
       const bl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), mat(fi % 2 ? 0xf0e0e8 : 0xf6f2f0));
-      bl.position.set(1.5 + (Math.random() - 0.5) * 0.28, 1.28 + Math.random() * 0.1, 4.6 + (Math.random() - 0.5) * 0.24);
+      bl.position.set(-0.9 + (Math.random() - 0.5) * 0.28, 1.28 + Math.random() * 0.1, 5.4 + (Math.random() - 0.5) * 0.24);
       IN.add(bl);
     }
-    wall(1.0, 2.0, 4.1, 5.1);
+    wall(-1.4, -0.4, 4.9, 5.9);
     // mini tabletop Christmas tree next to the flowers — it's a party
-    cyl(0.03, 0.03, 0.15, 0x3a2a1c, 1.15, 1.02, 4.35, IN, 6);
+    cyl(0.03, 0.03, 0.15, 0x3a2a1c, -1.25, 1.02, 5.15, IN, 6);
     const tt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 8), mat(0x1e4a26));
-    tt.position.set(1.15, 1.3, 4.35);
+    tt.position.set(-1.25, 1.3, 5.15);
     IN.add(tt);
     // wainscoting on foyer walls
     box(7, 0.9, 0.06, 0xf6f4ee, 1.5, 0.45, 2.18, IN);
@@ -1640,7 +1657,7 @@ export async function bendavidScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(1.5, 0, 4.6), radius: 1.6, label: 'The foyer table',
+    pos: new THREE.Vector3(-0.9, 0, 5.4), radius: 0.9, label: 'The foyer table',
     action: async () => {
       sfxChime();
       showObjective('white flowers, tiny tree, and the best-smelling foyer in potomac.', 3000);
@@ -1999,7 +2016,7 @@ export async function bendavidScene(game) {
     ball(0.09, 0x2a6a3a, -2, 2.45, 4.8, IN);
     ball(0.04, 0xf0f0f0, -2.05, 2.5, 4.82, IN);
     interactions.add({
-      pos: new THREE.Vector3(-2, 0, 4.8), radius: 1.3, label: 'The mistletoe',
+      pos: new THREE.Vector3(-2, 0, 4.8), radius: 1.0, label: 'The mistletoe',
       action: async () => {
         sfxChime();
         showObjective('🌿 mistletoe. you look around. kylie whistles innocently at the horse painting.', 3200);
@@ -2143,7 +2160,7 @@ export async function bendavidScene(game) {
 
   // basement access — the stair door in the foyer rear strip, by the main staircase
   interactions.add({
-    pos: new THREE.Vector3(2.5, 0, 3.4), radius: 1.7, label: 'The basement stairs',
+    pos: new THREE.Vector3(3.9, 0, 2.9), radius: 1.3, label: 'The basement stairs',
     action: async () => {
       sfxChime();
       hero.group.position.set(7.6, 0, bz0 + 15.0);

@@ -1,6 +1,6 @@
 // world map overlay — a painted winter map of the region, geographically
 // accurate relative positions, pins jump into scenes, character picker.
-  const TW = { '🧥': '1f9e5', '🏠': '1f3e0', '🏡': '1f3e1', '🏃': '1f3c3', '✈️': '2708', '🛍️': '1f6cd', '⛸️': '26f8', '🎧': '1f3a7', '🍣': '1f363', '🦷': '1f9b7', '🧪': '1f9ea', '🚀': '1f680', '🌴': '1f334' };
+  const TW = { '🎄': '1f384', '🪩': '1faa9', '🥂': '1f942', '⛳': '26f3', '🧥': '1f9e5', '🏠': '1f3e0', '🏡': '1f3e1', '🏃': '1f3c3', '✈️': '2708', '🛍️': '1f6cd', '⛸️': '26f8', '🎧': '1f3a7', '🍣': '1f363', '🦷': '1f9b7', '🧪': '1f9ea', '🚀': '1f680', '🌴': '1f334' };
   const twimg = (emoji, px) => `<img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/${TW[emoji] || '2753'}.png" style="width:${px}px;height:${px}px;vertical-align:middle" alt="">`;
 const PLACES = [
 
@@ -17,7 +17,7 @@ const PLACES = [
   { id: 'hopkins',  name: 'Johns Hopkins — Baltimore',   lng: -76.62, lat: 39.33, emoji: '🧪', sub: "stacy's environmental science lab", ox: 6, oy: -5 },
   { id: 'museum',   name: 'Air & Space — the Mall',      lng: -77.02, lat: 38.888, emoji: '🚀', sub: "mark's cathedral of flight", ox: 7, oy: 7 },
   { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is', ox: -8, oy: 5 },
-  { id: 'bendavid', name: 'Bensimon Casa — Potomac', lng: -77.21, lat: 39.02, emoji: '🎄', sub: 'the annual christmas party — 10812 s glen rd', ox: -10, oy: -6 },
+  { id: 'bendavid', name: 'Bensimon Casa — Potomac', lng: -77.21, lat: 39.02, emoji: '🎄', sub: 'the annual christmas party', ox: -10, oy: -6 },
   { id: 'miami',    name: 'E11EVEN Miami',             lng: -76.55, lat: 38.86, emoji: '🌴', sub: 'the reward — very much not local' },
 ];
 const CAST = [

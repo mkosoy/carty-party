@@ -5,7 +5,7 @@ import { FollowCam, PlayerController, Interactions, showObjective, setObjective,
 import { woodFloor, carpet, brickWall, nightSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
 
 // ============================================================
-// BENSIMON CASA — 10812 S Glen Rd, Potomac MD. The annual
+// BENSIMON CASA — a brick colonial in Potomac MD. The annual
 // Christmas party. Rebuilt from the Zillow listing: two-story
 // white foyer, living room with the marble fireplace, formal
 // dining with the gold chandelier, white kitchen with the big

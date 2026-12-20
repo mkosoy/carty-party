@@ -2296,7 +2296,7 @@ export async function bendavidScene(game) {
       },
     });
     interactions.add({
-      pos: new THREE.Vector3(4.0, 0, uz0 + 1.2), radius: 1.4, label: 'Back downstairs',
+      pos: new THREE.Vector3(4.0, 0, uz0 + 1.2), radius: 1.8, label: 'Back downstairs',
       action: async () => {
         sfxChime();
         hero.group.position.set(-0.3, 0, 6.3);
@@ -2478,7 +2478,7 @@ export async function bendavidScene(game) {
 
   // basement access — the stair door in the foyer rear strip, by the main staircase
   interactions.add({
-    pos: new THREE.Vector3(3.9, 0, 2.9), radius: 1.3, label: 'The basement stairs',
+    pos: new THREE.Vector3(3.9, 0, 2.9), radius: 2.0, label: 'Head downstairs',
     action: async () => {
       sfxChime();
       hero.group.position.set(7.6, 0, bz0 + 15.0);
@@ -2487,7 +2487,7 @@ export async function bendavidScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(9.6, 0, bz0 + 17.6), radius: 1.4, label: 'Back upstairs',
+    pos: new THREE.Vector3(9.6, 0, bz0 + 17.6), radius: 1.8, label: 'Back upstairs',
     action: async () => {
       sfxChime();
       hero.group.position.set(2.5, 0, 5.9);

@@ -989,15 +989,26 @@ export async function bendavidScene(game) {
   // ============================================================
   // living room — dress the big divider wall: wainscot, chair rail, framed art
   {
-    box(5.8, 0.85, 0.05, 0xe8e2d4, -10.5, 0.42, 1.83, IN);
-    box(5.8, 0.06, 0.06, 0xf2f2ee, -10.5, 0.9, 1.82, IN);
+    box(5.8, 0.85, 0.05, 0xe8e2d4, -10.5, 0.42, 2.18, IN);
+    box(5.8, 0.06, 0.06, 0xf2f2ee, -10.5, 0.9, 2.2, IN);
     // wide framed landscape print — the listing's living room art energy
-    box(1.6, 1.0, 0.05, 0x6a5a3a, -11.2, 1.9, 1.83, IN);
-    box(1.4, 0.8, 0.04, 0x9ab0c0, -11.2, 1.9, 1.85, IN);
-    box(1.1, 0.35, 0.04, 0x5a7a5a, -11.2, 1.72, 1.86, IN);
+    box(1.6, 1.0, 0.05, 0x6a5a3a, -11.2, 1.9, 2.18, IN);
+    box(1.4, 0.8, 0.04, 0x9ab0c0, -11.2, 1.9, 2.21, IN);
+    box(1.1, 0.35, 0.04, 0x5a7a5a, -11.2, 1.72, 2.22, IN);
     // a second smaller piece
-    box(0.8, 1.0, 0.05, 0x4a3a2a, -9.6, 1.9, 1.83, IN);
-    box(0.62, 0.82, 0.04, 0xc8b898, -9.6, 1.9, 1.85, IN);
+    box(0.8, 1.0, 0.05, 0x4a3a2a, -9.6, 1.9, 2.18, IN);
+    box(0.62, 0.82, 0.04, 0xc8b898, -9.6, 1.9, 2.21, IN);
+    // console table under the art — books + a little brass lamp + greenery
+    box(1.8, 0.08, 0.4, 0x5a3a22, -10.4, 0.78, 2.5, IN);
+    for (const lx of [-11.2, -9.6]) box(0.08, 0.72, 0.34, 0x4a2e1a, lx, 0.38, 2.5, IN);
+    box(0.3, 0.06, 0.22, 0x8a2a2a, -10.9, 0.85, 2.5, IN);
+    box(0.26, 0.05, 0.2, 0x2a4a6a, -10.9, 0.9, 2.5, IN);
+    cyl(0.03, 0.05, 0.3, 0xc8a038, -9.9, 0.98, 2.5, IN, 8);
+    ball(0.09, 0xffe8c0, -9.9, 1.2, 2.5, IN);
+    const ll = new THREE.PointLight(0xffe0b0, 2, 3);
+    ll.position.set(-9.9, 1.3, 2.75);
+    IN.add(ll);
+    wall(-11.4, -9.4, 2.2, 2.7);
   }
 
   // KITCHEN — white shaker cabinets, big center island, brick paver

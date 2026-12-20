@@ -1170,6 +1170,21 @@ export async function bendavidScene(game) {
       nl.position.set(3.0, 2.3, -0.9);
       IN.add(nl);
     }
+    // nook bay windows on the rear wall — the breakfast table reads against
+    // moonlit glass looking out at the terrace + pool, like the real house
+    for (const wx2 of [2.1, 3.3]) {
+      box(1.1, 1.5, 0.08, 0xf4f4f0, wx2, 1.75, -9.78, IN);
+      box(0.9, 1.3, 0.08, 0x3a5a7a, wx2, 1.75, -9.8, IN).material = new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.1 });
+      box(0.04, 1.3, 0.09, 0xf4f4f0, wx2, 1.75, -9.79, IN);
+      box(0.9, 0.04, 0.09, 0xf4f4f0, wx2, 1.75, -9.79, IN);
+    }
+    // window seat under the bay — cream cushion, pillows
+    box(2.4, 0.42, 0.5, 0xf2f0ea, 2.7, 0.21, -9.7, IN);
+    box(2.3, 0.08, 0.44, 0xdde4e8, 2.7, 0.46, -9.7, IN);
+    box(0.3, 0.26, 0.1, 0xc02828, 2.0, 0.62, -9.78, IN);
+    box(0.3, 0.26, 0.1, 0x2a4a34, 3.4, 0.62, -9.78, IN);
+    wall(1.5, 3.9, -9.95, -9.45);
+
     // French doors to the terrace — both panels open, framed in white
     for (const fx of [-1.05, 1.05]) {
       box(0.12, 2.3, 0.3, 0xf4f4f0, fx, 1.15, -10, IN);

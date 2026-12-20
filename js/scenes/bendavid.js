@@ -466,9 +466,9 @@ export async function bendavidScene(game) {
 
   // WEST WALL (x=-13) + EAST WALL (x=+14) — full height, solid
   wseg(0.35, 6.6, 18.4, -13, 3.3, -1, wallM);
-  wseg(0.35, 6.6, 12.6, 14, 3.3, -3.9, wallM);  // east wall north of the wing doorway
-  wseg(0.35, 6.6, 4.4, 14, 3.3, 6.0, wallM);    // east wall south of the wing doorway
-  box(0.35, 4.2, 1.4, 0xf0ebe0, 14, 4.5, 3.1, IN); // header above the wing doorway
+  wseg(0.35, 6.6, 12.4, 14, 3.3, -4.0, wallM);  // east wall north of the wing doorway
+  wseg(0.35, 6.6, 4.2, 14, 3.3, 6.1, wallM);    // east wall south of the wing doorway
+  box(0.35, 4.2, 1.8, 0xf0ebe0, 14, 4.5, 3.1, IN); // header above the wing doorway
 
   // basement stairwell visual at the foyer corner — descending dark opening + handrail
   {

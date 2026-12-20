@@ -1748,7 +1748,7 @@ export async function bendavidScene(game) {
   });
 
   interactions.add({
-    pos: new THREE.Vector3(19.6, 0, 6.0), radius: 1.9, label: 'The jacuzzi tub',
+    pos: new THREE.Vector3(19.6, 0, 6.0), radius: 2.1, label: 'The jacuzzi tub',
     action: async () => {
       sfxChime();
       showObjective('♨️ the big tub, windows looking out at the snow, candles lit. the bensimons understand winter.', 3500);
@@ -1791,7 +1791,7 @@ export async function bendavidScene(game) {
     wseg(7.2, 3.4, 0.3, 17.9, 1.7, 1.1, wallM);   // rear interior face
     wseg(0.3, 3.4, 7.2, 21.4, 1.7, 4.6, wallM);   // east interior face
     // bath|bedroom divider at z 4.6 with a wide cased opening x 17.2..19
-    wseg(2.7, 3.4, 0.25, 15.75, 1.7, 4.6, wallM);  // x 14.4..17.2
+    wseg(1.6, 3.4, 0.25, 16.4, 1.7, 4.6, wallM);  // x 15.6..17.2 — stops at the suite-hall partition
     wseg(2.3, 3.4, 0.25, 20.2, 1.7, 4.6, wallM);   // x 19..21.3
 
     // THE PRIMARY BEDROOM — rear half: king bed, nightstands, windows east
@@ -1835,14 +1835,47 @@ export async function bendavidScene(game) {
     IN.add(pnd);
     ball(0.05, 0xffe8c0, 18.6, 2.82, 2.6, IN);
     // soft wall color — warm greige accent wall behind the bed
+    // THE SUITE HALLWAY — a proper private approach: you step into a wainscoted
+    // corridor first, bedroom on the north, bath at the south end — like the real wing
+    {
+      // partition wall x=15.5 — bedroom door z 3.4..4.4 (enters the open channel
+      // at the foot of the bed), bath door z 5.8..6.8
+      wseg(0.18, 3.4, 2.0, 15.5, 1.7, 2.2, wallM);   // z 1.2..3.2
+      wseg(0.18, 3.4, 1.0, 15.5, 1.7, 5.1, wallM);   // z 4.6..5.6 middle
+      wseg(0.18, 3.4, 1.2, 15.5, 1.7, 7.6, wallM);   // z 7.0..8.2 stub
+      // cased door trim — bedroom
+      box(0.24, 2.4, 0.1, 0xf2f2ee, 15.5, 1.2, 3.18, IN);
+      box(0.24, 2.4, 0.1, 0xf2f2ee, 15.5, 1.2, 4.62, IN);
+      box(0.24, 0.12, 1.5, 0xf2f2ee, 15.5, 2.44, 3.9, IN);
+      // cased door trim — bath
+      box(0.24, 2.4, 0.1, 0xf2f2ee, 15.5, 1.2, 5.58, IN);
+      box(0.24, 2.4, 0.1, 0xf2f2ee, 15.5, 1.2, 7.02, IN);
+      box(0.24, 0.12, 1.1, 0xf2f2ee, 15.5, 2.44, 6.3, IN);
+      // long runner rug down the corridor
+      const run2 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.015, 5.6), new THREE.MeshStandardMaterial({ color: 0x7a4a42, roughness: 0.95 }));
+      run2.position.set(14.75, 0.012, 4.7);
+      IN.add(run2);
+      // wainscot + chair rail on the corridor's west wall
+      box(0.04, 0.9, 5.8, 0xe8e2d4, 14.22, 0.45, 4.7, IN);
+      box(0.05, 0.06, 5.8, 0xf2f2ee, 14.22, 0.95, 4.7, IN);
+      // framed art pair on the partition face — the gallery moment
+      for (const az of [2.3, 7.4]) {
+        box(0.04, 0.6, 0.5, 0xc8a038, 15.42, 1.75, az, IN);
+        box(0.02, 0.45, 0.35, 0x4a5a6a, 15.4, 1.75, az, IN);
+      }
+      // sconce glow mid-corridor
+      ball(0.05, 0xffe8c0, 15.35, 2.2, 4.5, IN);
+      const hl = new THREE.PointLight(0xffe0b8, 3, 4);
+      hl.position.set(14.9, 2.1, 4.5);
+      IN.add(hl);
+    }
+
     box(6.9, 3.4, 0.04, 0xd8cfc0, 17.9, 1.7, 1.13, IN);
 
         // bench at the foot of the bed
-    box(1.6, 0.35, 0.45, 0x6a5a6a, 15.9, 0.18, 4.1, IN);
-    wall(15.1, 16.7, 3.9, 4.35);
-    // dresser with mirror + a small christmas tree on it — party month
-    box(1.7, 0.9, 0.5, 0x5a3a22, 15.4, 0.45, 1.5, IN);
-    wall(14.6, 16.2, 1.2, 1.8);
+            // dresser with mirror + a small christmas tree on it — party month
+    box(1.7, 0.9, 0.5, 0x5a3a22, 16.5, 0.45, 1.5, IN);
+    wall(15.7, 17.3, 1.2, 1.8);
     {
       const ct2 = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 8), mat(0x1e4a26));
       ct2.position.set(15.1, 1.15, 1.5);
@@ -1852,29 +1885,29 @@ export async function bendavidScene(game) {
 
     // THE MASTER BATH — front half, the long bathroom with THE TUB
     // jacuzzi tub under the east windows — the hot tub with windows looking out
-    box(2.4, 0.7, 1.5, 0xf2f0ea, 19.6, 0.35, 6.7, IN);   // tub surround
-    box(2.0, 0.25, 1.1, 0x8ab8c8, 19.6, 0.62, 6.7, IN);   // water — steaming
+    box(2.4, 0.7, 1.5, 0xf2f0ea, 19.6, 0.35, 7.1, IN);   // tub surround
+    box(2.0, 0.25, 1.1, 0x8ab8c8, 19.6, 0.62, 7.1, IN);   // water — steaming
     // steam wisps
     for (let st2 = 0; st2 < 3; st2++) {
       const sm = ball(0.09 + st2 * 0.03, 0xe8f0f4, 19.3 + st2 * 0.35, 1.0 + st2 * 0.15, 6.6, IN);
       sm.material = new THREE.MeshBasicMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.3 });
     }
-    wall(18.4, 20.8, 5.9, 7.45);
+    wall(18.4, 20.8, 6.3, 7.85);
     // tub deck candles — because bensimons
     for (const cx7 of [18.7, 20.5]) {
       cyl(0.025, 0.025, 0.12, 0xf4f0e0, cx7, 0.78, 7.35, IN, 6);
       ball(0.018, 0xffd890, cx7, 0.86, 7.35, IN);
     }
     // long double vanity along the divider wall — the 22-foot bathroom energy
-    box(3.4, 0.85, 0.6, 0xf2f0ea, 16.2, 0.42, 5.1, IN);
-    box(3.5, 0.06, 0.65, 0xe0dcd2, 16.2, 0.88, 5.1, IN);
-    for (const vx of [15.4, 17.0]) {
+    box(3.4, 0.85, 0.5, 0xf2f0ea, 18.3, 0.42, 4.95, IN);
+    box(3.5, 0.06, 0.55, 0xe0dcd2, 18.3, 0.88, 4.95, IN);
+    for (const vx of [17.5, 19.1]) {
       cyl(0.18, 0.15, 0.1, 0xd8e0e4, vx, 0.92, 5.1, IN, 12);
       box(0.5, 0.7, 0.04, 0xb8c8d0, vx, 1.65, 4.75, IN).material = new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 0.1, metalness: 0.8 });
       // brass sconces
       ball(0.05, 0xffe0a0, vx, 2.15, 4.8, IN);
     }
-    wall(14.5, 17.9, 4.8, 5.45);
+    wall(16.6, 20.0, 4.68, 5.22);
     // walk-in closet corner — open doorway west end, clothes visible
     box(0.25, 3.4, 2.4, 0xe8e0d0, 14.6, 1.7, 6.9, IN);
     // robe + hanging clothes rail visible inside

@@ -480,9 +480,9 @@ export async function bendavidScene(game) {
     // brass handrail + newel post — matches the grand staircase energy
     cyl(0.03, 0.03, 1.6, 0xc8a038, 3.15, 0.85, 2.9, IN, 8).rotation.x = 0.5;
     ball(0.06, 0xc8a038, 3.15, 1.5, 2.3, IN);
-    // half-wall guarding the opening on the south side
-    box(1.7, 0.9, 0.08, 0xf0ebe0, 3.9, 0.45, 3.95, IN);
-    wall(3.1, 4.7, 3.85, 4.05);
+    // slim guard rail on the east edge only — the walking line stays clear
+    box(0.08, 0.9, 1.9, 0xf0ebe0, 4.72, 0.45, 2.9, IN);
+    wall(4.62, 4.82, 2.0, 3.8);
     // a little sconce glow over the stairs — wayfinding
     ball(0.06, 0xffe0a0, 3.9, 1.9, 2.2, IN);
   }

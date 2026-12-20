@@ -1165,7 +1165,7 @@ export async function bendavidScene(game) {
         fp.position.set(dir2 * -0.47, 1.12, 0);
         fd.add(fp);
         // glass panes
-        const gp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.07), new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.1 }));
+        const gp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.07), new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.08 }));
         gp.position.set(dir2 * -0.47, 1.25, 0.005);
         fd.add(gp);
         fd.position.set(hx2, 0, -9.9);
@@ -1371,7 +1371,7 @@ export async function bendavidScene(game) {
     // wraparound windows east + back — mullioned, pool/yard beyond
     for (let wi2 = 0; wi2 < 3; wi2++) {
       const wz2 = -8 + wi2 * 2.6;
-      box(0.06, 2.2, 2.2, 0x1a2634, 13.82, 1.6, wz2, IN);
+      box(0.06, 2.2, 2.2, 0x3a5a7a, 13.82, 1.6, wz2, IN).material = new THREE.MeshStandardMaterial({ color: 0x2a5a6a, emissive: 0x1a3a4a, emissiveIntensity: 1.1, roughness: 0.08 });
       box(0.09, 0.07, 2.3, 0x6a4a2a, 13.82, 2.75, wz2, IN);
       box(0.09, 0.07, 2.3, 0x6a4a2a, 13.82, 0.45, wz2, IN);
       box(0.09, 2.3, 0.07, 0x6a4a2a, 13.82, 1.6, wz2 - 1.1, IN);
@@ -1427,7 +1427,7 @@ export async function bendavidScene(game) {
       const sdp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 1.05), new THREE.MeshStandardMaterial({ color: 0x6a4a2a }));
       sdp.position.set(0, 1.1, 0.5);
       sd.add(sdp);
-      const sdg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.7, 0.8), new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.1 }));
+      const sdg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.7, 0.8), new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.08 }));
       sdg.position.set(0, 1.25, 0.5);
       sd.add(sdg);
       sd.position.set(9.15, 0, -9.9);

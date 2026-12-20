@@ -896,11 +896,11 @@ export async function bendavidScene(game) {
     {
       // bay bulge on the sunroom divider — visual on kitchen side: round table + 4 cream chairs
       const gt2 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0xb8c8d0, transparent: true, opacity: 0.3, roughness: 0.05 }));
-      gt2.position.set(3.0, 0.75, -0.3);
+      gt2.position.set(3.0, 0.75, -0.9);
       IN.add(gt2);
-      cyl(0.05, 0.07, 0.73, 0x1a1a1a, 3.0, 0.37, -0.3, IN, 8);
-      wall(2.3, 3.7, -1.0, 0.4);
-      for (const [cx5, cz5, ry5] of [[3.0, 0.7, Math.PI], [3.0, -1.3, 0], [2.1, -0.3, Math.PI / 2], [3.8, -0.3, -Math.PI / 2]]) {
+      cyl(0.05, 0.07, 0.73, 0x1a1a1a, 3.0, 0.37, -0.9, IN, 8);
+      wall(2.3, 3.7, -1.6, -0.2);
+      for (const [cx5, cz5, ry5] of [[3.0, 0.1, Math.PI], [3.0, -1.9, 0], [2.1, -0.9, Math.PI / 2], [3.8, -0.9, -Math.PI / 2]]) {
         const chg2 = new THREE.Group();
         box(0.5, 0.07, 0.45, 0xe8e0d0, 0, 0.46, 0, chg2);
         box(0.5, 0.6, 0.07, 0xe8e0d0, 0, 0.75, -0.2, chg2);
@@ -909,10 +909,10 @@ export async function bendavidScene(game) {
         IN.add(chg2);
       }
       // little chandelier over the nook
-      cyl(0.012, 0.012, 0.9, 0x8a6a28, 3.0, 2.95, -0.3, IN, 6);
-      ball(0.12, 0xffe0b0, 3.0, 2.45, -0.3, IN);
+      cyl(0.012, 0.012, 0.9, 0x8a6a28, 3.0, 2.95, -0.9, IN, 6);
+      ball(0.12, 0xffe0b0, 3.0, 2.45, -0.9, IN);
       const nl = new THREE.PointLight(0xffe8c0, 4, 4);
-      nl.position.set(3.0, 2.3, -0.3);
+      nl.position.set(3.0, 2.3, -0.9);
       IN.add(nl);
     }
     // French doors to the terrace — both panels open, framed in white

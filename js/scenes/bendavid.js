@@ -1986,6 +1986,24 @@ export async function bendavidScene(game) {
     hl1.position.set(0, 2.6, uz0 + 2.2);
     IN.add(hl1);
 
+    // hallway decor — framed family photos, end window, garland swags
+    for (const [px5, py5] of [[-5.5, 1.9], [-4.2, 1.8], [-0.5, 1.9], [3.5, 1.8], [6.8, 1.9]]) {
+      box(0.4, 0.5, 0.04, 0x6a4a2e, px5, py5, uz0 - 0.28, IN);
+      box(0.3, 0.38, 0.03, 0xdfd8c8, px5, py5, uz0 - 0.26, IN);
+    }
+    // round window at the east end of the hall — moonlight
+    {
+      const rw = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.07, 8, 20), mat(0xf2f2ee));
+      rw.position.set(8.28, 2.1, uz0 + 2.2);
+      rw.rotation.y = Math.PI / 2;
+      IN.add(rw);
+      const rg = new THREE.Mesh(new THREE.CircleGeometry(0.48, 20), new THREE.MeshBasicMaterial({ color: 0x35496b }));
+      rg.position.set(8.3, 2.1, uz0 + 2.2);
+      rg.rotation.y = -Math.PI / 2;
+      IN.add(rg);
+      ball(0.07, 0xf4f0e0, 8.29, 2.3, uz0 + 2.0, IN);
+    }
+
     // doors along the front wall: guest room open at x -3, two locked kids rooms
     const doorM2 = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.7 });
     for (const [dx, open2] of [[-3, true], [1.5, false], [5.5, false]]) {
@@ -2022,6 +2040,22 @@ export async function bendavidScene(game) {
     // window with snow light
     box(1.2, 1.4, 0.08, 0xf2f2ee, -5, 1.9, uz0 + 11.5, IN);
     box(1.0, 1.2, 0.06, 0x4a6488, -5, 1.9, uz0 + 11.46, IN).material = new THREE.MeshBasicMaterial({ color: 0x4a6488 });
+    // rug + curtains + art — finished guest room
+    box(2.6, 0.02, 2.0, 0x7a5a5a, -5.2, 0.015, uz0 + 8.3, IN);
+    box(0.22, 1.5, 0.05, 0x6a7a9a, -5.85, 1.9, uz0 + 11.4, IN);
+    box(0.22, 1.5, 0.05, 0x6a7a9a, -4.15, 1.9, uz0 + 11.4, IN);
+    box(0.6, 0.75, 0.05, 0x8a6a48, -2.0, 1.9, uz0 + 9.0, IN);
+    box(0.48, 0.62, 0.04, 0xc8d4e0, -2.0, 1.9, uz0 + 9.05, IN);
+    // little writing desk + chair — the bensimon guest treatment
+    box(1.1, 0.06, 0.5, 0x5a3a22, -7.3, 0.75, uz0 + 6.2, IN);
+    for (const [lx, lz] of [[-7.75, 6.0], [-6.85, 6.0], [-7.75, 6.4], [-6.85, 6.4]]) {
+      cyl(0.025, 0.025, 0.72, 0x4a2e1a, lx, 0.38, uz0 + lz, IN, 6);
+    }
+    wall(-7.85, -6.75, uz0 + 5.9, uz0 + 6.5);
+    box(0.4, 0.06, 0.3, 0xf0e8d0, -7.3, 0.79, uz0 + 6.2, IN);
+    // welcome note + water carafe on the desk
+    box(0.2, 0.01, 0.14, 0xffffff, -7.45, 0.82, uz0 + 6.15, IN);
+    cyl(0.05, 0.04, 0.16, 0xa0c0d0, -7.1, 0.88, uz0 + 6.25, IN, 8);
     const grl = new THREE.PointLight(0xffe8c8, 3.5, 7);
     grl.position.set(-5, 2.4, uz0 + 8.5);
     IN.add(grl);

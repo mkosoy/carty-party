@@ -2721,6 +2721,7 @@ export async function bendavidScene(game) {
     for (const root of [ex, IN]) {
       root.traverse((o) => {
         if (!o.isMesh || !o.geometry) return;
+        for (let a = o.parent; a; a = a.parent) if (a === window.__treeRef) return;
         const gt = o.geometry.type;
         if (gt !== 'SphereGeometry' && gt !== 'BoxGeometry' && gt !== 'CylinderGeometry') return;
         const prm = o.geometry.parameters;

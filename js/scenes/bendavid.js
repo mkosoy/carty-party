@@ -2242,7 +2242,8 @@ export async function bendavidScene(game) {
     // hall walls
     wall(-8.5, 8.5, uz0 - 0.55, uz0 - 0.25);         // invisible railing collision — the overlook stays OPEN
     wseg(4.7, 3.4, 0.3, -6.15, 1.7, uz0 + 4.8, wallM);  // front wall west of the guest opening
-    wseg(10.7, 3.4, 0.3, 3.15, 1.7, uz0 + 4.8, wallM);  // front wall east of the guest opening
+    wseg(7.1, 3.4, 0.3, 1.35, 1.7, uz0 + 4.8, wallM);   // front wall east of guest opening, west of kids opening
+    wseg(2.4, 3.4, 0.3, 7.3, 1.7, uz0 + 4.8, wallM);    // front wall east of the kids opening (x 4.9..6.1 open)
     wseg(0.3, 3.4, 5.4, -8.4, 1.7, uz0 + 2.2, wallM);
     wseg(0.3, 3.4, 5.4, 8.4, 1.7, uz0 + 2.2, wallM);
     // runner rug + console with candles + framed photos
@@ -2331,12 +2332,16 @@ export async function bendavidScene(game) {
 
     // doors along the front wall: guest room open at x -3, two locked kids rooms
     const doorM2 = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.7 });
-    for (const [dx, open2] of [[-3, true], [1.5, false], [5.5, false]]) {
+    for (const [dx, open2] of [[-3, true], [1.5, false], [5.5, true]]) {
       if (!open2) {
         box(1.1, 2.3, 0.1, 0xf2f0ea, dx, 1.15, uz0 + 4.65, IN);
         ball(0.035, 0xc8a038, dx + 0.4, 1.05, uz0 + 4.55, IN);
       }
     }
+    // cased opening trim where the kids' door used to be
+    box(0.12, 2.4, 0.34, 0xf6f4ee, 4.85, 1.2, uz0 + 4.8, IN);
+    box(0.12, 2.4, 0.34, 0xf6f4ee, 6.15, 1.2, uz0 + 4.8, IN);
+    box(1.42, 0.12, 0.34, 0xf6f4ee, 5.5, 2.42, uz0 + 4.8, IN);
 
     // THE GUEST ROOM — west end, through the cased opening
     floorSlab(7, 6.5, -5, uz0 + 8.5, oakM);
@@ -2412,19 +2417,82 @@ export async function bendavidScene(game) {
       },
     });
     interactions.add({
-      pos: new THREE.Vector3(5.5, 0, uz0 + 4.0), radius: 1.3, label: 'A white door',
-      once: false,
-      action: async () => {
-        sfxChime();
-        showObjective('locked — the other kid\'s room. someone is snoring in there. at a party. respect.', 3200);
-      },
-    });
-    interactions.add({
       pos: new THREE.Vector3(-5, 0, uz0 + 8.5), radius: 2.2, label: 'The guest room',
       once: false,
       action: async () => {
         sfxChime();
         showObjective('guest room — tartan blanket, little tree, snow at the window. even the spare room does christmas.', 3200);
+      },
+    });
+  }
+
+  // THE KIDS' ROOM — east end upstairs, door open this year (they're at grandma's).
+  // two little beds, plush toys, glow stars, drawings — and the hidden present stash.
+  {
+    const uz0 = 110;
+    floorSlab(6, 6.6, 5.5, uz0 + 8.3, oakM);
+    addCeil(6, 6.6, 5.5, 3.45, uz0 + 8.3);
+    wseg(6, 3.4, 0.3, 5.5, 1.7, uz0 + 11.6, wallM);     // rear
+    wseg(0.3, 3.4, 6.6, 8.4, 1.7, uz0 + 8.3, wallM);    // east
+    wseg(0.3, 3.4, 6.6, 2.6, 1.7, uz0 + 8.3, wallM);    // west
+    wseg(2.3, 3.4, 0.3, 3.75, 1.7, uz0 + 5.0, wallM);   // front west of opening
+    wseg(2.3, 3.4, 0.3, 7.25, 1.7, uz0 + 5.0, wallM);   // front east of opening
+    // two twin beds against the side walls — one space, one dinosaurs
+    for (const [bx2, bz2, bc, ry] of [[3.3, uz0 + 9.0, 0x2a4a6a, Math.PI / 2], [7.7, uz0 + 9.0, 0x3a6a4a, -Math.PI / 2]]) {
+      box(1.0, 0.45, 2.0, 0xe8e4dc, bx2, 0.23, bz2, IN);
+      box(0.9, 0.12, 1.5, bc, bx2, 0.5, bz2 + 0.1, IN);
+      box(0.9, 0.3, 0.5, 0xf0ece0, bx2, 0.55, bz2 + 0.85, IN);
+      box(1.0, 0.55, 0.1, 0x8a6a48, bx2, 0.3, bz2 + 1.0, IN);
+      wall(bx2 - 0.55, bx2 + 0.55, bz2 - 1.05, bz2 + 1.05);
+    }
+    // plush crowd on the beds
+    ball(0.14, 0x8a6a48, 3.3, 0.62, uz0 + 8.3, IN);      // bear body
+    ball(0.1, 0x8a6a48, 3.3, 0.78, uz0 + 8.3, IN);       // bear head
+    ball(0.12, 0xf0e8e0, 7.7, 0.6, uz0 + 8.4, IN);       // bunny body
+    ball(0.09, 0xf0e8e0, 7.7, 0.76, uz0 + 8.4, IN);
+    box(0.04, 0.14, 0.02, 0xf0e8e0, 7.64, 0.88, uz0 + 8.4, IN);  // bunny ears
+    box(0.04, 0.14, 0.02, 0xf0e8e0, 7.76, 0.88, uz0 + 8.4, IN);
+    // toy shelf with books + bins
+    box(1.6, 1.1, 0.35, 0x8a6a48, 5.5, 0.55, uz0 + 11.3, IN);
+    for (let sh = 0; sh < 3; sh++) box(1.5, 0.03, 0.32, 0x6a4a2e, 5.5, 0.3 + sh * 0.35, uz0 + 11.3, IN);
+    for (let bk = 0; bk < 8; bk++) box(0.05, 0.22, 0.16, [0xc02828, 0x2a6a3a, 0xc8a038, 0x3a5a8a][bk % 4], 4.95 + bk * 0.09, 0.72, uz0 + 11.3, IN);
+    box(0.35, 0.22, 0.28, 0xc02828, 6.15, 0.46, uz0 + 11.28, IN);   // toy bins
+    box(0.35, 0.22, 0.28, 0x2a6a3a, 5.7, 0.46, uz0 + 11.28, IN);
+    wall(4.6, 6.4, uz0 + 11.05, uz0 + 11.55);
+    // kids drawings taped to the wall — crayon houses + families
+    for (const [drx, dry] of [[3.0, 1.6], [4.0, 1.75], [7.2, 1.65]]) {
+      box(0.28, 0.36, 0.02, 0xf6f4ee, drx, dry, uz0 + 11.44, IN);
+      box(0.1, 0.1, 0.01, [0xc02828, 0x2a6a3a, 0xc8a038][Math.floor(drx) % 3], drx, dry - 0.04, uz0 + 11.42, IN);
+    }
+    // glow stars on the ceiling
+    for (let st = 0; st < 12; st++) {
+      ball(0.025, 0xd0e8c0, 3.2 + Math.random() * 4.6, 3.36, uz0 + 5.8 + Math.random() * 5.2, IN);
+    }
+    // little tree with candy canes — of course the kids have their own
+    const ktree = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 8), mat(0x1e4a26));
+    ktree.position.set(5.3, 1.0, uz0 + 6.3);
+    IN.add(ktree);
+    box(0.16, 0.5, 0.16, 0x6a4a2e, 5.3, 0.25, uz0 + 6.3, IN);
+    for (let cc = 0; cc < 5; cc++) {
+      const ca2 = cc * 1.25;
+      ball(0.04, cc % 2 ? 0xc02828 : 0xf0f0f0, 5.3 + Math.cos(ca2) * 0.32, 0.85 + cc * 0.1, uz0 + 6.3 + Math.sin(ca2) * 0.32, IN);
+    }
+    ball(0.05, 0xffe0a0, 5.3, 1.75, uz0 + 6.3, IN);
+    wall(5.0, 5.6, uz0 + 6.0, uz0 + 6.6);
+    // rug + moonlit window
+    box(2.4, 0.02, 1.8, 0x4a6a8a, 5.5, 0.015, uz0 + 8.6, IN);
+    box(1.2, 1.4, 0.08, 0xf2f2ee, 5.5, 1.9, uz0 + 11.5, IN);
+    box(1.0, 1.2, 0.06, 0x3a5a7a, 5.5, 1.9, uz0 + 11.46, IN).material = new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.1 });
+    // warm light
+    const kl = new THREE.PointLight(0xffe0b0, 4, 7);
+    kl.position.set(5.5, 2.6, uz0 + 8.3);
+    IN.add(kl);
+    interactions.add({
+      pos: new THREE.Vector3(5.5, 0, uz0 + 7.5), radius: 2.2, label: 'The kids\' room',
+      once: false,
+      action: async () => {
+        sfxChime();
+        showObjective('two little beds, a plush crowd, glow stars — empty tonight, the kids are at grandma\'s. wait — behind the toy shelf: THE GOOD PRESENTS. wrapped perfectly. these are jocelin\'s, mikey has never wrapped anything in his life.', 4600);
       },
     });
   }

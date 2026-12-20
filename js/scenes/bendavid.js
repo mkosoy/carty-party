@@ -2818,7 +2818,7 @@ export async function bendavidScene(game) {
 
   return {
     update(dt) {
-      window.__sceneHooks = { interactions, player, christian: hero, self: this, ex, IN };
+      window.__sceneHooks = { interactions, player, christian: hero, self: this, ex, IN, cam: camera, followCam, guide, scene };
       // mobile perf: lights only burn gpu when the player is in their part of the house —
       // three.js evaluates every visible light in every fragment, so zoning is the big win.
       // rooms are walled off from each other; emissive glows (fire, candles, tv) carry

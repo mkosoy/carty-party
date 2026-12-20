@@ -793,8 +793,11 @@ export async function bendavidScene(game) {
     // windows on the front wall — interior faces, warm light spilling
     for (const wx of [-10.5, -6.5]) {
       box(1.1, 1.5, 0.08, 0xf4f4f0, wx, 1.9, 7.85, IN);
-      box(0.9, 1.3, 0.08, 0x1a2634, wx, 1.9, 7.83, IN);
+      box(0.9, 1.3, 0.08, 0x3a5a7a, wx, 1.9, 7.83, IN).material = new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.1 });
       box(0.04, 1.3, 0.09, 0xf4f4f0, wx, 1.9, 7.84, IN);
+      box(0.3, 2.6, 0.14, 0x2a4a34, wx - 0.72, 1.55, 7.78, IN);
+      box(0.3, 2.6, 0.14, 0x2a4a34, wx + 0.72, 1.55, 7.78, IN);
+      box(1.9, 0.09, 0.12, 0x2a4a34, wx, 2.9, 7.78, IN);
     }
     // rug — big cream/pale patterned area rug
     const rugT = ctex(128, 128, (x) => {
@@ -901,7 +904,13 @@ export async function bendavidScene(game) {
     // windows front
     for (const wx of [8, 11.5]) {
       box(1.1, 1.5, 0.08, 0xf4f4f0, wx, 1.9, 7.85, IN);
-      box(0.9, 1.3, 0.08, 0x1a2634, wx, 1.9, 7.83, IN);
+      box(0.9, 1.3, 0.08, 0x3a5a7a, wx, 1.9, 7.83, IN).material = new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.1 });
+      box(0.04, 1.3, 0.09, 0xf4f4f0, wx, 1.9, 7.84, IN);
+      box(0.9, 0.04, 0.09, 0xf4f4f0, wx, 1.9, 7.84, IN);
+      // floor-length drapes framing the window — deep green, classic christmas
+      box(0.3, 2.6, 0.14, 0x2a4a34, wx - 0.72, 1.55, 7.78, IN);
+      box(0.3, 2.6, 0.14, 0x2a4a34, wx + 0.72, 1.55, 7.78, IN);
+      box(1.9, 0.09, 0.12, 0x2a4a34, wx, 2.9, 7.78, IN);
     }
     // console table with the wine — party staging (QUEST ITEM here)
     box(1.4, 0.06, 0.45, walnutM, 6, 0.85, 7.6, IN);

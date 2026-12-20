@@ -2644,14 +2644,20 @@ export async function bendavidScene(game) {
     scene.updateMatrixWorld(true);
     const buckets = new Map();
     const kill = [];
+    const nearInter = (wx, wz) => interactions.items ? interactions.items.some((it) => it.pos && Math.hypot(it.pos.x - wx, it.pos.z - wz) < 1.3) : false;
     for (const root of [ex, IN]) {
       root.traverse((o) => {
-        if (!o.isMesh || !o.geometry || o.geometry.type !== 'SphereGeometry') return;
+        if (!o.isMesh || !o.geometry) return;
+        const gt = o.geometry.type;
+        if (gt !== 'SphereGeometry' && gt !== 'BoxGeometry' && gt !== 'CylinderGeometry') return;
         const prm = o.geometry.parameters;
-        if (!prm || prm.radius > 0.12) return;
+        if (gt === 'SphereGeometry' && prm.radius > 0.12) return;
+        if (gt === 'BoxGeometry' && (prm.width > 0.55 || prm.height > 0.55 || prm.depth > 0.55)) return;
+        if (gt === 'CylinderGeometry' && ((prm.radiusTop || prm.radiusBottom) > 0.15 || prm.height > 0.6)) return;
         const wp2 = new THREE.Vector3();
         o.getWorldPosition(wp2);
         if (wp2.z >= 40) return;
+        if (gt !== 'SphereGeometry' && nearInter(wp2.x, wp2.z)) return;
         const m = o.material;
         const key = [m.type, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.transparent, m.opacity].join('|');
         if (!buckets.has(key)) buckets.set(key, { mat: m, geos: [] });

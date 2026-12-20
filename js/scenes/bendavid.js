@@ -1837,6 +1837,28 @@ export async function bendavidScene(game) {
       showObjective('🔥 real fire. real stockings. the bensimons do christmas properly.', 3000);
     },
   });
+  // baby grand piano in the living room corner — every potomac colonial has one
+  {
+    const pM = new THREE.MeshStandardMaterial({ color: 0x16161c, roughness: 0.15, metalness: 0.3 });
+    box(1.5, 0.14, 1.0, pM, -3.6, 0.72, 6.7, IN);                    // body
+    box(1.1, 0.1, 0.85, pM, -3.5, 0.78, 6.5, IN);                    // tail curve hint
+    box(1.5, 0.05, 1.0, pM, -3.65, 1.02, 6.62, IN).rotation.x = -0.5; // raised lid
+    box(0.05, 0.5, 0.05, 0x8a6a48, -3.45, 0.82, 6.6, IN);             // lid stick
+    box(1.1, 0.06, 0.28, 0xf6f4ee, -3.6, 0.68, 7.24, IN);             // keys — white bed
+    for (let k = 0; k < 12; k++) box(0.03, 0.02, 0.14, 0x16161c, -4.05 + k * 0.082, 0.7, 7.28, IN);  // black keys
+    for (const [lgx, lgz] of [[-4.2, 6.35], [-3.0, 6.35], [-3.6, 7.05]]) {
+      cyl(0.04, 0.03, 0.68, 0x16161c, lgx, 0.34, lgz, IN, 8);         // legs
+    }
+    box(0.7, 0.08, 0.32, 0x3a2416, -3.6, 0.48, 7.85, IN);             // bench
+    for (const [bgx, bgz] of [[-3.85, 7.75], [-3.35, 7.75], [-3.85, 7.95], [-3.35, 7.95]]) {
+      cyl(0.02, 0.02, 0.44, 0x3a2416, bgx, 0.22, bgz, IN, 6);
+    }
+    box(0.3, 0.02, 0.22, 0xf6f4ee, -3.6, 0.95, 7.05, IN).rotation.x = -0.35;  // carol book open
+    box(0.26, 0.01, 0.18, 0xc02828, -3.6, 0.958, 7.05, IN).rotation.x = -0.35;
+    wall(-4.5, -2.8, 6.1, 7.3);
+    wall(-4.0, -3.2, 7.7, 8.0);
+  }
+
   interactions.add({
     pos: new THREE.Vector3(-12.2, 0, 4.5), radius: 1.8, label: 'The marble fireplace',
     action: async () => {
@@ -1856,6 +1878,42 @@ export async function bendavidScene(game) {
     action: async () => {
       sfxChime();
       showObjective('the pool glows like a sapphire in the snow. summer feels very far away.', 3200);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-3.6, 0, 7.6), radius: 1.6, label: 'Play a carol',
+    once: false,
+    action: async () => {
+      if (window.__carolBusy) return;
+      window.__carolBusy = true;
+      sfxChime();
+      showObjective('🎹 you sit down at the baby grand... jingle bells. obviously.', 3500);
+      // jingle bells chorus — E E E | E E E | E G C D E
+      const AC = window.__ac || new (window.AudioContext || window.webkitAudioContext)();
+      window.__ac = AC;
+      if (AC.state === 'suspended') AC.resume().catch(() => {});
+      const t0 = AC.currentTime + 0.05;
+      const E4 = 329.6, G4 = 392, C5 = 523.3, D5 = 587.3, F4 = 349.2;
+      const mel = [
+        [E4, 0, 0.24], [E4, 0.28, 0.24], [E4, 0.56, 0.45],
+        [E4, 1.12, 0.24], [E4, 1.4, 0.24], [E4, 1.68, 0.45],
+        [E4, 2.24, 0.24], [G4, 2.52, 0.24], [C5, 2.8, 0.36], [D5, 3.18, 0.24], [E4, 3.46, 0.7],
+        [F4, 4.4, 0.24], [F4, 4.68, 0.24], [F4, 4.96, 0.3], [F4, 5.3, 0.2],
+        [F4, 5.54, 0.22], [E4, 5.8, 0.22], [E4, 6.04, 0.2], [E4, 6.28, 0.16], [E4, 6.44, 0.16],
+        [G4, 6.64, 0.24], [G4, 6.92, 0.24], [F4, 7.2, 0.24], [D5, 7.48, 0.24], [C5, 7.76, 0.8],
+      ];
+      for (const [fq, dt, len] of mel) {
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'triangle';
+        o.frequency.value = fq;
+        g.gain.setValueAtTime(0.0001, t0 + dt);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + dt + 0.025);
+        g.gain.setValueAtTime(0.16, t0 + dt + len * 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + len + 0.12);
+        o.connect(g); g.connect(AC.destination);
+        o.start(t0 + dt); o.stop(t0 + dt + len + 0.15);
+      }
+      setTimeout(() => { window.__carolBusy = false; }, 9000);
     },
   });
   interactions.add({

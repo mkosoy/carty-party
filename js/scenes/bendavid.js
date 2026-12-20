@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfxChime, positionalLoop } from '../engine/sfx.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { FollowCam, PlayerController, Interactions, showObjective, setObjective, choice, GuideMarker, Pickups, phoneOverlay, phoneText } from '../engine/core.js';
@@ -2636,6 +2637,37 @@ export async function bendavidScene(game) {
 
 
   // ============================================================
+  // mobile perf: hundreds of static micro-spheres (garland lights, ornaments, candle
+  // flames, string bulbs) each cost a draw call — merge them into one mesh per material.
+  // world z < 40 only: the basement sim ball and everything runtime stays dynamic.
+  {
+    scene.updateMatrixWorld(true);
+    const buckets = new Map();
+    const kill = [];
+    for (const root of [ex, IN]) {
+      root.traverse((o) => {
+        if (!o.isMesh || !o.geometry || o.geometry.type !== 'SphereGeometry') return;
+        const prm = o.geometry.parameters;
+        if (!prm || prm.radius > 0.12) return;
+        const wp2 = new THREE.Vector3();
+        o.getWorldPosition(wp2);
+        if (wp2.z >= 40) return;
+        const m = o.material;
+        const key = [m.type, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.transparent, m.opacity].join('|');
+        if (!buckets.has(key)) buckets.set(key, { mat: m, geos: [] });
+        buckets.get(key).geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+        kill.push(o);
+      });
+    }
+    for (const o of kill) o.parent && o.parent.remove(o);
+    for (const { mat: m2, geos } of buckets.values()) {
+      const merged = new THREE.Mesh(mergeGeometries(geos, false), m2);
+      merged.frustumCulled = false;
+      scene.add(merged);
+    }
+    window.__mergedSpheres = kill.length;
+  }
+
   return {
     update(dt) {
       window.__sceneHooks = { interactions, player, christian: hero, self: this, ex, IN };

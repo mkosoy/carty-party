@@ -1682,6 +1682,263 @@ export async function bendavidScene(game) {
     });
   }
 
+
+  // ============================================================
+  // BASEMENT — the real plan's lower level: big open rec room,
+  // bar, and the 22x30 family room converted to THE GOLF SIMULATOR.
+  // physically at z 52..72 (teleport access), fully boxed in.
+  // ============================================================
+  let simBallMesh = null;
+  const BSMT = new THREE.Group();
+  scene.add(BSMT);
+  const bz0 = 52; // basement origin z
+  {
+    const carpetM = new THREE.MeshStandardMaterial({ map: carpet('#5a4a3a', 8, 8), roughness: 0.95 });
+    // floor — warm basement carpet
+    const bf = new THREE.Mesh(new THREE.BoxGeometry(22, 0.1, 20), carpetM);
+    bf.position.set(0.5, 0, bz0 + 10);
+    BSMT.add(bf);
+    // ceiling — finished basement, recessed lights
+    box(22, 0.1, 20, 0xe8e4dc, 0.5, 3.35, bz0 + 10, BSMT);
+    // walls — warm white
+    const bwM = mat(0xdfd8cc);
+    box(22, 3.4, 0.15, bwM, 0.5, 1.7, bz0 + 0.07, BSMT);   // north
+    box(22, 3.4, 0.15, bwM, 0.5, 1.7, bz0 + 19.93, BSMT);  // south
+    box(0.15, 3.4, 20, bwM, -10.4, 1.7, bz0 + 10, BSMT);   // west
+    box(0.15, 3.4, 20, bwM, 11.4, 1.7, bz0 + 10, BSMT);    // east
+    wall(-10.5, 11.5, bz0 - 0.2, bz0 + 0.3);
+    wall(-10.5, 11.5, bz0 + 19.7, bz0 + 20.2);
+    wall(-10.6, -10.2, bz0, bz0 + 20);
+    wall(10.2 + 1.2, 11.6, bz0, bz0 + 20);
+    // recessed ceiling lights — warm grid
+    for (const [lx, lz2] of [[-6, bz0+4], [0, bz0+4], [6, bz0+4], [-6, bz0+10], [0, bz0+10], [6, bz0+10], [-6, bz0+16], [0, bz0+16], [6, bz0+16]]) {
+      cyl(0.09, 0.09, 0.03, 0xd8d4cc, lx, 3.29, lz2, BSMT, 10);
+      ball(0.05, 0xfff0d0, lx, 3.27, lz2, BSMT);
+    }
+    const bl1 = new THREE.PointLight(0xffe8c8, 8, 13);
+    bl1.position.set(0.5, 2.9, bz0 + 10);
+    BSMT.add(bl1);
+    const bl2 = new THREE.PointLight(0xffe0b8, 5, 9);
+    bl2.position.set(5.5, 2.8, bz0 + 6);
+    BSMT.add(bl2);
+
+    // ============ THE GOLF SIMULATOR — east half ============
+    // big impact screen on the north wall — virtual range projected
+    const simT = ctex(512, 288, (x) => {
+      // dusk range — green fairway fading to dark treeline
+      const grd = x.createLinearGradient(0, 0, 0, 288);
+      grd.addColorStop(0, '#1a2a4a'); grd.addColorStop(0.45, '#2a3a30'); grd.addColorStop(0.55, '#1e4a22'); grd.addColorStop(1, '#2a6a2a');
+      x.fillStyle = grd; x.fillRect(0, 0, 512, 288);
+      // fairway stripes
+      x.fillStyle = 'rgba(60,140,60,0.5)';
+      for (let st = 0; st < 4; st++) x.fillRect(60 + st * 100, 155, 55, 133);
+      // treeline silhouettes
+      x.fillStyle = '#0e1e14';
+      for (let tr = 0; tr < 14; tr++) { x.beginPath(); x.arc(20 + tr * 38, 142 - (tr % 3) * 8, 18 + (tr % 4) * 5, 0, 7); x.fill(); }
+      // range targets with yardage
+      for (const [tx, ty, yd] of [[140, 200, '100'], [260, 175, '150'], [390, 158, '200'], [300, 143, '250']]) {
+        x.fillStyle = '#e8e8e8'; x.beginPath(); x.arc(tx, ty, 9, 0, 7); x.fill();
+        x.fillStyle = '#c02828'; x.beginPath(); x.arc(tx, ty, 5, 0, 7); x.fill();
+        x.fillStyle = '#f4f4f4'; x.font = 'bold 12px Arial'; x.textAlign = 'center';
+        x.fillText(yd, tx, ty - 14);
+      }
+      // flag on the 250
+      x.strokeStyle = '#e8e8e8'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(300, 143); x.lineTo(300, 118); x.stroke();
+      x.fillStyle = '#e04040'; x.beginPath(); x.moveTo(300, 118); x.lineTo(316, 123); x.lineTo(300, 128); x.fill();
+      x.fillStyle = '#ffd663'; x.font = 'bold 15px Arial'; x.textAlign = 'left';
+      x.fillText('BENSIMON GOLF CLUB — SIM v2', 12, 22);
+    });
+    const simScreen = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.05), new THREE.MeshBasicMaterial({ map: simT }));
+    simScreen.position.set(4.5, 1.7, bz0 + 0.35);
+    BSMT.add(simScreen);
+    // black net frame around the screen
+    box(7.8, 0.15, 0.3, 0x0c0c0c, 4.5, 3.85, bz0 + 0.4, BSMT);
+    box(0.15, 4.4, 0.3, 0x0c0c0c, 0.6, 1.9, bz0 + 0.4, BSMT);
+    box(0.15, 4.4, 0.3, 0x0c0c0c, 8.4, 1.9, bz0 + 0.4, BSMT);
+    // side nets
+    box(0.08, 2.6, 5.5, 0x1a1a1e, 0.8, 1.3, bz0 + 3.2, BSMT).material = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, transparent: true, opacity: 0.55 });
+    box(0.08, 2.6, 5.5, 0x1a1a1e, 8.2, 1.3, bz0 + 3.2, BSMT).material = new THREE.MeshStandardMaterial({ color: 0x1a1a1e, transparent: true, opacity: 0.55 });
+    wall(0.5, 8.5, bz0 + 0.1, bz0 + 0.8);  // screen backstop
+    wall(0.4, 1.0, bz0 + 0.8, bz0 + 6);
+    wall(8.0, 8.6, bz0 + 0.8, bz0 + 6);
+    // hitting mat — green strip with tee + ball
+    box(1.6, 0.04, 1.1, 0x2a6a32, 4.5, 0.03, bz0 + 5.6, BSMT);
+    box(1.7, 0.02, 0.06, 0x1a4a22, 4.5, 0.04, bz0 + 5.05, BSMT);
+    cyl(0.008, 0.012, 0.06, 0xe8e8e8, 4.5, 0.08, bz0 + 5.5, BSMT, 6);
+    simBallMesh = ball(0.035, 0xf4f4f4, 4.5, 0.12, bz0 + 5.5, BSMT);
+    // projector on the ceiling
+    box(0.4, 0.15, 0.3, 0x2a2a30, 4.5, 2.55, bz0 + 3.4, BSMT);
+    // a driver leaning on the mat + spare balls in a basket
+    cyl(0.012, 0.012, 1.05, 0x8a8a92, 5.35, 0.5, bz0 + 5.9, BSMT, 6).rotation.z = 0.35;
+    ball(0.09, 0x5a3a22, 3.6, 0.09, bz0 + 6.1, BSMT);
+    for (let bi3 = 0; bi3 < 4; bi3++) ball(0.03, 0xf4f4f4, 3.55 + (bi3 % 2) * 0.09, 0.16, bz0 + 6.05 + Math.floor(bi3 / 2) * 0.08, BSMT);
+
+    // ============ REC ROOM — west half: bar + lounge ============
+    // bar along the west wall — wood top, stools, string lights
+    box(0.7, 1.05, 5.5, 0x4a2e1a, -9.6, 0.52, bz0 + 8, BSMT);
+    box(0.85, 0.06, 5.7, 0x6a4426, -9.55, 1.08, bz0 + 8, BSMT);
+    wall(-10.1, -9.1, bz0 + 5.1, bz0 + 10.9);
+    for (const stz of [bz0 + 6, bz0 + 8, bz0 + 10]) {
+      cyl(0.16, 0.16, 0.08, 0x2a2a30, -8.6, 0.62, stz, BSMT, 10);
+      cyl(0.03, 0.03, 0.6, 0x1a1a1a, -8.6, 0.3, stz, BSMT, 6);
+    }
+    // bottles + mirror behind the bar
+    box(0.06, 1.0, 4.5, 0x8a9aa8, -10.3, 1.7, bz0 + 8, BSMT);
+    for (let bb2 = 0; bb2 < 8; bb2++) {
+      cyl(0.04, 0.04, 0.28, [0x6a8a3a, 0x8a5a2a, 0x4a6a8a, 0x7a2a2a][bb2 % 4], -10.15, 1.35 + (bb2 % 2) * 0.5, bz0 + 6.2 + bb2 * 0.5, BSMT, 6);
+    }
+    // string lights across the ceiling — party overflow energy
+    for (let sl = 0; sl < 20; sl++) {
+      const sx = -9 + sl * 0.95;
+      const sy = 2.55 - Math.sin((sl % 5) / 5 * Math.PI) * 0.15;
+      ball(0.03, sl % 2 ? 0xffc060 : 0xffe8a0, sx, sy, bz0 + 13, BSMT);
+    }
+    // comfy sectional facing a big TV — south-west corner
+    box(3.2, 0.5, 1.1, 0x5a5a62, -6.5, 0.35, bz0 + 17.5, BSMT);
+    box(3.2, 0.55, 0.25, 0x5a5a62, -6.5, 0.75, bz0 + 18.0, BSMT);
+    wall(-8.2, -4.8, bz0 + 16.9, bz0 + 18.2);
+    box(0.08, 1.0, 1.8, 0x0a0a0c, -10.28, 1.6, bz0 + 14, BSMT);
+    // bathroom + storage doors — south wall, visual with frames
+    for (const [dx2, lbl] of [[2.5, 0], [4.5, 0]]) {
+      box(0.9, 2.05, 0.08, 0xf0f0ec, dx2, 1.02, bz0 + 19.85, BSMT);
+      box(0.06, 0.06, 0.1, 0xc8a038, dx2 + 0.32, 1.0, bz0 + 19.8, BSMT);
+    }
+    // stairs visual — descending stair in the NE corner behind a half wall
+    box(1.2, 2.2, 0.1, bwM, 9.8, 1.1, bz0 + 16.5, BSMT);
+    for (let stp = 0; stp < 6; stp++) {
+      box(1.0, 0.16, 0.28, 0x6a5a48, 9.8, 0.15 + stp * 0.16, bz0 + 18.5 - stp * 0.3, BSMT);
+    }
+    wall(9.1, 10.5, bz0 + 15.8, bz0 + 19.6);
+    // warm light at the stair base
+    const bl3 = new THREE.PointLight(0xffe0b0, 3, 4);
+    bl3.position.set(9.6, 1.8, bz0 + 17.5);
+    BSMT.add(bl3);
+  }
+
+  // basement access — the stair door in the foyer rear strip, by the main staircase
+  interactions.add({
+    pos: new THREE.Vector3(2.5, 0, 3.4), radius: 1.7, label: 'The basement stairs',
+    action: async () => {
+      sfxChime();
+      hero.group.position.set(9.6, 0, bz0 + 17.8);
+      hero.group.rotation.y = -Math.PI / 2 - 0.6;
+      showObjective('the lower level — rec room, bar… and is that a GOLF SIMULATOR?', 3500);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(9.6, 0, bz0 + 17.6), radius: 1.4, label: 'Back upstairs',
+    action: async () => {
+      sfxChime();
+      hero.group.position.set(2.5, 0, 4.6);
+      hero.group.rotation.y = Math.PI;
+    },
+  });
+
+  // ============ THE GOLF MINIGAME ============
+  // one-button timing, three balls a round, best drive tracked.
+  const golf = { best: 0, round: [], busy: false };
+  const golfUI = document.createElement('div');
+  golfUI.style.cssText = 'position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:70;display:none;width:min(340px,86vw);font-family:Georgia,serif;text-align:center;pointer-events:none';
+  document.body.appendChild(golfUI);
+  function golfMeter(label, color) {
+    golfUI.innerHTML = '<div style="color:#ffe9c0;font-size:15px;text-shadow:0 1px 3px #000;margin-bottom:6px">' + label + '</div>' +
+      '<div style="height:22px;border-radius:11px;background:rgba(10,10,16,.72);border:2px solid ' + color + ';overflow:hidden;position:relative">' +
+      '<div id="golfbar" style="position:absolute;top:0;bottom:0;width:14px;background:' + color + ';border-radius:8px;box-shadow:0 0 10px ' + color + '"></div></div>';
+    golfUI.style.display = 'block';
+    const barEl = golfUI.querySelector('#golfbar');
+    const trackW = golfUI.querySelector('div:nth-child(2)');
+    return { barEl, trackW };
+  }
+  async function swingMeter(label, color, hz) {
+    // oscillating cursor — player taps E / the action button to lock.
+    return await new Promise((resolve) => {
+      const { barEl, trackW } = golfMeter(label, color);
+      let dir = 1, pos = 0, last = performance.now();
+      let done = false;
+      const tick = () => {
+        if (done) return;
+        const now = performance.now();
+        const dtms = now - last; last = now;
+        pos += dir * dtms * 0.001 * hz;
+        if (pos > 1) { pos = 1; dir = -1; }
+        if (pos < 0) { pos = 0; dir = 1; }
+        const wpx = trackW.clientWidth - 14;
+        barEl.style.left = (pos * wpx) + 'px';
+        if (window.__golfLock) {
+          window.__golfLock = false;
+          done = true;
+          golfUI.style.display = 'none';
+          if (window.__golfCleanup) window.__golfCleanup();
+          resolve(pos);
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      const lock = () => { window.__golfLock = true; };
+      const keyH = (e) => { if (e.key.toLowerCase() === 'e' || e.key === ' ') { lock(); e.stopPropagation(); } };
+      const actBtn = document.getElementById('action-button');
+      window.addEventListener('keydown', keyH, true);
+      if (actBtn) {
+        actBtn.addEventListener('click', lock, true);
+        actBtn.addEventListener('touchstart', lock, true);
+      }
+      const cleanup2 = () => {
+        window.removeEventListener('keydown', keyH, true);
+        if (actBtn) {
+          actBtn.removeEventListener('click', lock, true);
+          actBtn.removeEventListener('touchstart', lock, true);
+        }
+      };
+      window.__golfCleanup = cleanup2;
+      requestAnimationFrame(tick);
+    });
+  }
+  interactions.add({
+    pos: new THREE.Vector3(4.5, 0, bz0 + 5.6), radius: 2.0, label: 'Hit a few drives',
+    once: false,
+    action: async () => {
+      if (golf.busy) return;
+      golf.busy = true;
+      player.frozen = true;
+      golf.round = [];
+      showObjective('mikey materializes at the bottom of the stairs — he has a sixth sense for the sim warming up.', 3000);
+      await new Promise((r) => setTimeout(r, 1800));
+      for (let shot = 0; shot < 3; shot++) {
+        showObjective(`drive ${shot + 1} of 3 — tap E once to lock POWER, again to lock AIM`, 2400);
+        await new Promise((r) => setTimeout(r, 2000));
+        const power = await swingMeter('POWER — tap E at the top!', '#ffd663', 0.9);
+        sfxChime();
+        const aim = await swingMeter('AIM — tap E in the middle!', '#6ac0ff', 1.25);
+        // distance: power drives it, aim accuracy sweet-spot near center
+        const accuracy = 1 - Math.abs(aim - 0.5) * 2; // 1 at center
+        const dist = Math.round(power * 285 * (0.55 + 0.45 * accuracy) + Math.random() * 8);
+        golf.round.push(dist);
+        // animate the ball flight — arc toward the screen
+        const t0 = performance.now();
+        const sx = 4.5, sz = bz0 + 5.5;
+        const peak = 1.2 + power * 1.6;
+        const drift = (aim - 0.5) * 6;
+        while (performance.now() - t0 < 900) {
+          const k = (performance.now() - t0) / 900;
+          simBallMesh.position.set(sx + drift * k, 0.12 + Math.sin(k * Math.PI) * peak, sz - k * 4.9);
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        simBallMesh.position.set(sx, 0.12, sz);
+        if (dist > golf.best) golf.best = dist;
+        const grade = dist > 240 ? ' crushed it' : dist > 190 ? ' a rip' : dist > 130 ? ' decent' : ' a wobbler';
+        showObjective(`🏌️ ${dist} yards —${grade}!` + (shot === 2 ? ` best today: ${golf.best}` : ''), 2400);
+        await new Promise((r) => setTimeout(r, 1400));
+      }
+      const total = Math.max(...golf.round);
+      await dialogue.play([
+        { speaker: 'Mikey', text: total > 240 ? `${total} yards?! Okay — OKAY. Kids-with-grandma night and I just watched that with my own eyes. The simulator does not lie. Actually it lies a little. But not THAT much.` : total > 170 ? `${total}. Respectable! Very respectable. You know who else hits ${total}? Me — on my BEST day, with a tailwind, in the simulation.` : `Hey — the sim is a harsh critic. First swing in months is always a wobbler. Again — go again, the bucket is bottomless, that is the beauty of fake golf.` },
+      ]);
+      player.frozen = false;
+      golf.busy = false;
+    },
+  });
+
   setObjective('the bensimon casa — christmas party! walk up the circular drive and say hi to ari.');
   guide.setTarget(1.5, 4);
 
@@ -1703,6 +1960,7 @@ export async function bendavidScene(game) {
           else if (px < 4) zone = 'kitchen';
           else zone = 'sunroom';
         } else if (pz <= -10.4) zone = 'terrace';
+        if (pz > 40) zone = 'basement';
         if (zone !== this._camZone) {
           this._camZone = zone;
           const Z = {
@@ -1713,6 +1971,7 @@ export async function bendavidScene(game) {
             kitchen: [-3.9, 3.9, -9.8, 1.9],
             sunroom: [4.2, 13.7, -9.8, 1.9],
             terrace: [-20, 20, -33, -10],
+            basement: [-10.2, 11.2, 52.5, 71.8],
             out: [-25, 25, -40, 32],
           }[zone];
           const tall = zone === 'foyer' || zone === 'family';

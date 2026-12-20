@@ -2394,8 +2394,8 @@ export async function bendavidScene(game) {
       showObjective('mikey materializes at the bottom of the stairs — he has a sixth sense for the sim warming up.', 3000);
       await new Promise((r) => setTimeout(r, 1800));
       for (let shot = 0; shot < 3; shot++) {
-        showObjective(`drive ${shot + 1} of 3 — tap E once to lock POWER, again to lock AIM`, 2400);
-        await new Promise((r) => setTimeout(r, 2000));
+        showObjective(`drive ${shot + 1} of 3 — tap E once to lock POWER, again to lock AIM`, 1800);
+        await new Promise((r) => setTimeout(r, 1300));
         const power = await swingMeter('POWER — tap E at the top!', '#ffd663', 0.9);
         sfxChime();
         const aim = await swingMeter('AIM — tap E in the middle!', '#6ac0ff', 1.25);
@@ -2416,8 +2416,8 @@ export async function bendavidScene(game) {
         simBallMesh.position.set(sx, 0.12, sz);
         if (dist > golf.best) golf.best = dist;
         const grade = dist > 240 ? ' crushed it' : dist > 190 ? ' a rip' : dist > 130 ? ' decent' : ' a wobbler';
-        showObjective(`🏌️ ${dist} yards —${grade}!` + (shot === 2 ? ` best today: ${golf.best}` : ''), 2400);
-        await new Promise((r) => setTimeout(r, 1400));
+        showObjective(`🏌️ ${dist} yards —${grade}!` + (shot === 2 ? ` best today: ${golf.best}` : ''), 1900);
+        await new Promise((r) => setTimeout(r, 900));
       }
       const total = Math.max(...golf.round);
       await dialogue.play([

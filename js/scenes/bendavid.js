@@ -123,7 +123,8 @@ export async function bendavidScene(game) {
     bs(1.2, 4.2, 8.6, 4.5, -10.3);     // header over sunroom door
     // side walls
     bs(0.1, 6.6, -15, 3.3, -1, 18.2);
-    bs(0.1, 6.6, 15, 3.3, -1, 18.2);
+    bs(0.1, 6.6, 15, 3.3, -3.2, 13.9);
+    bs(0.1, 6.6, 15, 3.3, 7, 2.2);
     // (no interior mass — the house is hollow; you walk inside it.
     //  the brick skins + interior walls are all anyone ever sees.)
     // gray shingle hip roof
@@ -466,7 +467,9 @@ export async function bendavidScene(game) {
 
   // WEST WALL (x=-13) + EAST WALL (x=+14) — full height, solid
   wseg(0.35, 6.6, 18.4, -13, 3.3, -1, wallM);
-  wseg(0.35, 6.6, 18.4, 14, 3.3, -1, wallM);
+  wseg(0.35, 6.6, 12.6, 14, 3.3, -3.9, wallM);  // east wall north of the wing doorway
+  wseg(0.35, 6.6, 4.4, 14, 3.3, 6.0, wallM);    // east wall south of the wing doorway
+  box(0.35, 4.2, 1.4, 0xf0ebe0, 14, 4.5, 3.1, IN); // header above the wing doorway
 
   // INTERIOR: wall between front row and back row (z=+2)
   // living|family x -13..-4 — opening x -8..-6.5 (living→family)
@@ -814,12 +817,12 @@ export async function bendavidScene(game) {
       }
       // dishes glowing faintly inside
       for (let di = 0; di < 6; di++) {
-        cyl(0.09, 0.09, 0.015, 0xe8e4da, 13.55, 1.62 + (di % 3) * 0.3, 4.0 + Math.floor(di / 3) * 1.6, IN, 10);
+        cyl(0.09, 0.09, 0.015, 0xe8e4da, 13.55, 1.62 + (di % 3) * 0.3, 4.35 + Math.floor(di / 3) * 1.5, IN, 10);
       }
       // counter strip + lower cabinets with brass knobs
-      box(0.58, 0.06, 3.3, 0xe0dcd2, 13.7, 1.06, 5, IN);
+      box(0.58, 0.06, 2.6, 0xe0dcd2, 13.7, 1.06, 5.35, IN);
       for (const kz of [4.3, 5.7]) ball(0.02, 0xc8a038, 13.4, 0.7, kz, IN);
-      wall(13.3, 14.1, 3.3, 6.7);
+      wall(13.3, 14.1, 4.0, 6.7);
     }
     // windows front
     for (const wx of [8, 11.5]) {
@@ -1361,8 +1364,8 @@ export async function bendavidScene(game) {
   // guests — the crew, faces included
   const carmenP = npc({ ...playerIdentity(faces), photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 5.2, -7.5, Math.PI);
   const hectorP = npc({ ...playerIdentity(faces), photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 6.2, -9.3, 0);
-  const stacyP = npc({ ...playerIdentity(faces), photo: faces.stacy, hairStyle: 'long' }, -10.3, -6.8, 0.8);
-  const oliviaP = npc({ ...playerIdentity(faces), photo: faces.olivia, hairStyle: 'bun' }, -9.4, -7.0, -0.6);
+  const stacyP = npc({ ...playerIdentity(faces), photo: faces.stacy, hairStyle: 'long' }, -10.6, -4.3, 0.8);
+  const oliviaP = npc({ ...playerIdentity(faces), photo: faces.olivia, hairStyle: 'bun' }, -9.6, -4.6, -0.6);
   const kylieP = npc({ ...playerIdentity(faces), photo: faces.kylie, hairStyle: 'long', top: 0xc02828 }, -8.2, 4.0, -1.2);
   const treP = npc({ ...playerIdentity(faces), photo: faces.tre }, 11.5, 3.6, Math.PI * 0.75);
 
@@ -1391,7 +1394,7 @@ export async function bendavidScene(game) {
   wall(9.3, 15.2, -10.35, -9.9);
   // side walls
   wall(-15.3, -12.8, -10.3, 8.3);
-  wall(13.8, 15.3, -10.3, 8.3);
+  wall(13.8, 15.3, -10.3, 0.9);
 
   // ============ QUEST STATE — the bartender crisis ============
   const quest = { started: false, wine: false, bourbon: false, mixers: false, done: false };
@@ -1542,7 +1545,7 @@ export async function bendavidScene(game) {
 
   // stacy + olivia by the tree
   interactions.add({
-    pos: new THREE.Vector3(-10.3, 0, -6.8), radius: 1.9, label: 'Talk to Stacy',
+    pos: new THREE.Vector3(-10.6, 0, -4.3), radius: 1.9, label: 'Talk to Stacy',
     action: async () => {
       player.frozen = true;
       sfxChime();
@@ -1554,7 +1557,7 @@ export async function bendavidScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-9.4, 0, -7.0), radius: 1.9, label: 'Talk to Olivia',
+    pos: new THREE.Vector3(-9.6, 0, -4.6), radius: 1.9, label: 'Talk to Olivia',
     action: async () => {
       player.frozen = true;
       sfxChime();
@@ -1666,6 +1669,206 @@ export async function bendavidScene(game) {
     action: async () => {
       sfxChime();
       showObjective('white flowers, tiny tree, and the best-smelling foyer in potomac.', 3000);
+    },
+  });
+
+  interactions.add({
+    pos: new THREE.Vector3(19.6, 0, 6.0), radius: 1.9, label: 'The jacuzzi tub',
+    action: async () => {
+      sfxChime();
+      showObjective('♨️ the big tub, windows looking out at the snow, candles lit. the bensimons understand winter.', 3500);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(18.6, 0, 2.6), radius: 2.0, label: 'The primary bedroom',
+    action: async () => {
+      sfxChime();
+      showObjective('king bed, little tree on the dresser, snow falling past the east windows. quietest room in the house.', 3500);
+    },
+  });
+
+  // ============================================================
+  // PRIMARY WING — the plan's protruding east wing: bedroom with
+  // windows out, long master bath with the jacuzzi tub, walk-in.
+  // x 14.2..21.6, z 1..8.2 — entered from the dining room doorway.
+  // ============================================================
+  {
+    // exterior brick shell of the wing — bs() is block-scoped above, so build panels directly
+    const wbsp = (w, h, x, y, z, d = 0.1) => {
+      const pp = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickM);
+      pp.position.set(x, y, z);
+      ex.add(pp);
+    };
+    wbsp(7.4, 6.6, 17.9, 3.3, 8.35);            // front face z 8.3
+    wbsp(7.4, 6.6, 17.9, 3.3, 0.9);             // rear face z 0.9
+    wbsp(0.1, 6.6, 21.6, 3.3, 4.6, 7.4);        // east face x 21.6
+    // wing roof — shallow hip
+    const wr3 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 6.0, 1.8, 4), mat(0x46464e));
+    wr3.rotation.y = Math.PI / 4;
+    wr3.scale.set(1.05, 1, 0.85);
+    wr3.position.set(17.9, 7.1, 4.6);
+    ex.add(wr3);
+    // wing floor — oak
+    floorSlab(7.2, 7.2, 17.9, 4.6, oakM);
+    addCeil(7.2, 7.2, 17.9, 3.45, 4.6);
+    // interior walls of the wing
+    wseg(7.2, 3.4, 0.3, 17.9, 1.7, 8.1, wallM);   // front interior face
+    wseg(7.2, 3.4, 0.3, 17.9, 1.7, 1.1, wallM);   // rear interior face
+    wseg(0.3, 3.4, 7.2, 21.4, 1.7, 4.6, wallM);   // east interior face
+    // bath|bedroom divider at z 4.6 with a wide cased opening x 17.2..19
+    wseg(2.7, 3.4, 0.25, 15.75, 1.7, 4.6, wallM);  // x 14.4..17.2
+    wseg(2.3, 3.4, 0.25, 20.2, 1.7, 4.6, wallM);   // x 19..21.3
+
+    // THE PRIMARY BEDROOM — rear half: king bed, nightstands, windows east
+    box(2.0, 0.55, 1.9, 0xe8e4dc, 18.6, 0.3, 2.35, IN);  // bed frame + mattress
+    box(2.0, 0.5, 0.5, 0xdcd4c4, 18.6, 0.72, 1.55, IN);  // pillows rise
+    box(2.1, 0.12, 0.7, 0x8a6a48, 18.6, 0.65, 1.35, IN); // headboard against rear wall
+    box(2.2, 0.16, 0.5, 0x6a4a2e, 18.6, 0.6, 1.45, IN);
+    // duvet — soft blue-gray, christmas throw at the foot
+    box(1.9, 0.18, 1.4, 0x9aabbc, 18.6, 0.62, 2.5, IN);
+    box(1.9, 0.06, 0.5, 0x8a2a2a, 18.6, 0.72, 3.05, IN);
+    wall(17.5, 19.7, 1.3, 3.35);
+    // nightstands with lit lamps
+    for (const nx of [16.7, 20.5]) {
+      box(0.55, 0.55, 0.45, 0x5a3a22, nx, 0.28, 1.6, IN);
+      cyl(0.04, 0.06, 0.3, 0xc8a038, nx, 0.7, 1.6, IN, 8);
+      ball(0.11, 0xffe8c0, nx, 0.98, 1.6, IN);
+      wall(nx - 0.3, nx + 0.3, 1.35, 1.85);
+    }
+    // east windows — windows look out over the snowy side yard
+    for (const wz of [2.6, 6.6]) {
+      // east-wall windows — thin in x, wide in z, white trim, snow-lit glass
+      box(0.1, 1.4, 1.0, 0xf2f2ee, 21.42, 1.9, wz, IN);
+      box(0.08, 1.2, 0.82, 0x2a3a48, 21.38, 1.9, wz, IN);
+      box(0.09, 1.2, 0.05, 0xf2f2ee, 21.4, 1.9, wz, IN);
+      box(0.09, 0.05, 0.82, 0xf2f2ee, 21.4, 1.9, wz, IN);
+      // snowy yard visible through glass — pale blue night glow
+      box(0.04, 1.1, 0.72, 0x8aa8c8, 21.36, 1.9, wz, IN).material = new THREE.MeshBasicMaterial({ color: 0x4a6488 });
+    }
+    // bench at the foot of the bed
+    box(1.6, 0.35, 0.45, 0x6a5a6a, 15.9, 0.18, 4.1, IN);
+    wall(15.1, 16.7, 3.9, 4.35);
+    // dresser with mirror + a small christmas tree on it — party month
+    box(1.7, 0.9, 0.5, 0x5a3a22, 15.4, 0.45, 1.5, IN);
+    wall(14.6, 16.2, 1.2, 1.8);
+    {
+      const ct2 = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 8), mat(0x1e4a26));
+      ct2.position.set(15.1, 1.15, 1.5);
+      IN.add(ct2);
+      ball(0.03, 0xc02828, 15.1, 1.35, 1.5, IN);
+    }
+
+    // THE MASTER BATH — front half, the long bathroom with THE TUB
+    // jacuzzi tub under the east windows — the hot tub with windows looking out
+    box(2.4, 0.7, 1.5, 0xf2f0ea, 19.6, 0.35, 6.7, IN);   // tub surround
+    box(2.0, 0.25, 1.1, 0x8ab8c8, 19.6, 0.62, 6.7, IN);   // water — steaming
+    // steam wisps
+    for (let st2 = 0; st2 < 3; st2++) {
+      const sm = ball(0.09 + st2 * 0.03, 0xe8f0f4, 19.3 + st2 * 0.35, 1.0 + st2 * 0.15, 6.6, IN);
+      sm.material = new THREE.MeshBasicMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.3 });
+    }
+    wall(18.4, 20.8, 5.9, 7.45);
+    // tub deck candles — because bensimons
+    for (const cx7 of [18.7, 20.5]) {
+      cyl(0.025, 0.025, 0.12, 0xf4f0e0, cx7, 0.78, 7.35, IN, 6);
+      ball(0.018, 0xffd890, cx7, 0.86, 7.35, IN);
+    }
+    // long double vanity along the divider wall — the 22-foot bathroom energy
+    box(3.4, 0.85, 0.6, 0xf2f0ea, 16.2, 0.42, 5.1, IN);
+    box(3.5, 0.06, 0.65, 0xe0dcd2, 16.2, 0.88, 5.1, IN);
+    for (const vx of [15.4, 17.0]) {
+      cyl(0.18, 0.15, 0.1, 0xd8e0e4, vx, 0.92, 5.1, IN, 12);
+      box(0.5, 0.7, 0.04, 0xb8c8d0, vx, 1.65, 4.75, IN).material = new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 0.1, metalness: 0.8 });
+      // brass sconces
+      ball(0.05, 0xffe0a0, vx, 2.15, 4.8, IN);
+    }
+    wall(14.5, 17.9, 4.8, 5.45);
+    // walk-in closet corner — open doorway west end, clothes visible
+    box(0.25, 3.4, 2.4, 0xe8e0d0, 14.6, 1.7, 6.9, IN);
+    // robe + hanging clothes rail visible inside
+    cyl(0.02, 0.02, 1.2, 0x8a8a8e, 14.9, 2.2, 6.9, IN, 6).rotation.x = Math.PI / 2;
+    for (let cl = 0; cl < 4; cl++) {
+      box(0.28, 0.7, 0.08, [0x6a1a2a, 0x2a3a5a, 0x4a4a52, 0x8a2a2a][cl], 14.95, 1.75, 6.4 + cl * 0.3, IN);
+    }
+    // bath sconce lighting warmth
+    const mbl = new THREE.PointLight(0xffe8c8, 4, 6);
+    mbl.position.set(17, 2.4, 6);
+    IN.add(mbl);
+    const bdl = new THREE.PointLight(0xffe0b8, 3.5, 6);
+    bdl.position.set(18.6, 2.3, 2.8);
+    IN.add(bdl);
+    // rug runner
+    box(2.8, 0.015, 1.2, 0x9aa4ac, 17, 0.012, 6.6, IN);
+  }
+  // wing exterior collision — outside the house footprint
+  wall(14.9, 21.8, 8.2, 8.6);
+  wall(14.9, 21.8, 0.7, 1.1);
+  wall(21.4, 21.8, 0.7, 8.6);
+
+  // ============================================================
+  // TRIM THE TREE — Jocelin's decorating minigame: time each hang
+  // ============================================================
+  const trimState = { busy: false, done: false };
+  interactions.add({
+    pos: new THREE.Vector3(-10.7, 0, -6.9), radius: 1.8, label: 'Help trim the tree',
+    once: false,
+    action: async () => {
+      if (trimState.busy) return;
+      trimState.busy = true;
+      player.frozen = true;
+      sfxChime();
+      if (!trimState.done) {
+        await dialogue.play([
+          { speaker: 'Jocelin', text: 'Perfect timing — grab an ornament! Three left, and Mikey keeps "supervising" from the sectional. Time your hang — you want the bare spots, not clumped up with the others.' },
+        ]);
+      }
+      const spots = [
+        { y: 2.2, a: 0.9, c: 0xc02828 },
+        { y: 3.1, a: 2.8, c: 0xc8a038 },
+        { y: 1.6, a: 5.1, c: 0xc0c0c8 },
+      ];
+      let total = 0;
+      const tg2 = window.__treeRef;
+      for (let i = 0; i < 3; i++) {
+        const pos2 = await swingMeter(`ORNAMENT ${i + 1} of 3 — tap E in the middle!`, ['#c02828', '#c8a038', '#c0c0c8'][i], 1.1 + i * 0.25);
+        const acc = 1 - Math.abs(pos2 - 0.5) * 2;
+        total += acc;
+        if (tg2) {
+          const sp = spots[i];
+          const rr = Math.max(0.15, 2.3 - sp.y * 0.42) + 0.04;
+          const wob = (pos2 - 0.5) * 1.6;
+          ball(0.07, sp.c, Math.cos(sp.a + wob) * rr, sp.y + (acc - 0.5) * 0.4, Math.sin(sp.a + wob) * rr, tg2);
+          sfxChime();
+        }
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      const avg = total / 3;
+      player.frozen = false;
+      trimState.busy = false;
+      if (!trimState.done) {
+        trimState.done = true;
+        player.frozen = true;
+        if (avg > 0.75) {
+          await dialogue.play([
+            { speaker: 'Jocelin', text: 'LOOK at that placement. You are hired — every year, forever, no pay. Stacy, your friend has TREE HANDS.' },
+          ]);
+          sfxChime();
+          showObjective('🎄 tree trimmed — perfectly. jocelin has recruited you for life.', 4200);
+        } else if (avg > 0.45) {
+          await dialogue.play([
+            { speaker: 'Jocelin', text: 'Good hangs! A little clustered on the left, but honestly — after the year I\'ve had, "good enough" IS the theme. Thank you, truly.' },
+          ]);
+          showObjective('🎄 tree trimmed! jocelin approves.', 3500);
+        } else {
+          await dialogue.play([
+            { speaker: 'Jocelin', text: 'Okay — so some of those are... behind the tree. It\'s fine, it\'s RUSTIC. Mikey put them there, I will tell everyone Mikey put them there.' },
+          ]);
+          showObjective('🎄 tree trimmed — jocelin is quietly redistributing.', 3500);
+        }
+        player.frozen = false;
+      } else {
+        showObjective('🎄 tree already looks great — jocelin is just admiring it now.', 2600);
+      }
     },
   });
 
@@ -1961,12 +2164,14 @@ export async function bendavidScene(game) {
           else zone = 'sunroom';
         } else if (pz <= -10.4) zone = 'terrace';
         if (pz > 40) zone = 'basement';
+        if (px > 14.2 && pz > 1 && pz < 8.4) zone = 'suite';
         if (zone !== this._camZone) {
           this._camZone = zone;
           const Z = {
             living: [-12.8, -2.2, 2.2, 7.8],
             foyer: [-2.2, 5.2, 2.2, 7.8],
             dining: [5.2, 13.8, 2.2, 7.8],
+            suite: [14.4, 21.3, 1.3, 7.9],
             family: [-12.8, -4.2, -9.8, 1.9],
             kitchen: [-3.9, 3.9, -9.8, 1.9],
             sunroom: [4.2, 13.7, -9.8, 1.9],

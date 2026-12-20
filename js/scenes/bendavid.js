@@ -2198,10 +2198,10 @@ export async function bendavidScene(game) {
       cyl(0.09, 0.09, 0.03, 0xd8d4cc, lx, 3.29, lz2, BSMT, 10);
       ball(0.05, 0xfff0d0, lx, 3.27, lz2, BSMT);
     }
-    const bl1 = new THREE.PointLight(0xffe8c8, 8, 13);
+    const bl1 = new THREE.PointLight(0xffe8c8, 11, 14);
     bl1.position.set(0.5, 2.9, bz0 + 10);
     BSMT.add(bl1);
-    const bl2 = new THREE.PointLight(0xffe0b8, 5, 9);
+    const bl2 = new THREE.PointLight(0xffe0b8, 7, 10);
     bl2.position.set(5.5, 2.8, bz0 + 6);
     BSMT.add(bl2);
 

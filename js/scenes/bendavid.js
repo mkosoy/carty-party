@@ -1740,7 +1740,7 @@ export async function bendavidScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-0.9, 0, 6.5), radius: 0.9, label: 'The foyer table',
+    pos: new THREE.Vector3(-0.9, 0, 6.5), radius: 1.35, label: 'The foyer table',
     action: async () => {
       sfxChime();
       showObjective('white flowers, tiny tree, and the best-smelling foyer in potomac.', 3000);

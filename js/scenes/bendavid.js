@@ -368,10 +368,10 @@ export async function bendavidScene(game) {
   const addCeil = (w, d, x, y, z) => { const c = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), ceilM); c.position.set(x, y, z); IN.add(c); };
   addCeil(11, 6.2, -7.5, 3.45, 5);      // living
   addCeil(9, 6.2, 9.5, 3.45, 5);        // dining
-  addCeil(9, 12.2, -8.5, 7.0, -4);      // family — two-story vault
+  addCeil(9, 12.2, -8.5, 6.15, -4);     // family — two-story vault, below roof base
   addCeil(8, 12.2, 0, 3.45, -4);        // kitchen
   addCeil(10, 12.2, 9, 3.45, -4);       // sunroom
-  addCeil(7.2, 6.2, 1.5, 7.0, 5);       // foyer — two-story vault
+  addCeil(7.2, 6.2, 1.5, 6.15, 5);        // foyer — two-story vault, below roof base
 
   // floors — hardwood throughout front rooms, brick pavers in foyer+kitchen
   const oakT = woodFloor('#9a7648', 5, 4);
@@ -1155,7 +1155,7 @@ export async function bendavidScene(game) {
     // mullioned grid, two stories tall.
     for (let wi = 0; wi < 4; wi++) {
       const wx2 = -12.1 + wi * 2.1;
-      const winT = new THREE.Mesh(new THREE.BoxGeometry(1.9, 5.8, 0.06), new THREE.MeshStandardMaterial({ color: 0x14202e, transparent: true, opacity: 0.55, roughness: 0.05 }));
+      const winT = new THREE.Mesh(new THREE.BoxGeometry(1.9, 5.8, 0.06), new THREE.MeshStandardMaterial({ color: 0x3a5a7a, transparent: true, opacity: 0.85, roughness: 0.05, emissive: 0x1a2a44, emissiveIntensity: 0.9 }));
       winT.position.set(wx2, 3.1, -9.82);
       IN.add(winT);
       // white mullions

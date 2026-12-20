@@ -1480,6 +1480,20 @@ export async function bendavidScene(game) {
     },
   });
 
+
+  // dynamic guide — always point at the nearest unstocked ingredient, then hector
+  const questGuide = () => {
+    if (!quest.started || quest.done) return;
+    const px = hero.group.position.x, pz = hero.group.position.z;
+    const targets = [];
+    if (!quest.wine) targets.push([6, 7.2]);
+    if (!quest.bourbon) targets.push([-12.2, -6.4]);
+    if (!quest.mixers) targets.push([-3.4, -1.4]);
+    if (!targets.length) { guide.setTarget(6.2, -9.3); return; }
+    targets.sort((a, b2) => ((a[0]-px)**2+(a[1]-pz)**2) - ((b2[0]-px)**2+(b2[1]-pz)**2));
+    guide.setTarget(targets[0][0], targets[0][1]);
+  };
+
   // hector at the bar — the quest giver
   interactions.add({
     pos: new THREE.Vector3(6.2, 0, -9.3), radius: 2.2, label: 'Talk to Hector',
@@ -1495,6 +1509,7 @@ export async function bendavidScene(game) {
           { speaker: 'Hector', text: 'We fix this. You and me — we ARE the bar now. Three things: the good wine from the dining room cabinet, the bourbon from the family room shelf, and the mixers Jocelin stashed in the kitchen fridge. GO.' },
         ]);
         setObjective('stock the bar: wine (dining room), bourbon (family room), mixers (kitchen fridge).');
+        questGuide();
       } else if (!quest.done) {
         const have = [quest.wine, quest.bourbon, quest.mixers].filter(Boolean).length;
         if (have === 3) {
@@ -1505,6 +1520,7 @@ export async function bendavidScene(game) {
             { speaker: 'Hector', text: 'To the annual Christmas party! And to voicemails — may they always be answered eventually!' },
           ]);
           setObjective('the bar is open! enjoy the party — the tree, the fire, the hot tub if you dare.');
+          guide.setTarget(1.0, 3.6);
           sfxChime();
           try { localStorage.setItem('cp-bendavid-bar', '1'); } catch {}
         } else {
@@ -1547,6 +1563,7 @@ export async function bendavidScene(game) {
       quest.wine = true;
       sfxChime();
       showObjective('🍷 got the reserve wine! (check the family room + kitchen fridge)', 3000);
+      questGuide();
     },
   });
   interactions.add({
@@ -1558,6 +1575,7 @@ export async function bendavidScene(game) {
       quest.bourbon = true;
       sfxChime();
       showObjective('🥃 got the bourbon! (check the dining room + kitchen fridge)', 3000);
+      questGuide();
     },
   });
   interactions.add({
@@ -1574,6 +1592,7 @@ export async function bendavidScene(game) {
       quest.mixers = true;
       sfxChime();
       showObjective('🥤 got the mixers! (check the dining room + family room)', 3000);
+      questGuide();
     },
   });
 

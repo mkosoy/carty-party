@@ -1,0 +1,1567 @@
+import * as THREE from 'three';
+import { sfxChime, positionalLoop } from '../engine/sfx.js';
+import { makePerson, playerIdentity } from '../engine/character.js';
+import { FollowCam, PlayerController, Interactions, showObjective, setObjective, choice, GuideMarker, Pickups, phoneOverlay, phoneText } from '../engine/core.js';
+import { woodFloor, carpet, brickWall, nightSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
+
+// ============================================================
+// BEN DAVID CASA — 10812 S Glen Rd, Potomac MD. The annual
+// Christmas party. Rebuilt from the Zillow listing: two-story
+// white foyer, living room with the marble fireplace, formal
+// dining with the gold chandelier, white kitchen with the big
+// island, the two-story wood-paneled family room with the brick
+// fireplace, sunroom, and the saltwater pool out back.
+// One contiguous footprint — zero teleports: you simply walk
+// through the doors like a real house.
+// ============================================================
+
+const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
+function box(w, h, d, m, x, y, z, parent) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'number' ? mat(m) : m);
+  b.position.set(x, y, z);
+  (parent).add(b);
+  return b;
+}
+function cyl(r1, r2, h, m, x, y, z, parent, seg = 10) {
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), typeof m === 'number' ? mat(m) : m);
+  c.position.set(x, y, z);
+  (parent).add(c);
+  return c;
+}
+function ctex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export async function bendavidScene(game) {
+  const { scene, camera, input, dialogue, faces } = game;
+
+  // WINTER NIGHT — deep blue sky, snow falling, warm windows glowing
+  scene.background = new THREE.Color(0x0c1226);
+  scene.fog = new THREE.Fog(0x0c1226, 55, 150);
+  skyDome(scene, nightSky());
+  scene.add(new THREE.AmbientLight(0x8a90b8, 0.85));
+  const moon = new THREE.DirectionalLight(0xb8c8e8, 0.5);
+  moon.position.set(-10, 18, 14);
+  scene.add(moon);
+  const warm = new THREE.DirectionalLight(0xffe0b8, 0.25);
+  warm.position.set(5, 10, -6);
+  scene.add(warm);
+
+  const ball = (r, m, x, y, z, parent) => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), typeof m === 'number' ? mat(m) : m);
+    s.position.set(x, y, z);
+    (parent || scene).add(s);
+    return s;
+  };
+  const bounds = [];
+  const wall = (x1, x2, z1, z2) => bounds.push({ minX: x1, maxX: x2, minZ: z1, maxZ: z2 });
+
+  const ex = new THREE.Group(); // exterior + yard
+  const IN = new THREE.Group(); // interior
+  scene.add(ex, IN);
+
+  // ============================================================
+  // EXTERIOR — circular driveway, lawn, the long brick colonial
+  // ============================================================
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(110, 0.2, 110), new THREE.MeshStandardMaterial({ map: snowGround(10, 10), roughness: 0.95 }));
+  ground.position.set(0, -0.12, 0);
+  ground.receiveShadow = true;
+  ex.add(ground);
+
+  // circular driveway — dark asphalt ring with a center island
+  const driveM = mat(0x3c3c42);
+  {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.5, 8.5, 40), driveM);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(1.5, 0.01, 18);
+    ex.add(ring);
+    const spur = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 12), driveM);
+    spur.position.set(1.5, 0.01, 28);
+    ex.add(spur);
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 6.5), mat(0xa8a49a));
+    walk.position.set(1.5, 0.02, 10.8);
+    ex.add(walk);
+    // center island — snowy hedge ring + light post
+    cyl(2.2, 2.4, 0.5, 0x2a4a2a, 1.5, 0.25, 18, ex, 20);
+    ball(0.55, 0xe8ecf2, 1.5, 0.65, 18, ex);
+    cyl(0.06, 0.06, 2.6, 0x222228, 1.5, 1.3, 18, ex);
+    const lampHead = ball(0.16, 0xffe0a0, 1.5, 2.7, 18, ex);
+    const ll = new THREE.PointLight(0xffd9a0, 6, 9);
+    ll.position.set(1.5, 2.7, 18);
+    ex.add(ll);
+  }
+  wall(-0.6, 3.6, 16.3, 19.7); // island collision — center hedge only
+  // NOTE: walkway through the ring at z 10.8-14 is open
+
+  // THE HOUSE — long red-brick colonial spanning x -15..+15, front facade z=+8
+  const brickT = brickWall('#7c4030', 14, 4);
+  const brickM = new THREE.MeshStandardMaterial({ map: brickT, roughness: 0.9 });
+  {
+    // brick shell — segmented so the doorways are REAL openings in the brick.
+    // front facade skin: thin slabs at z 8.0..8.1, gaps at the front door x 0.7..2.3
+    const bs = (w, h, x, y, z, d = 0.1) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickM);
+      p.position.set(x, y, z);
+      ex.add(p);
+    };
+    // front facade — full height segments either side of the door + header above
+    bs(15.7, 6.6, -7.15, 3.3, 8.3);
+    bs(12.7, 6.6, 8.65, 3.3, 8.3);
+    bs(1.6, 3.9, 1.5, 4.65, 8.3);      // header over the door
+    // rear facade skin at z -10.1..-10.0 — gaps at kitchen french doors x -1..1 and sunroom door x 8..9.2
+    bs(14, 6.6, -8, 3.3, -10.3);
+    bs(7, 6.6, 4.5, 3.3, -10.3);
+    bs(5.8, 6.6, 12.1, 3.3, -10.3);
+    bs(2, 4.2, 0, 4.5, -10.3);         // header over french doors
+    bs(1.2, 4.2, 8.6, 4.5, -10.3);     // header over sunroom door
+    // side walls
+    bs(0.1, 6.6, -15, 3.3, -1, 18.2);
+    bs(0.1, 6.6, 15, 3.3, -1, 18.2);
+    // (no interior mass — the house is hollow; you walk inside it.
+    //  the brick skins + interior walls are all anyone ever sees.)
+    // gray shingle hip roof
+    const roofM = mat(0x46464e);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 12.5, 3.4, 4), roofM);
+    roof.rotation.y = Math.PI / 4;
+    roof.scale.set(1.75, 1, 1.1);
+    roof.position.set(0, 8.2, -1.2);
+    ex.add(roof);
+    // dormers along the front
+    for (const dx of [-9, -4.5, 7.5, 12]) {
+      box(1.5, 1.3, 1.2, brickM, dx, 7.3, 7.0, ex);
+      const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.15, 0.8, 4), roofM);
+      dr.rotation.y = Math.PI / 4;
+      dr.position.set(dx, 8.35, 7.0);
+      ex.add(dr);
+      box(0.9, 0.9, 0.1, 0xf2f2ee, dx, 7.3, 7.62, ex);
+      box(0.7, 0.7, 0.12, 0x3a4a58, dx, 7.3, 7.64, ex);
+    }
+    // white frieze + portico over the front door
+    box(30.2, 0.4, 0.5, 0xf2f2ee, 0, 6.5, 8.42, ex);
+    box(3.0, 0.35, 1.8, 0xf2f2ee, 1.5, 3.4, 8.9, ex);
+    for (const px of [0.35, 2.65]) {
+      cyl(0.09, 0.11, 3.2, 0xf2f2ee, px, 1.6, 9.6, ex, 8);
+      wall(px - 0.15, px + 0.15, 9.45, 9.75);
+    }
+    const pr = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 2.2, 1.0, 4), roofM);
+    pr.rotation.y = Math.PI / 4;
+    pr.scale.set(1.2, 1, 0.8);
+    pr.position.set(1.5, 4.1, 8.9);
+    ex.add(pr);
+  }
+  // front windows — warm lit glass, white shutters; door opening at x 1.5
+  function litWindow(wx, wy, wz, parent = ex, glow = true) {
+    box(1.0, 1.4, 0.1, 0xf2f2ee, wx, wy, wz, parent);
+    const gm = glow ? new THREE.MeshBasicMaterial({ color: 0xffd9a0 }) : mat(0x2a3a48);
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.22, 0.1), gm);
+    g.position.set(wx, wy, wz + 0.01);
+    parent.add(g);
+    box(0.05, 1.22, 0.12, 0xf2f2ee, wx, wy, wz + 0.015, parent);
+    box(0.82, 0.05, 0.12, 0xf2f2ee, wx, wy, wz + 0.015, parent);
+    for (const sx of [-0.68, 0.68]) box(0.34, 1.4, 0.06, 0x2a4a3a, wx + sx, wy, wz, parent);
+  }
+  for (const [wx, wy] of [[-12, 1.8], [-9.5, 1.8], [-7, 1.8], [-12, 4.6], [-9.5, 4.6], [-7, 4.6], [-3.5, 4.6], [6, 4.6], [8.5, 1.8], [11, 1.8], [13.2, 1.8], [8.5, 4.6], [11, 4.6], [-3.5, 1.8]]) {
+    litWindow(wx, wy, 8.4);
+  }
+  // two-story foyer window over the door — arched hint
+  box(1.6, 2.4, 0.1, 0xf2f2ee, 1.5, 5.0, 8.4, ex);
+  const fw = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.1), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+  fw.position.set(1.5, 5.0, 8.41);
+  ex.add(fw);
+
+  // CHRISTMAS LIGHTS — warm white strands along the roofline + portico
+  {
+    const strandM = new THREE.MeshBasicMaterial({ color: 0xffc060 });
+    for (let i = 0; i < 60; i++) {
+      const lx = -14.5 + i * 0.5;
+      const droop = Math.sin(i * 1.2) * 0.12;
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 5, 4), strandM);
+      b2.position.set(lx, 6.32 + droop, 8.45);
+      ex.add(b2);
+    }
+    // lit wreath on the door + garland around the frame
+    const wr = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 8, 18), mat(0x1e4a26));
+    wr.position.set(1.5, 1.85, 8.52);
+    ex.add(wr);
+    ball(0.07, 0xc02828, 1.5, 1.5, 8.56, ex);
+    for (let gi = 0; gi < 10; gi++) ball(0.05, gi % 2 ? 0xc02828 : 0xffc060, 1.5 + Math.cos(gi) * 0.42, 1.85 + Math.sin(gi) * 0.42, 8.58, ex);
+    // bushes with nets of lights along the facade
+    for (const bx of [-5.5, -2, 5, 6.8]) {
+      ball(0.75, 0x24402a, bx, 0.55, 8.9, ex);
+      for (let li = 0; li < 7; li++) {
+        const a = li * 0.9;
+        ball(0.04, 0xffc060, bx + Math.cos(a) * 0.6, 0.5 + li * 0.09, 8.9 + Math.sin(a) * 0.5, ex);
+      }
+      wall(bx - 0.7, bx + 0.7, 8.5, 9.3);
+    }
+  }
+  // two red bows + garland draped on the portico columns — done implicitly by wreath
+  // mature trees — bare winter branches + evergreens with snow
+  function winterTree(tx, tz, s = 1, evergreen = false) {
+    cyl(0.12 * s, 0.2 * s, 2.2 * s, 0x3a2e24, tx, 1.1 * s, tz, ex, 7);
+    if (evergreen) {
+      for (let ti = 0; ti < 3; ti++) {
+        const rr = (1.5 - ti * 0.4) * s;
+        const cn = new THREE.Mesh(new THREE.ConeGeometry(rr, 1.4 * s, 8), mat(0x1e3a26));
+        cn.position.set(tx, (2.0 + ti * 0.9) * s, tz);
+        ex.add(cn);
+        const sn = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.8, 0.5 * s, 8), mat(0xe8ecf2));
+        sn.position.set(tx, (2.35 + ti * 0.9) * s, tz);
+        ex.add(sn);
+      }
+    } else {
+      for (let bi = 0; bi < 5; bi++) {
+        const a = bi * 1.25 + tx;
+        const br = cyl(0.03 * s, 0.06 * s, 1.6 * s, 0x3a2e24, tx + Math.cos(a) * 0.5 * s, 2.6 * s, tz + Math.sin(a) * 0.5 * s, ex, 5);
+        br.rotation.z = Math.cos(a) * 0.7;
+        br.rotation.x = Math.sin(a) * 0.7;
+      }
+    }
+    wall(tx - 0.3, tx + 0.3, tz - 0.3, tz + 0.3);
+  }
+  winterTree(-10, 13, 1.2, true);
+  winterTree(10, 14, 1.1, false);
+  winterTree(-15, 20, 1.3, true);
+  winterTree(14, 22, 1.2, true);
+  winterTree(-6, 25, 1.0, false);
+  winterTree(20, 12, 1.2, true);
+  winterTree(-20, 8, 1.3, true);
+  winterTree(19, -14, 1.2, true);
+  winterTree(-19, -16, 1.3, true);
+  winterTree(14, -25, 1.1, true);
+  winterTree(-14, -27, 1.2, false);
+
+  // cars parked for the party — the cul-de-sac came out
+  function car(cx, cz, ry, color) {
+    const cg = new THREE.Group();
+    box(1.8, 0.62, 4.2, color, 0, 0.62, 0, cg);
+    box(1.6, 0.55, 2.3, 0x1a1e24, 0, 1.2, 0.1, cg);
+    for (const [wx2, wz2] of [[-0.8, 1.35], [0.8, 1.35], [-0.8, -1.35], [0.8, -1.35]]) {
+      const w = cyl(0.32, 0.32, 0.2, 0x0a0a0a, wx2, 0.32, wz2, cg, 12);
+      w.rotation.z = Math.PI / 2;
+    }
+    ball(0.35, 0xe8ecf2, 0, 1.52, 0.1, cg); // snow cap on the roof
+    cg.position.set(cx, 0, cz);
+    cg.rotation.y = ry;
+    ex.add(cg);
+    wall(cx - 1.6, cx + 1.6, cz - 1.6, cz + 1.6);
+  }
+  car(-6.5, 16.5, Math.PI / 2 + 0.4, 0x8a2020);
+  car(9.5, 16.0, -Math.PI / 2 - 0.5, 0x2a3a5a);
+  car(7.8, 25.5, 0.2, 0x3a3a3e);
+
+  // snow falling — exterior volumes only (front yard + backyard)
+  const snowCount = 900;
+  const snowGeo = new THREE.BufferGeometry();
+  const snowPos = new Float32Array(snowCount * 3);
+  for (let i = 0; i < snowCount; i++) {
+    const front = i % 2 === 0;
+    snowPos[i * 3] = (Math.random() - 0.5) * 70;
+    snowPos[i * 3 + 1] = Math.random() * 14;
+    snowPos[i * 3 + 2] = front ? 9 + Math.random() * 24 : -12 - Math.random() * 24;
+  }
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.12, map: snowSprite(), transparent: true, opacity: 0.85, depthWrite: false }));
+  ex.add(snow);
+
+
+  // ============================================================
+  // INTERIOR SHELL — floors, walls with REAL doorways.
+  // front row z +2..+8: living x -13..-2 | foyer x -2..+5 | dining x +5..+14
+  // back row  z -10..+2: family x -13..-4 | kitchen x -4..+4 | sunroom x +4..+14
+  // ============================================================
+  const ceilM = mat(0xf2eee4);
+  const addCeil = (w, d, x, y, z) => { const c = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), ceilM); c.position.set(x, y, z); IN.add(c); };
+  addCeil(11, 6.2, -7.5, 3.45, 5);      // living
+  addCeil(9, 6.2, 9.5, 3.45, 5);        // dining
+  addCeil(9, 12.2, -8.5, 7.0, -4);      // family — two-story vault
+  addCeil(8, 12.2, 0, 3.45, -4);        // kitchen
+  addCeil(10, 12.2, 9, 3.45, -4);       // sunroom
+  addCeil(7.2, 6.2, 1.5, 7.0, 5);       // foyer — two-story vault
+
+  // floors — hardwood throughout front rooms, brick pavers in foyer+kitchen
+  const oakT = woodFloor('#9a7648', 5, 4);
+  const oakM = new THREE.MeshStandardMaterial({ map: oakT, roughness: 0.55 });
+  const paverT = ctex(128, 128, (x) => {
+    // herringbone brick pavers — the foyer's signature floor
+    x.fillStyle = '#6e4438'; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#8a5340';
+    for (let ry = 0; ry < 8; ry++) {
+      for (let rx = 0; rx < 4; rx++) {
+        const ox = (ry % 2) * 16;
+        x.fillRect(rx * 32 + ox + 1, ry * 16 + 1, 30, 14);
+        x.fillStyle = '#7c4a3a';
+        x.fillRect(rx * 32 + ox + 1, ry * 16 + 1, 30, 4);
+        x.fillStyle = '#8a5340';
+      }
+    }
+  }, 5, 5);
+  const paverM = new THREE.MeshStandardMaterial({ map: paverT, roughness: 0.7 });
+  function floorSlab(w, d, x, z, m) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), m);
+    f.position.set(x, -0.05, z);
+    f.receiveShadow = true;
+    IN.add(f);
+  }
+  floorSlab(11, 6.2, -7.5, 5, oakM);     // living
+  floorSlab(7.2, 6.2, 1.5, 5, paverM);   // foyer
+  floorSlab(9, 6.2, 9.5, 5, oakM);       // dining
+  floorSlab(9, 12.2, -8.5, -4, oakM);    // family
+  floorSlab(8, 12.2, 0, -4, paverM);     // kitchen
+  floorSlab(10, 12.2, 9, -4, oakM);      // sunroom
+
+  // ---- WALLS ----
+  const wallM = mat(0xf0ebe0);      // warm white
+  const panelM = ctex(128, 128, (x) => {
+    // knotty pine paneling — the family room + sunroom's 1979 soul
+    x.fillStyle = '#7a5a34'; x.fillRect(0, 0, 128, 128);
+    for (let px = 0; px < 8; px++) {
+      x.fillStyle = px % 2 ? '#6e4f2c' : '#8a6538';
+      x.fillRect(px * 16 + 1, 0, 14, 128);
+      x.fillStyle = 'rgba(0,0,0,0.25)';
+      x.fillRect(px * 16, 0, 1, 128);
+      for (let k = 0; k < 3; k++) {
+        x.fillStyle = 'rgba(60,40,18,0.5)';
+        x.beginPath();
+        x.ellipse(px * 16 + 4 + Math.random() * 8, Math.random() * 128, 2.2, 3.5, 0, 0, 7);
+        x.fill();
+      }
+    }
+  }, 4, 2);
+  const pineMat = new THREE.MeshStandardMaterial({ map: panelM, roughness: 0.8 });
+
+  // helper: wall segment + collision in one
+  function wseg(w, h, d, x, y, z, m, collide = true) {
+    box(w, h, d, m, x, y, z, IN);
+    if (collide) wall(x - w / 2 - 0.05, x + w / 2 + 0.05, z - d / 2 - 0.05, z + d / 2 + 0.05);
+  }
+
+  // FRONT WALL (z=+8) — solid except the front door opening x 0.7..2.3
+  wseg(8.3, 6.6, 0.35, -8.85, 3.3, 8, wallM);   // living front x -13..-4.7
+  wseg(1.7, 6.6, 0.35, -3.85, 3.3, 8, wallM);   // foyer-left filler x -4.7..-3
+  wseg(3.7, 6.6, 0.35, -1.15, 3.3, 8, wallM);   // x -3..0.7
+  wseg(2.7, 6.6, 0.35, 3.65, 3.3, 8, wallM);    // x 2.3..5
+  wseg(9, 6.6, 0.35, 9.5, 3.3, 8, wallM);       // dining front x 5..14
+  // door frame + open double doors
+  box(0.14, 2.6, 0.4, 0xf4f4f0, 0.62, 1.3, 8, IN);
+  box(0.14, 2.6, 0.4, 0xf4f4f0, 2.38, 1.3, 8, IN);
+  box(1.9, 0.16, 0.4, 0xf4f4f0, 1.5, 2.66, 8, IN);
+  {
+    // dark wood double doors swung open inward
+    const drM = new THREE.MeshStandardMaterial({ color: 0x4a2e1c, roughness: 0.5 });
+    for (const [hx, dir] of [[0.7, 1], [2.3, -1]]) {
+      const dg = new THREE.Group();
+      const dp = new THREE.Mesh(new THREE.BoxGeometry(0.78, 2.5, 0.07), drM);
+      dp.position.set(dir * 0.39, 1.25, 0);
+      dg.add(dp);
+      ball(0.035, 0xc8a038, dir * 0.68, 1.2, 0.06, dg);
+      dg.position.set(hx, 0, 7.9);
+      dg.rotation.y = dir * 2.5;
+      IN.add(dg);
+    }
+  }
+
+  // BACK WALL (z=-10) — solid except kitchen French doors x -1..+1 and sunroom door x 8..9.2
+  wseg(9, 6.6, 0.35, -8.5, 3.3, -10, pineMat);  // family rear — wood paneled w/ big windows added on face
+  wseg(3, 3.4, 0.35, -2.5, 1.7, -10, wallM);    // kitchen x -4..-1
+  wseg(3, 3.4, 0.35, 2.5, 1.7, -10, wallM);     // kitchen x 1..4
+  wseg(4, 3.4, 0.35, 6, 1.7, -10, pineMat);     // sunroom x 4..8
+  wseg(4.8, 3.4, 0.35, 11.6, 1.7, -10, pineMat);// sunroom x 9.2..14
+  // upper band across the rear above door height (kitchen/sunroom are 1-story interior height)
+  box(8.2, 3.2, 0.34, 0xf0ebe0, 0, 5.0, -10, IN);
+
+  // WEST WALL (x=-13) + EAST WALL (x=+14) — full height, solid
+  wseg(0.35, 6.6, 18.4, -13, 3.3, -1, wallM);
+  wseg(0.35, 6.6, 18.4, 14, 3.3, -1, wallM);
+
+  // INTERIOR: wall between front row and back row (z=+2)
+  // living|family x -13..-4 — opening x -8..-6.5 (living→family)
+  wseg(5, 3.4, 0.3, -10.5, 1.7, 2, wallM);      // x -13..-8
+  wseg(4.5, 3.4, 0.3, -4.25, 1.7, 2, wallM);    // x -6.5..-2
+  // foyer|kitchen x -4..+4 hmm wait foyer is x -2..+5. Wall z=+2 spans x -2..+5 for foyer/kitchen boundary + part of dining/sunroom
+  wseg(4.2, 3.4, 0.3, -0.4, 1.7, 2, wallM);     // x -2.5..1.7 foyer rear (opening x 1.7..3.3)
+  wseg(1.7, 3.4, 0.3, 4.15, 1.7, 2, wallM);     // x 3.3..5
+  // dining|sunroom x 5..14 — opening x 8.5..10
+  wseg(3.5, 3.4, 0.3, 6.75, 1.7, 2, wallM);     // x 5..8.5
+  wseg(4, 3.4, 0.3, 12, 1.7, 2, wallM);         // x 10..14
+  // cased opening trim at the three rear openings
+  for (const [ox, ow] of [[-7.25, 1.5], [2.5, 1.6], [9.25, 1.5]]) {
+    box(0.12, 2.5, 0.34, 0xf4f4f0, ox - ow / 2, 1.25, 2, IN);
+    box(0.12, 2.5, 0.34, 0xf4f4f0, ox + ow / 2, 1.25, 2, IN);
+    box(ow + 0.2, 0.14, 0.34, 0xf4f4f0, ox, 2.55, 2, IN);
+  }
+
+  // INTERIOR: vertical walls front row — living|foyer at x=-2, foyer|dining at x=+5
+  // living|foyer: arched opening z 4..5.6
+  wseg(0.3, 3.4, 2.4, -2, 1.7, 6.8, wallM);     // z 5.6..8
+  wseg(0.3, 3.4, 2.0, -2, 1.7, 3.0, wallM);     // z 2..4
+  // foyer|dining: arched opening z 4..5.6
+  wseg(0.3, 3.4, 2.4, 5, 1.7, 6.8, wallM);
+  wseg(0.3, 3.4, 2.0, 5, 1.7, 3.0, wallM);
+  // arch trim
+  for (const ax of [-2, 5]) {
+    box(0.36, 0.35, 1.7, 0xf4f4f0, ax, 2.62, 4.8, IN);
+    box(0.36, 2.5, 0.12, 0xf4f4f0, ax, 1.25, 4.05, IN);
+    box(0.36, 2.5, 0.12, 0xf4f4f0, ax, 1.25, 5.55, IN);
+  }
+
+  // INTERIOR: back row dividers — family|kitchen at x=-4, kitchen|sunroom at x=+4
+  // family|kitchen: opening z -3.5..-2
+  wseg(0.3, 3.4, 4.0, -4, 1.7, 0, wallM);       // z +2..-2
+  wseg(0.3, 3.4, 6.5, -4, 1.7, -6.75, wallM);   // z -3.5..-10
+  // kitchen|sunroom: opening z -3.5..-2
+  wseg(0.3, 3.4, 4.0, 4, 1.7, 0, wallM);
+  wseg(0.3, 3.4, 6.5, 4, 1.7, -6.75, wallM);
+
+  // crown molding along the foyer vault spring line + baseboards everywhere (cheap strips)
+  box(7.2, 0.14, 0.1, 0xf4f4f0, 1.5, 4.4, 2.15, IN);
+
+
+  // ============================================================
+  // FOYER — two-story, white staircase with dark rail, hex lantern,
+  // round pedestal table with flowers. GARLAND + LIGHTS for the party.
+  // ============================================================
+  {
+    // staircase along the east wall (x 4.5), rising toward the back — visual only
+    const stairG = new THREE.Group();
+    const oakT2 = new THREE.MeshStandardMaterial({ color: 0x6a4426, roughness: 0.45 });
+    for (let i = 0; i < 9; i++) {
+      const sy = 0.19 + i * 0.21;
+      const sz = 7.2 - i * 0.42;
+      box(1.15, 0.19, 0.42, 0xf4f4f0, 0, sy - 0.09, sz, stairG);  // white riser+tread body
+      box(1.15, 0.05, 0.44, oakT2, 0, sy + 0.02, sz, stairG);     // oak tread cap
+    }
+    // upper landing hint vanishing into the second floor
+    box(1.15, 0.2, 1.4, 0xf4f4f0, 0, 2.05, 2.6, stairG);
+    // dark handrail + black balusters
+    const rail = box(0.09, 0.09, 4.6, 0x3a2416, -0.55, 2.2, 5.4, stairG);
+    rail.rotation.x = 0.42;
+    for (let bi = 0; bi < 10; bi++) {
+      const bb = box(0.025, 0.85, 0.025, 0x1a1a1a, -0.55, 1.3 + bi * 0.045, 7.1 - bi * 0.42, stairG);
+      bb.rotation.x = 0.0;
+    }
+    // newel post with ball finial
+    box(0.14, 1.1, 0.14, 0x3a2416, -0.55, 0.55, 7.35, stairG);
+    ball(0.09, 0x3a2416, -0.55, 1.16, 7.35, stairG);
+    stairG.position.set(4.2, 0, 0);
+    IN.add(stairG);
+    wall(3.5, 4.95, 2.2, 7.6);
+    // GARLAND with warm lights along the banister
+    for (let gi = 0; gi < 12; gi++) {
+      const gz = 7.1 - gi * 0.38;
+      const gy = 1.25 + gi * 0.1 + Math.sin(gi * 1.4) * 0.06;
+      ball(0.06, 0x1e4a26, 3.68, gy, gz, IN);
+      if (gi % 2 === 0) ball(0.035, 0xffc060, 3.68, gy + 0.05, gz, IN);
+      if (gi % 3 === 0) ball(0.04, 0xc02828, 3.68, gy - 0.04, gz, IN);
+    }
+    // hexagonal lantern pendant — same fixture family as stacy's, scaled up
+    const ch = new THREE.Group();
+    const iron = mat(0x1c1c1c);
+    cyl(0.16, 0.42, 0.5, iron, 0, -0.25, 0, ch, 6);
+    cyl(0.42, 0.3, 0.55, iron, 0, -0.78, 0, ch, 6);
+    const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.85, 6, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8e8f0, transparent: true, opacity: 0.16, roughness: 0.1, side: THREE.DoubleSide }));
+    gl.position.y = -0.7;
+    ch.add(gl);
+    for (let ci = 0; ci < 6; ci++) {
+      const a = ci * Math.PI / 3;
+      cyl(0.018, 0.018, 0.2, 0xf4f0e0, Math.cos(a) * 0.13, -0.8, Math.sin(a) * 0.13, ch, 6);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd890 }));
+      fl.position.set(Math.cos(a) * 0.13, -0.67, Math.sin(a) * 0.13);
+      ch.add(fl);
+    }
+    cyl(0.015, 0.015, 2.6, 0x282828, 0, 1.3, 0, ch, 6);
+    ch.position.set(1.5, 5.9, 5);
+    IN.add(ch);
+    const ll2 = new THREE.PointLight(0xffe0b0, 16, 13);
+    ll2.position.set(1.5, 4.9, 5);
+    IN.add(ll2);
+    // round pedestal table center — white flowers like the listing photo
+    cyl(0.5, 0.42, 0.06, 0x3a2a1c, 1.5, 0.95, 4.6, IN, 14);
+    cyl(0.09, 0.14, 0.9, 0x3a2a1c, 1.5, 0.48, 4.6, IN, 10);
+    cyl(0.3, 0.24, 0.06, 0x3a2a1c, 1.5, 0.05, 4.6, IN, 12);
+    cyl(0.08, 0.11, 0.22, 0x7a9a8a, 1.5, 1.08, 4.6, IN, 8);
+    for (let fi = 0; fi < 6; fi++) {
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), mat(fi % 2 ? 0xf0e0e8 : 0xf6f2f0));
+      bl.position.set(1.5 + (Math.random() - 0.5) * 0.28, 1.28 + Math.random() * 0.1, 4.6 + (Math.random() - 0.5) * 0.24);
+      IN.add(bl);
+    }
+    wall(1.0, 2.0, 4.1, 5.1);
+    // mini tabletop Christmas tree next to the flowers — it's a party
+    cyl(0.03, 0.03, 0.15, 0x3a2a1c, 1.15, 1.02, 4.35, IN, 6);
+    const tt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 8), mat(0x1e4a26));
+    tt.position.set(1.15, 1.3, 4.35);
+    IN.add(tt);
+    // wainscoting on foyer walls
+    box(7, 0.9, 0.06, 0xf6f4ee, 1.5, 0.45, 2.18, IN);
+  }
+
+  // ============================================================
+  // LIVING ROOM — marble fireplace, gray sofas, geometric coffee
+  // table, the horse artwork. Exactly the listing photo.
+  // ============================================================
+  {
+    // marble fireplace on the west wall — white marble surround, black interior
+    box(0.5, 1.5, 1.9, 0xf0ece4, -12.7, 0.75, 4.5, IN);
+    box(0.15, 1.0, 1.1, 0x14100c, -12.42, 0.5, 4.5, IN);
+    box(0.55, 0.12, 2.1, 0xf6f2ea, -12.68, 1.52, 4.5, IN); // mantel
+    // marble veining hint — gray streaks
+    box(0.02, 1.3, 0.06, 0xd8d4cc, -12.44, 0.8, 3.95, IN);
+    box(0.02, 1.3, 0.05, 0xd8d4cc, -12.44, 0.8, 5.1, IN);
+    // fire glow + flames
+    const fireL = new THREE.PointLight(0xff8030, 5, 5);
+    fireL.position.set(-12.2, 0.6, 4.5);
+    IN.add(fireL);
+    const fl1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0xff9840 }));
+    fl1.position.set(-12.35, 0.32, 4.5);
+    IN.add(fl1);
+    // candles + greenery on the mantel — party dressed
+    for (const mz of [3.8, 5.2]) {
+      cyl(0.03, 0.03, 0.18, 0xf4f0e0, -12.68, 1.67, mz, IN, 6);
+      ball(0.02, 0xffd890, -12.68, 1.79, mz, IN);
+    }
+    for (let mi = 0; mi < 6; mi++) ball(0.05, 0x1e4a26, -12.68, 1.6, 4.0 + mi * 0.2, IN);
+    // mirror above mantel — thin gold frame
+    box(0.06, 1.0, 1.3, 0xc8a038, -12.9, 2.3, 4.5, IN);
+    box(0.04, 0.86, 1.16, 0x8a9aa8, -12.87, 2.3, 4.5, IN);
+    wall(-13, -12.2, 3.4, 5.6);
+
+    // gray sofa facing the fireplace + cream armchairs + geometric coffee table
+    const sofaM = mat(0x8a8a8e);
+    const sg = new THREE.Group();
+    box(2.4, 0.5, 1.0, sofaM, 0, 0.35, 0, sg);
+    box(2.4, 0.55, 0.25, sofaM, 0, 0.75, -0.42, sg);
+    box(0.25, 0.35, 1.0, sofaM, -1.08, 0.65, 0, sg);
+    box(0.25, 0.35, 1.0, sofaM, 1.08, 0.65, 0, sg);
+    for (const px of [-0.55, 0.55]) box(1.0, 0.18, 0.8, 0x9a9a9e, px, 0.62, 0.05, sg);
+    sg.position.set(-9.5, 0, 4.5);
+    sg.rotation.y = -Math.PI / 2;
+    IN.add(sg);
+    wall(-10.3, -8.7, 3.2, 5.8);
+    // armchairs
+    for (const [ax, az, ry] of [[-8, 2.9, 2.6], [-8, 6.1, -2.6 + Math.PI]]) {
+      const ag = new THREE.Group();
+      box(0.85, 0.45, 0.8, 0xe8e0d0, 0, 0.32, 0, ag);
+      box(0.85, 0.55, 0.2, 0xe8e0d0, 0, 0.7, -0.32, ag);
+      box(0.15, 0.3, 0.8, 0xdcd4c4, -0.37, 0.6, 0, ag);
+      box(0.15, 0.3, 0.8, 0xdcd4c4, 0.37, 0.6, 0, ag);
+      ag.position.set(ax, 0, az);
+      ag.rotation.y = ry;
+      IN.add(ag);
+      wall(ax - 0.5, ax + 0.5, az - 0.5, az + 0.5);
+    }
+    // geometric black metal + glass coffee table — the photo's exact piece
+    {
+      const cg = new THREE.Group();
+      const frame = mat(0x1a1a1a);
+      for (const [cx2, cz2] of [[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.3], [0.55, 0.3]]) {
+        cyl(0.02, 0.02, 0.42, 0x1a1a1a, cx2, 0.21, cz2, cg, 6);
+      }
+      const gt = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.03, 0.75), new THREE.MeshStandardMaterial({ color: 0xb8c8d0, transparent: true, opacity: 0.3, roughness: 0.05 }));
+      gt.position.y = 0.44;
+      cg.add(gt);
+      // the geometric wireframe base — diagonal bars
+      for (const dz of [-0.3, 0.3]) {
+        const bar1 = box(1.3, 0.02, 0.02, 0x1a1a1a, 0, 0.22, dz, cg);
+        bar1.rotation.z = 0.5;
+        const bar2 = box(1.3, 0.02, 0.02, 0x1a1a1a, 0, 0.22, dz, cg);
+        bar2.rotation.z = -0.5;
+      }
+      // coffee table books + a small candle
+      box(0.28, 0.05, 0.2, 0x8a2a2a, -0.2, 0.48, 0, cg);
+      box(0.24, 0.04, 0.18, 0x2a4a6a, -0.18, 0.52, 0.02, cg);
+      cg.position.set(-10.4, 0, 4.5);
+      cg.rotation.y = Math.PI / 2;
+      IN.add(cg);
+      wall(-10.9, -9.9, 3.8, 5.2);
+    }
+    // THE HORSE ARTWORK — big black+white horse photo over the sofa, lit frame
+    {
+      const artT = ctex(256, 180, (x) => {
+        x.fillStyle = '#111'; x.fillRect(0, 0, 256, 180);
+        // abstract horse head profile — white strokes on black
+        x.strokeStyle = '#e8e8e8'; x.lineWidth = 5; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(70, 150); x.quadraticCurveTo(60, 90, 95, 55); x.quadraticCurveTo(130, 25, 165, 40); x.stroke();
+        x.beginPath(); x.moveTo(165, 40); x.quadraticCurveTo(195, 55, 185, 85); x.stroke();
+        x.beginPath(); x.moveTo(95, 55); x.quadraticCurveTo(120, 80, 118, 120); x.stroke();
+        x.lineWidth = 3;
+        x.beginPath(); x.moveTo(70, 150); x.quadraticCurveTo(100, 135, 118, 120); x.stroke();
+        x.fillStyle = '#e8e8e8';
+        x.beginPath(); x.ellipse(150, 55, 4, 5, 0, 0, 7); x.fill(); // eye
+        // mane strokes
+        for (let mi = 0; mi < 5; mi++) {
+          x.beginPath(); x.moveTo(95 + mi * 8, 55 - mi * 4); x.quadraticCurveTo(70 + mi * 4, 90 + mi * 10, 85 + mi * 6, 130); x.stroke();
+        }
+      });
+      const frame = box(0.08, 1.5, 2.1, 0x2a2a2a, 0, 0, 0, new THREE.Group());
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3), new THREE.MeshBasicMaterial({ map: artT }));
+      const ag = new THREE.Group();
+      ag.add(art);
+      art.rotation.y = Math.PI / 2;
+      art.position.x = 0.05;
+      box(0.06, 1.5, 2.1, 0x2a2a2a, 0, 0, 0, ag);
+      ag.position.set(-12.78, 2.1, 6.6);
+      IN.add(ag);
+    }
+    // floor lamp + side table with a plant
+    cyl(0.02, 0.02, 1.6, 0x8a8a8e, -4, 0.8, 7.3, IN, 6);
+    cyl(0.28, 0.2, 0.35, 0xf0ece0, -4, 1.7, 7.3, IN, 10);
+    const lampL = new THREE.PointLight(0xffe8c0, 4, 4.5);
+    lampL.position.set(-4, 1.8, 7.3);
+    IN.add(lampL);
+    wall(-4.2, -3.8, 7.1, 7.5);
+    // windows on the front wall — interior faces, warm light spilling
+    for (const wx of [-10.5, -6.5]) {
+      box(1.1, 1.5, 0.08, 0xf4f4f0, wx, 1.9, 7.85, IN);
+      box(0.9, 1.3, 0.08, 0x1a2634, wx, 1.9, 7.83, IN);
+      box(0.04, 1.3, 0.09, 0xf4f4f0, wx, 1.9, 7.84, IN);
+    }
+    // rug — big cream/pale patterned area rug
+    const rugT = ctex(128, 128, (x) => {
+      x.fillStyle = '#d8d2c4'; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = '#b8b0a0'; x.lineWidth = 2;
+      for (let ri = 0; ri < 4; ri++) {
+        x.strokeRect(8 + ri * 6, 8 + ri * 6, 128 - 16 - ri * 12, 128 - 16 - ri * 12);
+      }
+    });
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 4.2), new THREE.MeshStandardMaterial({ map: rugT, roughness: 0.95 }));
+    rug.rotation.x = -Math.PI / 2;
+    rug.rotation.z = Math.PI / 2;
+    rug.position.set(-9.8, 0.02, 4.5);
+    IN.add(rug);
+  }
+
+
+  // ============================================================
+  // DINING ROOM — dark wood table, cream upholstered chairs, gold
+  // chandelier, white built-in cabinetry. Set for the party.
+  // ============================================================
+  {
+    // white wainscoting around the room
+    box(8.8, 0.95, 0.05, 0xf6f4ee, 9.5, 0.48, 7.82, IN);
+    box(8.8, 0.95, 0.05, 0xf6f4ee, 9.5, 0.48, 2.18, IN);
+    // table — long dark walnut
+    const walnutM = new THREE.MeshStandardMaterial({ color: 0x4a2e1a, roughness: 0.4 });
+    box(3.4, 0.08, 1.5, walnutM, 9.5, 0.76, 5, IN);
+    for (const [lx, lz] of [[-1.5, -0.6], [1.5, -0.6], [-1.5, 0.6], [1.5, 0.6]]) {
+      box(0.09, 0.74, 0.09, walnutM, 9.5 + lx, 0.37, 5 + lz, IN);
+    }
+    wall(7.6, 11.4, 4.1, 5.9);
+    // 8 cream upholstered chairs
+    for (let ci = 0; ci < 8; ci++) {
+      const side = ci < 4 ? -1 : 1;
+      const idx = ci % 4;
+      const cx2 = 8.3 + idx * 0.85;
+      const cz2 = 5 + side * 1.1;
+      const chg = new THREE.Group();
+      box(0.55, 0.09, 0.5, 0xe8e0d0, 0, 0.48, 0, chg);
+      box(0.55, 0.75, 0.09, 0xe8e0d0, 0, 0.85, -0.22 * side, chg);
+      for (const [lx2, lz2] of [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.18], [0.22, 0.18]]) {
+        cyl(0.02, 0.025, 0.46, 0x4a2e1a, lx2, 0.23, lz2, chg, 6);
+      }
+      chg.position.set(cx2, 0, cz2);
+      chg.rotation.y = side > 0 ? Math.PI : 0;
+      IN.add(chg);
+      wall(cx2 - 0.3, cx2 + 0.3, cz2 - 0.3, cz2 + 0.3);
+    }
+    // table set for the party — plates, candles, greenery runner
+    for (let pi = 0; pi < 8; pi++) {
+      const side = pi < 4 ? -1 : 1;
+      const idx = pi % 4;
+      cyl(0.13, 0.13, 0.015, 0xf6f4ee, 8.3 + idx * 0.85, 0.81, 5 + side * 0.45, IN, 12);
+      cyl(0.09, 0.09, 0.012, 0xd8d2c4, 8.3 + idx * 0.85, 0.82, 5 + side * 0.45, IN, 12);
+    }
+    // candle trio centerpiece + pine runner
+    for (let ri = 0; ri < 9; ri++) ball(0.06, 0x1e4a26, 8.6 + ri * 0.22, 0.83, 5 + Math.sin(ri) * 0.1, IN);
+    for (const cx3 of [-0.3, 0, 0.3]) {
+      cyl(0.025, 0.025, 0.25 + Math.abs(cx3) * -0.3 + 0.15, 0xc02828, 9.5 + cx3, 0.95, 5, IN, 6);
+      ball(0.018, 0xffd890, 9.5 + cx3, 1.12 + (0.15 - Math.abs(cx3) * 0.3), 5, IN);
+    }
+    // gold chandelier — branching brass arms with candle bulbs
+    {
+      const cg = new THREE.Group();
+      const brass = new THREE.MeshStandardMaterial({ color: 0xc8a038, roughness: 0.3, metalness: 0.5 });
+      cyl(0.03, 0.03, 1.0, brass, 0, 0.5, 0, cg, 8);
+      ball(0.09, 0xc8a038, 0, 0, 0, cg);
+      for (let ai = 0; ai < 6; ai++) {
+        const a = ai * Math.PI / 3;
+        const arm = cyl(0.015, 0.015, 0.55, brass, Math.cos(a) * 0.28, -0.02, Math.sin(a) * 0.28, cg, 6);
+        arm.rotation.z = Math.PI / 2 - 0.35;
+        arm.rotation.y = -a;
+        cyl(0.02, 0.02, 0.14, 0xf4f0e0, Math.cos(a) * 0.52, 0.12, Math.sin(a) * 0.52, cg, 6);
+        const fb = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd890 }));
+        fb.position.set(Math.cos(a) * 0.52, 0.22, Math.sin(a) * 0.52);
+        cg.add(fb);
+      }
+      cyl(0.012, 0.012, 1.6, 0x8a6a28, 0, 1.8, 0, cg, 6);
+      cg.position.set(9.5, 2.6, 5);
+      IN.add(cg);
+      const dl = new THREE.PointLight(0xffe0b0, 9, 8);
+      dl.position.set(9.5, 2.4, 5);
+      IN.add(dl);
+    }
+    // white built-in cabinetry on the east wall — glass-front uppers with dishes
+    {
+      box(0.55, 2.6, 3.2, 0xf4f2ec, 13.7, 1.3, 5, IN);
+      // glass doors showing dishes inside
+      const glassM2 = new THREE.MeshStandardMaterial({ color: 0x9ab8c8, transparent: true, opacity: 0.28, roughness: 0.1 });
+      for (const gz of [4.2, 5.8]) {
+        const gd = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.9, 1.2), glassM2);
+        gd.position.set(13.42, 1.9, gz);
+        IN.add(gd);
+      }
+      // dishes glowing faintly inside
+      for (let di = 0; di < 6; di++) {
+        cyl(0.09, 0.09, 0.015, 0xe8e4da, 13.55, 1.62 + (di % 3) * 0.3, 4.0 + Math.floor(di / 3) * 1.6, IN, 10);
+      }
+      // counter strip + lower cabinets with brass knobs
+      box(0.58, 0.06, 3.3, 0xe0dcd2, 13.7, 1.06, 5, IN);
+      for (const kz of [4.3, 5.7]) ball(0.02, 0xc8a038, 13.4, 0.7, kz, IN);
+      wall(13.3, 14.1, 3.3, 6.7);
+    }
+    // windows front
+    for (const wx of [8, 11.5]) {
+      box(1.1, 1.5, 0.08, 0xf4f4f0, wx, 1.9, 7.85, IN);
+      box(0.9, 1.3, 0.08, 0x1a2634, wx, 1.9, 7.83, IN);
+    }
+    // console table with the wine — party staging (QUEST ITEM here)
+    box(1.4, 0.06, 0.45, walnutM, 6, 0.85, 7.6, IN);
+    for (const [lx3, lz3] of [[-0.6, -0.15], [0.6, -0.15], [-0.6, 0.15], [0.6, 0.15]]) {
+      cyl(0.025, 0.03, 0.84, 0x4a2e1a, 6 + lx3, 0.42, 7.6 + lz3, IN, 6);
+    }
+    wall(5.2, 6.8, 7.35, 7.85);
+  }
+
+  // ============================================================
+  // KITCHEN — white shaker cabinets, big center island, brick paver
+  // floor, breakfast nook in the bay window. French doors to terrace.
+  // ============================================================
+  {
+    const cabM = mat(0xf2f0ea);
+    // cabinets along the west wall (x -4) — fridge, range, sink runs
+    // fridge — big stainless french-door
+    box(0.9, 2.0, 0.85, new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.3, metalness: 0.6 }), -3.4, 1.0, -1.4, IN);
+    box(0.02, 1.9, 0.4, 0x8a8e92, -2.93, 1.0, -1.25, IN);
+    wall(-3.9, -2.9, -1.9, -0.9);
+    // range wall along the back (z -9.8): white cabinets + stove
+    for (const [rx2, rw] of [[-2.5, 1.4], [1.8, 1.6]]) {
+      box(rw, 0.9, 0.65, cabM, rx2, 0.45, -9.5, IN);
+      box(rw, 0.05, 0.68, 0xe0dcd2, rx2, 0.93, -9.5, IN);
+    }
+    // range — stainless with black top
+    box(0.85, 0.9, 0.68, new THREE.MeshStandardMaterial({ color: 0x9a9ea2, roughness: 0.35, metalness: 0.5 }), 0, 0.45, -9.5, IN);
+    box(0.8, 0.04, 0.6, 0x1a1a1a, 0, 0.93, -9.5, IN);
+    for (const [bx2, bz2] of [[-0.2, -9.65], [0.2, -9.65], [-0.2, -9.35], [0.2, -9.35]]) {
+      cyl(0.09, 0.09, 0.015, 0x333338, bx2, 0.96, bz2, IN, 10);
+    }
+    // hood
+    box(0.9, 0.5, 0.5, 0xb8bcc0, 0, 1.9, -9.6, IN);
+    wall(-3.2, 2.7, -9.9, -9.1);
+    // upper cabinets
+    for (const [ux, uw] of [[-2.5, 1.6], [1.8, 1.6]]) {
+      box(uw, 0.8, 0.4, cabM, ux, 2.6, -9.7, IN);
+    }
+    // THE ISLAND — big white island, gray stools, the heart of the party
+    box(2.2, 0.92, 1.3, cabM, -0.7, 0.46, -5, IN);
+    box(2.5, 0.07, 1.6, new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.25 }), -0.7, 0.95, -5, IN); // quartz top
+    // panel detail on the island face
+    for (const px2 of [-1.3, -0.5, 0.3]) box(0.55, 0.6, 0.03, 0xe6e2da, px2, 0.48, -4.32, IN);
+    wall(-1.85, 0.45, -5.85, -4.15);
+    // three gray upholstered stools
+    for (const sx2 of [-1.4, -0.5, 0.4]) {
+      cyl(0.22, 0.24, 0.12, 0x8a8a8e, sx2, 0.62, -6.3, IN, 10);
+      cyl(0.03, 0.03, 0.56, 0x6a6a6e, sx2, 0.28, -6.3, IN, 8);
+      cyl(0.18, 0.2, 0.03, 0x6a6a6e, sx2, 0.02, -6.3, IN, 10);
+    }
+    // pendant lights over the island — brass+glass cones
+    for (const px3 of [-0.7, 0.7]) {
+      cyl(0.015, 0.015, 1.1, 0x8a6a28, px3, 2.9, -5, IN, 6);
+      const pend = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.28, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8a038, roughness: 0.3, metalness: 0.5, side: THREE.DoubleSide }));
+      pend.position.set(px3, 2.3, -5);
+      IN.add(pend);
+      const pl = new THREE.PointLight(0xffe8c0, 5, 5);
+      pl.position.set(px3, 2.1, -5);
+      IN.add(pl);
+    }
+    // sink wall along east side (x +4 is the sunroom divider) — sink under window on back wall instead
+    // window over the range wall? — the sink: put on island's back counter run
+    box(0.5, 0.04, 0.4, 0x8a8e92, 1.8, 0.94, -9.5, IN);
+    cyl(0.02, 0.02, 0.3, 0xb8bcc0, 1.8, 1.1, -9.7, IN, 6);
+    // countertop clutter — coffee maker, knife block, cutting board, tray of party cups
+    box(0.25, 0.35, 0.25, 0x2a2a2e, -2.7, 1.13, -9.5, IN);
+    box(0.15, 0.25, 0.1, 0x8a5a34, -2.2, 1.08, -9.5, IN);
+    box(0.35, 0.02, 0.25, 0xc8a068, -1.7, 0.95, -9.5, IN);
+    // catering trays on the island — it's a party: latkes, cookies, a carved ham
+    box(0.6, 0.03, 0.4, 0xb8bcc0, -1.3, 0.99, -5, IN);
+    for (let li = 0; li < 5; li++) ball(0.05, 0xc89858, -1.45 + li * 0.08, 1.02, -5 + (li % 2) * 0.1, IN);
+    box(0.5, 0.03, 0.35, 0xb8bcc0, -0.1, 0.99, -5.2, IN);
+    for (let ci2 = 0; ci2 < 6; ci2++) ball(0.04, ci2 % 2 ? 0x8a5a34 : 0xc02828, -0.25 + ci2 * 0.06, 1.02, -5.2 + (ci2 % 2) * 0.08, IN);
+    // red party cups scattered
+    for (const [cx4, cz4] of [[0.3, -4.7], [-0.9, -4.5], [0.2, -5.5]]) {
+      cyl(0.04, 0.03, 0.11, 0xc02828, cx4, 1.04, cz4, IN, 8);
+    }
+    // breakfast nook — bay window on the east wall with round glass table
+    {
+      // bay bulge on the sunroom divider — visual on kitchen side: round table + 4 cream chairs
+      const gt2 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0xb8c8d0, transparent: true, opacity: 0.3, roughness: 0.05 }));
+      gt2.position.set(2.8, 0.75, -1.5);
+      IN.add(gt2);
+      cyl(0.05, 0.07, 0.73, 0x1a1a1a, 2.8, 0.37, -1.5, IN, 8);
+      wall(2.1, 3.5, -2.2, -0.8);
+      for (const [cx5, cz5, ry5] of [[2.8, -0.5, Math.PI], [2.8, -2.5, 0], [1.9, -1.5, Math.PI / 2], [3.7, -1.5, -Math.PI / 2]]) {
+        const chg2 = new THREE.Group();
+        box(0.5, 0.07, 0.45, 0xe8e0d0, 0, 0.46, 0, chg2);
+        box(0.5, 0.6, 0.07, 0xe8e0d0, 0, 0.75, -0.2, chg2);
+        chg2.position.set(cx5, 0, cz5);
+        chg2.rotation.y = ry5;
+        IN.add(chg2);
+        wall(cx5 - 0.28, cx5 + 0.28, cz5 - 0.28, cz5 + 0.28);
+      }
+      // little chandelier over the nook
+      cyl(0.012, 0.012, 0.9, 0x8a6a28, 2.8, 2.95, -1.5, IN, 6);
+      ball(0.12, 0xffe0b0, 2.8, 2.45, -1.5, IN);
+      const nl = new THREE.PointLight(0xffe8c0, 4, 4);
+      nl.position.set(2.8, 2.3, -1.5);
+      IN.add(nl);
+    }
+    // French doors to the terrace — both panels open, framed in white
+    for (const fx of [-1.05, 1.05]) {
+      box(0.12, 2.3, 0.3, 0xf4f4f0, fx, 1.15, -10, IN);
+    }
+    box(2.3, 0.14, 0.3, 0xf4f4f0, 0, 2.36, -10, IN);
+    {
+      const fdM = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 });
+      for (const [hx2, dir2] of [[-1.0, -1], [1.0, 1]]) {
+        const fd = new THREE.Group();
+        const fp = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.25, 0.06), fdM);
+        fp.position.set(dir2 * -0.47, 1.12, 0);
+        fd.add(fp);
+        // glass panes
+        const gp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.07), new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.1 }));
+        gp.position.set(dir2 * -0.47, 1.25, 0.005);
+        fd.add(gp);
+        fd.position.set(hx2, 0, -9.9);
+        fd.rotation.y = dir2 * 2.6;
+        IN.add(fd);
+      }
+    }
+  }
+
+
+  // ============================================================
+  // FAMILY ROOM — the two-story wood-paneled great room. Brick
+  // fireplace wall with built-ins, floor-to-ceiling windows facing
+  // the pool, gray sectional, chandelier ring. THE PARTY TREE.
+  // ============================================================
+  {
+    // brick fireplace on the west wall — full height, red-brown brick
+    const fpBrickM = new THREE.MeshStandardMaterial({ map: brickWall('#6e3a2c', 3, 5), roughness: 0.9 });
+    const fpw = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.8, 2.4), fpBrickM);
+    fpw.position.set(-12.6, 3.4, -4);
+    IN.add(fpw);
+    // black firebox + fire
+    box(0.3, 1.0, 1.2, 0x14100c, -12.2, 0.5, -4, IN);
+    const ff = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 7), new THREE.MeshBasicMaterial({ color: 0xff9840 }));
+    ff.position.set(-12.15, 0.4, -4);
+    IN.add(ff);
+    const ff2 = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), new THREE.MeshBasicMaterial({ color: 0xffc060 }));
+    ff2.position.set(-12.1, 0.32, -3.8);
+    IN.add(ff2);
+    const fireL2 = new THREE.PointLight(0xff8030, 7, 7);
+    fireL2.position.set(-11.8, 0.8, -4);
+    IN.add(fireL2);
+    // wood mantel beam + stockings!
+    box(0.4, 0.14, 2.6, 0x4a2e1a, -12.2, 1.3, -4, IN);
+    for (const sz of [-4.7, -4.2, -3.7, -3.2]) {
+      const st = box(0.06, 0.35, 0.16, sz === -4.2 ? 0xc02828 : 0x2a6a3a, -12.15, 1.05, sz, IN);
+      box(0.07, 0.09, 0.17, 0xf4f0e0, -12.15, 1.2, sz, IN);
+    }
+    wall(-13, -11.9, -5.3, -2.7);
+    // wood built-in shelves flanking the fireplace — books, brass, little trees
+    for (const sz2 of [-6.4, -1.6]) {
+      box(0.45, 2.8, 1.1, 0x5a3a22, -12.7, 1.4, sz2, IN);
+      for (let sh = 0; sh < 4; sh++) {
+        box(0.42, 0.04, 1.0, 0x4a2e1a, -12.68, 0.5 + sh * 0.65, sz2, IN);
+        for (let bi2 = 0; bi2 < 3; bi2++) {
+          box(0.2, 0.28, 0.06, [0x8a2a2a, 0x2a4a6a, 0x4a6a3a, 0xc8a038][(sh + bi2) % 4], -12.62, 0.65 + sh * 0.65, sz2 - 0.3 + bi2 * 0.3, IN);
+        }
+      }
+      wall(-13, -12.4, sz2 - 0.6, sz2 + 0.6);
+    }
+    // gray sectional facing the fireplace — big L
+    const secM = mat(0x8a8a8e);
+    const sg2 = new THREE.Group();
+    box(3.2, 0.5, 1.1, secM, 0, 0.35, 0, sg2);
+    box(3.2, 0.55, 0.28, secM, 0, 0.75, -0.45, sg2);
+    box(1.1, 0.5, 2.2, secM, 1.05, 0.35, 1.55, sg2);
+    box(0.28, 0.55, 2.2, secM, 1.5, 0.75, 1.55, sg2);
+    box(0.3, 0.4, 1.1, secM, -1.5, 0.68, 0, sg2);
+    sg2.position.set(-8.5, 0, -4);
+    sg2.rotation.y = -Math.PI / 2;
+    IN.add(sg2);
+    wall(-10.1, -6.9, -6.2, -3.0);
+    // throw pillows — red+green
+    ball(0.14, 0xc02828, -8.3, 0.7, -5.6, IN).scale.set(1, 0.7, 0.4);
+    ball(0.14, 0x2a6a3a, -8.7, 0.7, -5.7, IN).scale.set(1, 0.7, 0.4);
+    // coffee table — reclaimed wood trunk
+    box(1.3, 0.45, 0.7, 0x5a3a22, -8.5, 0.23, -4, IN);
+    box(1.34, 0.04, 0.74, 0x4a2e1a, -8.5, 0.47, -4, IN);
+    wall(-9.2, -7.8, -4.4, -3.6);
+    // big ring chandelier hanging in the vault — iron ring with candles
+    {
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 8, 24), mat(0x1c1c1c));
+      ring2.rotation.x = Math.PI / 2;
+      ring2.position.set(-8.5, 4.6, -4);
+      IN.add(ring2);
+      for (let ci3 = 0; ci3 < 8; ci3++) {
+        const a = ci3 * Math.PI / 4;
+        cyl(0.02, 0.02, 0.16, 0xf4f0e0, -8.5 + Math.cos(a) * 1.1, 4.72, -4 + Math.sin(a) * 1.1, IN, 6);
+        const fb2 = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffd890 }));
+        fb2.position.set(-8.5 + Math.cos(a) * 1.1, 4.85, -4 + Math.sin(a) * 1.1);
+        IN.add(fb2);
+      }
+      for (const ca of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+        const cw = cyl(0.012, 0.012, 2.4, 0x282828, -8.5 + Math.cos(ca) * 1.05, 5.8, -4 + Math.sin(ca) * 1.05, IN, 5);
+        cw.rotation.z = Math.cos(ca) * 0.42;
+        cw.rotation.x = -Math.sin(ca) * 0.42;
+      }
+      const rl = new THREE.PointLight(0xffe0b0, 12, 11);
+      rl.position.set(-8.5, 4.4, -4);
+      IN.add(rl);
+    }
+    // floor-to-ceiling windows on the north wall — the pool glowing beyond.
+    // mullioned grid, two stories tall.
+    for (let wi = 0; wi < 4; wi++) {
+      const wx2 = -12.1 + wi * 2.1;
+      const winT = new THREE.Mesh(new THREE.BoxGeometry(1.9, 5.8, 0.06), new THREE.MeshStandardMaterial({ color: 0x14202e, transparent: true, opacity: 0.55, roughness: 0.05 }));
+      winT.position.set(wx2, 3.1, -9.82);
+      IN.add(winT);
+      // white mullions
+      box(0.07, 5.8, 0.1, 0xf4f4f0, wx2 - 0.97, 3.1, -9.82, IN);
+      for (const my of [1.4, 3.1, 4.8]) box(1.95, 0.07, 0.1, 0xf4f4f0, wx2, my, -9.82, IN);
+    }
+    box(0.07, 5.8, 0.1, 0xf4f4f0, -4.4, 3.1, -9.82, IN);
+    // THE CHRISTMAS TREE — five meters, the two-story corner, lit + trimmed
+    {
+      const tg = new THREE.Group();
+      cyl(0.09, 0.13, 0.5, 0x3a2a1c, 0, 0.25, 0, tg, 8);
+      const tiers = [[2.2, 1.6, 1.0], [1.8, 1.5, 2.1], [1.4, 1.4, 3.1], [1.0, 1.3, 4.0], [0.6, 1.2, 4.8]];
+      for (const [r, h, y] of tiers) {
+        const cn = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), mat(0x1e4a26));
+        cn.position.y = y;
+        tg.add(cn);
+      }
+      // lights — spiraling warm strands, they GLOW
+      const lightM = new THREE.MeshBasicMaterial({ color: 0xffc060 });
+      const treeLights = [];
+      for (let li2 = 0; li2 < 60; li2++) {
+        const ty = 0.9 + li2 * 0.075;
+        const tr = Math.max(0.15, 2.3 - ty * 0.42);
+        const ta = li2 * 0.9;
+        const tl = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 4), lightM);
+        tl.position.set(Math.cos(ta) * tr, ty, Math.sin(ta) * tr);
+        tg.add(tl);
+        treeLights.push(tl);
+      }
+      // ornaments — red, gold, silver balls
+      for (let oi = 0; oi < 26; oi++) {
+        const oy = 1.0 + Math.random() * 4.0;
+        const or2 = Math.max(0.15, 2.3 - oy * 0.42) + 0.04;
+        const oa = Math.random() * 6.28;
+        const oc = [0xc02828, 0xc8a038, 0xc0c0c8][oi % 3];
+        ball(0.055, oc, Math.cos(oa) * or2, oy, Math.sin(oa) * or2, tg);
+      }
+      // star on top — glowing gold
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xffe0a0 }));
+      star.position.y = 5.6;
+      tg.add(star);
+      const starL = new THREE.PointLight(0xffe0a0, 5, 6);
+      starL.position.y = 5.6;
+      tg.add(starL);
+      tg.position.set(-11.5, 0, -8.2);
+      IN.add(tg);
+      wall(-12.6, -10.4, -9.3, -7.1);
+      window.__treeRef = tg; // twinkle in update
+      // presents spilling around the base
+      const giftC = [0xc02828, 0x2a6a3a, 0xc8a038, 0x3a5a8a, 0x8a2a6a];
+      for (let gi2 = 0; gi2 < 9; gi2++) {
+        const ga = gi2 * 0.75;
+        const gr = 2.0 + (gi2 % 3) * 0.4;
+        const gx2 = -11.5 + Math.cos(ga) * gr;
+        const gz2 = -8.2 + Math.sin(ga) * gr * 0.7;
+        const gs = 0.25 + (gi2 % 3) * 0.1;
+        box(gs, gs * 0.8, gs, giftC[gi2 % 5], gx2, gs * 0.4, gz2, IN);
+        box(gs * 1.02, gs * 0.2, gs * 0.2, 0xf0e0c0, gx2, gs * 0.4, gz2, IN);
+      }
+    }
+    // balcony overlook strip — visual hint of the upstairs
+    box(9, 0.18, 1.2, 0x5a3a22, -8.5, 3.6, 1.4, IN);
+    for (let bi3 = 0; bi3 < 12; bi3++) {
+      box(0.04, 0.8, 0.04, 0x4a2e1a, -12.6 + bi3 * 0.75, 4.1, 1.95, IN);
+    }
+    box(9, 0.08, 0.08, 0x4a2e1a, -8.5, 4.5, 1.95, IN);
+    // big cozy rug
+    const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 4.5), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.95 }));
+    rug2.rotation.x = -Math.PI / 2;
+    rug2.position.set(-8.5, 0.02, -4);
+    IN.add(rug2);
+  }
+
+  // ============================================================
+  // SUNROOM — wood-paneled, wraparound windows, THE PARTY BAR.
+  // Hector's bartender crisis ground zero.
+  // ============================================================
+  {
+    // wraparound windows east + back — mullioned, pool/yard beyond
+    for (let wi2 = 0; wi2 < 3; wi2++) {
+      const wz2 = -8 + wi2 * 2.6;
+      box(0.06, 2.2, 2.2, 0x1a2634, 13.82, 1.6, wz2, IN);
+      box(0.09, 0.07, 2.3, 0x6a4a2a, 13.82, 2.75, wz2, IN);
+      box(0.09, 0.07, 2.3, 0x6a4a2a, 13.82, 0.45, wz2, IN);
+      box(0.09, 2.3, 0.07, 0x6a4a2a, 13.82, 1.6, wz2 - 1.1, IN);
+      box(0.09, 2.3, 0.07, 0x6a4a2a, 13.82, 1.6, wz2, IN);
+      box(0.09, 2.3, 0.07, 0x6a4a2a, 13.82, 1.6, wz2 + 1.1, IN);
+    }
+    // knotty pine ceiling planks + beams
+    for (let bi4 = 0; bi4 < 4; bi4++) {
+      box(0.25, 0.2, 11.5, 0x4a2e1a, 5.5 + bi4 * 2.6, 3.3, -4, IN);
+    }
+    // THE BAR — dark wood L counter, brass rail, back bar shelves
+    {
+      box(3.0, 1.05, 0.75, 0x3a2416, 8, 0.53, -8.6, IN);
+      box(3.3, 0.06, 0.95, 0x4a2e1a, 8, 1.09, -8.6, IN);
+      // brass foot rail
+      cyl(0.025, 0.025, 2.9, 0xc8a038, 8, 0.25, -8.1, IN, 8).rotation.z = Math.PI / 2;
+      wall(6.4, 9.6, -9.0, -8.2);
+      // back bar — shelves with bottles against the rear wall
+      box(3.0, 0.05, 0.4, 0x4a2e1a, 8, 1.5, -9.72, IN);
+      box(3.0, 0.05, 0.4, 0x4a2e1a, 8, 2.0, -9.72, IN);
+      for (let bi5 = 0; bi5 < 8; bi5++) {
+        const bc = [0x6a8a3a, 0x8a2a2a, 0xc8a038, 0x3a5a8a, 0x5a3a6a][bi5 % 5];
+        cyl(0.05, 0.05, 0.3, bc, 6.9 + bi5 * 0.32, 1.68, -9.7, IN, 7);
+        cyl(0.02, 0.02, 0.12, bc, 6.9 + bi5 * 0.32, 1.88, -9.7, IN, 6);
+      }
+      // empty-ish for the quest — a few gaps obvious
+      // mirror behind the bar
+      box(3.0, 0.7, 0.04, 0x8a9aa8, 8, 2.55, -9.78, IN);
+      // bar stools — leather
+      for (const sx3 of [7, 8.2, 9.4]) {
+        cyl(0.2, 0.22, 0.1, 0x5a3a22, sx3, 0.68, -7.7, IN, 10);
+        cyl(0.03, 0.03, 0.62, 0x2a2a2e, sx3, 0.31, -7.7, IN, 8);
+        cyl(0.16, 0.18, 0.03, 0x2a2a2e, sx3, 0.02, -7.7, IN, 8);
+        wall(sx3 - 0.22, sx3 + 0.22, -7.92, -7.48);
+      }
+      // string lights along the sunroom ceiling edges — party glow
+      for (let si = 0; si < 22; si++) {
+        ball(0.035, si % 3 === 0 ? 0xff8080 : 0xffc060, 4.5 + si * 0.45, 3.1 + Math.sin(si) * 0.08, -9.5, IN);
+      }
+      const barL = new THREE.PointLight(0xffc890, 7, 8);
+      barL.position.set(8, 2.5, -8);
+      IN.add(barL);
+    }
+    // high-top table with a bowl of party mix
+    cyl(0.45, 0.45, 0.04, 0x4a2e1a, 11.5, 1.05, -4, IN, 12);
+    cyl(0.04, 0.06, 1.03, 0x2a2a2e, 11.5, 0.52, -4, IN, 8);
+    wall(11.05, 11.95, -4.45, -3.55);
+    cyl(0.12, 0.09, 0.09, 0xc0c0c8, 11.5, 1.12, -4, IN, 10);
+    // sunroom door to terrace x 8..9.2 — glass panel door swung open
+    box(0.1, 2.3, 0.3, 0x6a4a2a, 8.0, 1.15, -10, IN);
+    box(0.1, 2.3, 0.3, 0x6a4a2a, 9.2, 1.15, -10, IN);
+    {
+      const sd = new THREE.Group();
+      const sdp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 1.05), new THREE.MeshStandardMaterial({ color: 0x6a4a2a }));
+      sdp.position.set(0, 1.1, 0.5);
+      sd.add(sdp);
+      const sdg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.7, 0.8), new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.1 }));
+      sdg.position.set(0, 1.25, 0.5);
+      sd.add(sdg);
+      sd.position.set(9.15, 0, -9.9);
+      sd.rotation.y = 2.4;
+      IN.add(sd);
+    }
+  }
+
+  // ============================================================
+  // TERRACE + POOL — flagstone, the saltwater freeform pool glowing
+  // azure, hot tub steaming, string lights overhead. Winter magic.
+  // ============================================================
+  {
+    const flagT = ctex(128, 128, (x) => {
+      x.fillStyle = '#8a8578'; x.fillRect(0, 0, 128, 128);
+      for (let fi3 = 0; fi3 < 14; fi3++) {
+        x.fillStyle = ['#948e80', '#847e70', '#9a9484'][fi3 % 3];
+        x.beginPath();
+        const fx = Math.random() * 128, fy = Math.random() * 128;
+        x.ellipse(fx, fy, 10 + Math.random() * 14, 8 + Math.random() * 10, Math.random() * 3, 0, 7);
+        x.fill();
+      }
+    }, 4, 4);
+    const terr = new THREE.Mesh(new THREE.BoxGeometry(28, 0.14, 10), new THREE.MeshStandardMaterial({ map: flagT, roughness: 0.9 }));
+    terr.position.set(0, -0.02, -15);
+    terr.receiveShadow = true;
+    ex.add(terr);
+    // pool — freeform-ish azure glow, sunken. ellipse + bulge
+    const poolW = new THREE.MeshStandardMaterial({ color: 0x1a5a7a, roughness: 0.1, emissive: 0x0a4a6a, emissiveIntensity: 0.6 });
+    {
+      const pg = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 0.3, 24), poolW);
+      pg.scale.set(1.5, 1, 0.9);
+      pg.position.set(-2, -0.05, -25);
+      ex.add(pg);
+      // stone coping ring
+      const cop = new THREE.Mesh(new THREE.TorusGeometry(4.55, 0.28, 8, 26), mat(0x9a9484));
+      cop.rotation.x = Math.PI / 2;
+      cop.scale.set(1.5, 0.9, 1);
+      cop.position.set(-2, 0.02, -25);
+      ex.add(cop);
+      // underwater light glow
+      const pl2 = new THREE.PointLight(0x40a0d0, 10, 12);
+      pl2.position.set(-2, 0.6, -25);
+      ex.add(pl2);
+      wall(-9.2, 5.2, -29.4, -20.6);
+    }
+    // hot tub — round, steaming, bubbling glow
+    {
+      cyl(1.2, 1.3, 0.9, 0x8a8578, 6.5, 0.45, -17.5, ex, 16);
+      const hw = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.2, 14), new THREE.MeshStandardMaterial({ color: 0x2a7a9a, emissive: 0x1a5a7a, emissiveIntensity: 0.7, roughness: 0.1 }));
+      hw.position.set(6.5, 0.85, -17.5);
+      ex.add(hw);
+      const hl = new THREE.PointLight(0x60c0e0, 5, 6);
+      hl.position.set(6.5, 1.2, -17.5);
+      ex.add(hl);
+      wall(5.2, 7.8, -18.8, -16.2);
+    }
+    // string light poles around the terrace — cafe strands overhead
+    for (const [px4, pz4] of [[-10, -12], [10, -12], [-10, -19], [10, -19]]) {
+      cyl(0.05, 0.07, 3.0, 0x2a2a2e, px4, 1.5, pz4, ex, 7);
+      wall(px4 - 0.15, px4 + 0.15, pz4 - 0.15, pz4 + 0.15);
+    }
+    const strM2 = new THREE.MeshBasicMaterial({ color: 0xffc060 });
+    for (let si2 = 0; si2 < 40; si2++) {
+      const t2 = si2 / 40;
+      // strands across: pole to pole with droop
+      for (const [ax2, az2, bx3, bz3] of [[-10, -12, 10, -12], [-10, -19, 10, -19], [-10, -12, -10, -19], [10, -12, 10, -19]]) {
+        const lx2 = ax2 + (bx3 - ax2) * t2;
+        const lz2 = az2 + (bz3 - az2) * t2;
+        const droop2 = Math.sin(t2 * Math.PI) * -0.5;
+        const bl2 = new THREE.Mesh(new THREE.SphereGeometry(0.04, 5, 4), strM2);
+        bl2.position.set(lx2, 2.9 + droop2, lz2);
+        ex.add(bl2);
+      }
+    }
+    const tl2 = new THREE.PointLight(0xffc890, 8, 14);
+    tl2.position.set(0, 2.5, -15);
+    ex.add(tl2);
+    // loungers stacked for winter + a covered grill
+    for (const [lx4, lz4] of [[-8, -13], [-6.5, -13]]) {
+      box(0.7, 0.3, 1.8, 0x6a6a5a, lx4, 0.15, lz4, ex);
+    }
+    wall(-8.6, -5.9, -14, -12);
+    // grill with cover at the terrace edge
+    cyl(0.35, 0.3, 0.8, 0x2a2a2e, 11, 0.4, -13, ex, 12);
+    wall(10.5, 11.5, -13.5, -12.5);
+    // rear yard — dark lawn, trees silhouettes, fence
+    // (ground already covers; add fence line)
+    for (let fi4 = 0; fi4 < 18; fi4++) {
+      box(0.12, 1.1, 0.12, 0x3a3a34, -20 + fi4 * 2.3, 0.55, -34, ex);
+    }
+    box(40, 0.08, 0.08, 0x3a3a34, 0, 0.9, -34, ex);
+    wall(-21, 21, -34.3, -33.7);
+  }
+
+
+  // ============================================================
+  // PEOPLE — the Ben Davids host; the whole crew is here.
+  // ============================================================
+  let hero = makePerson({ ...playerIdentity(faces), photo: faces[localStorage.getItem('cp-character') || 'christian'] || faces.christian });
+  hero.group.position.set(5.5, 0, 26);
+  hero.group.rotation.y = Math.PI;
+  scene.add(hero.group);
+
+  function npc(opts, x, z, ry, parent = IN) {
+    const p = makePerson(opts);
+    p.group.position.set(x, 0, z);
+    p.group.rotation.y = ry;
+    parent.add(p.group);
+    return p;
+  }
+  // hosts — ari in a navy blazer + dalia in a red dress (party!)
+  const ari = npc({ skin: 0xd8a878, hair: 0x3a3230, hairStyle: 'receding', top: 0x2a3a5a, bottom: 0x3a3a42, outfit: 'jacket' }, 1.0, 3.6, Math.PI);
+  const dalia = npc({ skin: 0xe8c098, hair: 0x4a2e1a, hairStyle: 'long', top: 0x8a1a28, bottom: 0x8a1a28, outfit: 'dress' }, -0.5, -7.0, 0.6);
+  // guests — the crew, faces included
+  const carmenP = npc({ ...playerIdentity(faces), photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 7.6, -7.6, Math.PI);
+  const hectorP = npc({ ...playerIdentity(faces), photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 8.6, -9.3, 0);
+  const stacyP = npc({ ...playerIdentity(faces), photo: faces.stacy, hairStyle: 'long' }, -10.3, -6.8, 0.8);
+  const oliviaP = npc({ ...playerIdentity(faces), photo: faces.olivia, hairStyle: 'bun' }, -9.4, -7.0, -0.6);
+  const kylieP = npc({ ...playerIdentity(faces), photo: faces.kylie, hairStyle: 'long', top: 0xc02828 }, -8.2, 4.0, -1.2);
+  const treP = npc({ ...playerIdentity(faces), photo: faces.tre }, 11.5, 3.6, Math.PI * 0.75);
+
+  const interactions = new Interactions(scene);
+  const pickups = new Pickups(scene);
+  const guide = new GuideMarker(scene);
+  const player = new PlayerController(hero, input, bounds);
+  const followCam = new FollowCam(camera);
+  followCam.setRoom(-25, 25, -40, 32);
+  followCam.snap(hero.group.position, hero.group.rotation.y);
+
+  // outer perimeter — keep the player in the yard
+  wall(-26, 26, 31, 33);
+  wall(-26, 26, -33.9, -33.5);
+  wall(-26, -24.5, -34, 32);
+  wall(24.5, 26, -34, 32);
+  // house side walls exterior blocking (can't clip through the house corners)
+  wall(-15.2, 15.2, 7.9, 8.3);   // front facade line EXCEPT doorway handled by interior walls
+  // — actually the doorway x 0.7..2.3 must pass: replace with two segs
+  bounds.pop();
+  wall(-15.2, 0.6, 7.9, 8.35);
+  wall(2.4, 15.2, 7.9, 8.35);
+  // rear wall exterior line with its two doorways
+  wall(-15.2, -1.15, -10.35, -9.9);
+  wall(1.15, 7.9, -10.35, -9.9);
+  wall(9.3, 15.2, -10.35, -9.9);
+  // side walls
+  wall(-15.3, -12.8, -10.3, 8.3);
+  wall(13.8, 15.3, -10.3, 8.3);
+
+  // ============ QUEST STATE — the bartender crisis ============
+  const quest = { started: false, wine: false, bourbon: false, mixers: false, done: false };
+
+  // ============ INTERACTIONS ============
+  // ari welcomes you at the door
+  let ariGreeted = false;
+  interactions.add({
+    pos: new THREE.Vector3(1.0, 0, 3.6), radius: 2.4, label: 'Talk to Ari Ben David',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      ari.group.rotation.y = Math.atan2(hero.group.position.x - ari.group.position.x, hero.group.position.z - ari.group.position.z);
+      if (!ariGreeted) {
+        ariGreeted = true;
+        await dialogue.play([
+          { speaker: 'Ari', text: 'You made it! Welcome to the Ben David Casa — the annual Christmas party, twelfth year running. Coat goes anywhere, cold goes outside!' },
+          { speaker: 'Ari', text: 'Everything is perfect. The tree is perfect, the food is perfect, Dalia is perfect. One small thing. The bartender... never showed.' },
+          { speaker: 'Ari', text: 'Hector was supposed to confirm him. Hector is in the sunroom. Standing behind an empty bar. Doing a very good impression of a man who is not panicking.' },
+        ]);
+        setObjective('find hector at the bar in the sunroom — back of the house, past the kitchen.');
+        guide.setTarget(8, -7.5);
+      } else if (!quest.done) {
+        await dialogue.play([
+          { speaker: 'Ari', text: quest.started ? 'The bar situation — any progress? The Schwartzes are drinking ICE WATER, friend. Ice water.' : 'Hector. Sunroom. Empty bar. Save us all.' },
+        ]);
+      } else {
+        await dialogue.play([
+          { speaker: 'Ari', text: 'You did it! The bar is alive! Twelfth annual — the best one yet. Eat, drink, the hot tub is technically open if you are braver than me.' },
+        ]);
+      }
+      player.frozen = false;
+    },
+  });
+
+  // hector at the bar — the quest giver
+  interactions.add({
+    pos: new THREE.Vector3(8.6, 0, -9.3), radius: 2.2, label: 'Talk to Hector',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      hectorP.group.rotation.y = Math.atan2(hero.group.position.x - hectorP.group.position.x, hero.group.position.z - hectorP.group.position.z);
+      if (!quest.started) {
+        quest.started = true;
+        await dialogue.play([
+          { speaker: 'Hector', text: 'Okay. OKAY. Before you say anything — I called the bartender. I absolutely called him. I left a voicemail. ...On Tuesday. At his shop. Which is closed Tuesdays.' },
+          { speaker: 'Carmen', text: 'Hector. The annual Christmas party. The ONE job. Ari trusted you with the ONE job.' },
+          { speaker: 'Hector', text: 'We fix this. You and me — we ARE the bar now. Three things: the good wine from the dining room cabinet, the bourbon from the family room shelf, and the mixers Dalia stashed in the kitchen fridge. GO.' },
+        ]);
+        setObjective('stock the bar: wine (dining room), bourbon (family room), mixers (kitchen fridge).');
+      } else if (!quest.done) {
+        const have = [quest.wine, quest.bourbon, quest.mixers].filter(Boolean).length;
+        if (have === 3) {
+          quest.done = true;
+          await dialogue.play([
+            { speaker: 'Hector', text: 'THE WINE. THE BOURBON. THE MIXERS. Mira — look at this bar. LOOK AT IT. We are not a disaster. We are a SPEAKEASY.' },
+            { speaker: 'Carmen', text: 'You are a bartender who cannot make a martini, but yes — the bar looks beautiful. ...I will make the martinis. Everyone — BAR IS OPEN!' },
+            { speaker: 'Hector', text: 'To the annual Christmas party! And to voicemails — may they always be answered eventually!' },
+          ]);
+          setObjective('the bar is open! enjoy the party — the tree, the fire, the hot tub if you dare.');
+          sfxChime();
+          try { localStorage.setItem('cp-bendavid-bar', '1'); } catch {}
+        } else {
+          await dialogue.play([
+            { speaker: 'Hector', text: `You have ${have} of 3. ${!quest.wine ? 'Wine — dining room cabinet. ' : ''}${!quest.bourbon ? 'Bourbon — family room shelf by the fireplace. ' : ''}${!quest.mixers ? 'Mixers — kitchen fridge. ' : ''}The Schwartzes wait for NO ONE.` },
+          ]);
+        }
+      } else {
+        await dialogue.play([
+          { speaker: 'Hector', text: 'You know what I learned tonight? The bar was inside us all along. ...No wait — the bottles. The bottles were inside the house all along. Carmen, am I philosophical or dehydrated?' },
+        ]);
+      }
+      player.frozen = false;
+    },
+  });
+
+  // carmen at the bar
+  interactions.add({
+    pos: new THREE.Vector3(7.6, 0, -7.6), radius: 1.9, label: 'Talk to Carmen',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      carmenP.group.rotation.y = Math.atan2(hero.group.position.x - carmenP.group.position.x, hero.group.position.z - carmenP.group.position.z);
+      await dialogue.play(quest.done ? [
+        { speaker: 'Carmen', text: 'Martini? Of course I learned bartending — after the fourth year of Hector "confirming" vendors, a wife learns things. Sit. Drink. Merry Christmas, mijo.' },
+      ] : [
+        { speaker: 'Carmen', text: 'Twelve years we come to this party. TWELVE. And every year my husband has one job and every year — one small disaster. One year the caterer went to the wrong Ben David house. There is only ONE Ben David house.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+
+  // QUEST ITEMS — the three bottles
+  interactions.add({
+    pos: new THREE.Vector3(6, 0, 7.2), radius: 1.7, label: 'Take the good wine',
+    action: async () => {
+      sfxChime();
+      if (!quest.started) { showObjective("the good wine — ari's reserve. better not touch it without a reason.", 2500); return; }
+      if (quest.wine) { showObjective('already got the wine.', 1500); return; }
+      quest.wine = true;
+      sfxChime();
+      showObjective('🍷 got the reserve wine! (check the family room + kitchen fridge)', 3000);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-12.2, 0, -6.4), radius: 1.8, label: 'Take the bourbon',
+    action: async () => {
+      sfxChime();
+      if (!quest.started) { showObjective('a very serious bottle of bourbon on the shelf. hands off — for now.', 2500); return; }
+      if (quest.bourbon) { showObjective('already got the bourbon.', 1500); return; }
+      quest.bourbon = true;
+      sfxChime();
+      showObjective('🥃 got the bourbon! (check the dining room + kitchen fridge)', 3000);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-3.4, 0, -1.4), radius: 1.8, label: 'Raid the fridge for mixers',
+    action: async () => {
+      sfxChime();
+      if (!quest.started) {
+        player.frozen = true;
+        await dialogue.play([{ speaker: 'Dalia', text: 'Fridge is for the party, hun! If Hector sent you — tell him the mixers are right here waiting. If he did NOT send you, the answer is still yes but with judgment.' }]);
+        player.frozen = false;
+        return;
+      }
+      if (quest.mixers) { showObjective('already got the mixers.', 1500); return; }
+      quest.mixers = true;
+      sfxChime();
+      showObjective('🥤 got the mixers! (check the dining room + family room)', 3000);
+    },
+  });
+
+  // dalia in the kitchen
+  interactions.add({
+    pos: new THREE.Vector3(-0.5, 0, -7.0), radius: 2.2, label: 'Talk to Dalia Ben David',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      dalia.group.rotation.y = Math.atan2(hero.group.position.x - dalia.group.position.x, hero.group.position.z - dalia.group.position.z);
+      await dialogue.play(quest.done ? [
+        { speaker: 'Dalia', text: 'Look at this house! Full! Happy! Loud! This is what the big kitchen is FOR. Twelve years of this party and it still makes me cry a little. Eat something — you are too skinny.' },
+      ] : [
+        { speaker: 'Dalia', text: 'Welcome, welcome! Kitchen is mine — everything else is Ari\'s problem. The latkes are fresh, the ham is glazed, and the island seats three but holds seven. That is a challAH not a challenge. Ha!' },
+      ]);
+      player.frozen = false;
+    },
+  });
+
+  // stacy + olivia by the tree
+  interactions.add({
+    pos: new THREE.Vector3(-10.3, 0, -6.8), radius: 1.9, label: 'Talk to Stacy',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      stacyP.group.rotation.y = Math.atan2(hero.group.position.x - stacyP.group.position.x, hero.group.position.z - stacyP.group.position.z);
+      await dialogue.play([
+        { speaker: 'Stacy', text: 'This tree is FIVE METERS. I measured with my eyes. The Ben Davids do not mess around — there is a BALCONY inside their living room. My family\'s whole basement could fit in this one room.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-9.4, 0, -7.0), radius: 1.9, label: 'Talk to Olivia',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      oliviaP.group.rotation.y = Math.atan2(hero.group.position.x - oliviaP.group.position.x, hero.group.position.z - oliviaP.group.position.z);
+      await dialogue.play([
+        { speaker: 'Olivia', text: 'I counted the ornaments. Twenty-six on the tree, nine presents, four stockings. The wood paneling is original 1979. This house is a MUSEUM of tasteful money and I am here for it.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+
+  // kylie in the living room
+  interactions.add({
+    pos: new THREE.Vector3(-8.2, 0, 4.0), radius: 1.9, label: 'Talk to Kylie',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      kylieP.group.rotation.y = Math.atan2(hero.group.position.x - kylieP.group.position.x, hero.group.position.z - kylieP.group.position.z);
+      await dialogue.play([
+        { speaker: 'Kylie', text: 'The horse painting?? Over the sofa??? OBSESSED. This is exactly the energy I want at thirty. Marble fireplace, giant horse, no notes. Also the fire is REAL fire — the Ben Davids went full winter.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+
+  // tre in the dining room
+  interactions.add({
+    pos: new THREE.Vector3(11.5, 0, 3.6), radius: 2.0, label: 'Talk to Tre',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      treP.group.rotation.y = Math.atan2(hero.group.position.x - treP.group.position.x, hero.group.position.z - treP.group.position.z);
+      await dialogue.play([
+        { speaker: 'Tre', text: 'Eight chairs, one table, zero empty plates. Dalia told me the china cabinet is older than the house. I am guarding it. Someone has to guard the china. This is important work.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+
+  // flavor interactions
+  interactions.add({
+    pos: new THREE.Vector3(-11.5, 0, -8.2), radius: 2.2, label: 'Admire the tree',
+    action: async () => {
+      sfxChime();
+      showObjective('🎄 five meters of christmas. the star is doing its absolute best.', 3000);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-12.2, 0, -4), radius: 1.9, label: 'Warm up by the fire',
+    action: async () => {
+      sfxChime();
+      showObjective('🔥 real fire. real stockings. the ben davids do christmas properly.', 3000);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-12.2, 0, 4.5), radius: 1.8, label: 'The marble fireplace',
+    action: async () => {
+      sfxChime();
+      showObjective('white marble, real fire, a mirror that has seen things. gorgeous.', 3000);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(6.5, 0, -17.5), radius: 2.4, label: 'The hot tub',
+    action: async () => {
+      sfxChime();
+      showObjective('♨️ steaming into the winter night. it is 24°F out here. tempting though.', 3500);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-2, 0, -21.5), radius: 2.4, label: 'The saltwater pool',
+    action: async () => {
+      sfxChime();
+      showObjective('the pool glows like a sapphire in the snow. summer feels very far away.', 3200);
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(1.5, 0, 4.6), radius: 1.6, label: 'The foyer table',
+    action: async () => {
+      sfxChime();
+      showObjective('white flowers, tiny tree, and the best-smelling foyer in potomac.', 3000);
+    },
+  });
+
+  // mistletoe in the foyer arch — the gag
+  {
+    ball(0.09, 0x2a6a3a, -2, 2.45, 4.8, IN);
+    ball(0.04, 0xf0f0f0, -2.05, 2.5, 4.82, IN);
+    interactions.add({
+      pos: new THREE.Vector3(-2, 0, 4.8), radius: 1.3, label: 'The mistletoe',
+      action: async () => {
+        sfxChime();
+        showObjective('🌿 mistletoe. you look around. kylie whistles innocently at the horse painting.', 3200);
+      },
+    });
+  }
+
+  setObjective('the ben david casa — christmas party! walk up the circular drive and say hi to ari.');
+  guide.setTarget(1.5, 4);
+
+
+  // ============================================================
+  return {
+    update(dt) {
+      window.__sceneHooks = { interactions, player, christian: hero, self: this };
+      // per-room camera zones
+      {
+        const px = hero.group.position.x, pz = hero.group.position.z;
+        let zone = 'out';
+        if (pz < 8.5 && pz > 2 && px > -13 && px < 14.5) {
+          if (px < -2) zone = 'living';
+          else if (px < 5) zone = 'foyer';
+          else zone = 'dining';
+        } else if (pz <= 2 && pz > -10.4 && px > -13.4 && px < 14.4) {
+          if (px < -4) zone = 'family';
+          else if (px < 4) zone = 'kitchen';
+          else zone = 'sunroom';
+        } else if (pz <= -10.4) zone = 'terrace';
+        if (zone !== this._camZone) {
+          this._camZone = zone;
+          const Z = {
+            living: [-12.8, -2.2, 2.2, 7.8],
+            foyer: [-2.2, 5.2, 2.2, 7.8],
+            dining: [5.2, 13.8, 2.2, 7.8],
+            family: [-12.8, -4.2, -9.8, 1.9],
+            kitchen: [-3.9, 3.9, -9.8, 1.9],
+            sunroom: [4.2, 13.7, -9.8, 1.9],
+            terrace: [-20, 20, -33, -10],
+            out: [-25, 25, -40, 32],
+          }[zone];
+          const tall = zone === 'foyer' || zone === 'family';
+          followCam.setRoom(Z[0], Z[1], Z[2], Z[3], zone === 'out' || zone === 'terrace' ? 7 : tall ? 6.5 : 2.9);
+          try {
+            if (window.__music && window.__music.scene !== 'bendavid') window.__music.play('bendavid');
+          } catch {}
+        }
+      }
+      player.update(dt);
+      followCam.update(dt, hero.group.position);
+      pickups.update(dt, hero.group.position);
+      guide.update(dt, hero.group.position);
+      const t = performance.now() / 1000;
+      // idle animations — living party
+      ari.animateIdle(t);
+      dalia.animateIdle(t + 1);
+      carmenP.animateIdle(t + 0.5);
+      hectorP.animateIdle(t + 1.5);
+      stacyP.animateIdle(t + 0.3);
+      oliviaP.animateIdle(t + 0.8);
+      kylieP.animateIdle(t + 1.2);
+      treP.animateIdle(t + 0.6);
+      // snow drift
+      {
+        const pos = snow.geometry.attributes.position;
+        for (let i = 0; i < snowCount; i++) {
+          let y = pos.array[i * 3 + 1] - dt * 1.2;
+          if (y < 0) y = 14;
+          pos.array[i * 3 + 1] = y;
+          pos.array[i * 3] += Math.sin(t + i) * dt * 0.25;
+        }
+        pos.needsUpdate = true;
+      }
+      // tree light twinkle
+      if (window.__treeRef && Math.floor(t * 3) % 2 === 0) {
+        window.__treeRef.rotation.y += dt * 0.03;
+      }
+      const nearI = interactions.nearest(hero.group.position);
+      const promptEl = document.getElementById('interact-prompt');
+      if (nearI && !player.frozen) {
+        promptEl.textContent = ('ontouchstart' in window ? 'tap — ' : 'E — ') + nearI.label;
+        promptEl.classList.remove('hidden');
+      } else if (promptEl) promptEl.classList.add('hidden');
+      if (input.consumeInteract() && nearI && !player.frozen) nearI.action();
+    },
+  };
+}

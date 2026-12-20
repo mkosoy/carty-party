@@ -358,6 +358,7 @@ async function startGame(sceneName) {
     hopkins: (await import('./scenes/hopkins.js')).hopkinsScene,
     yogi: (await import('./scenes/yogi.js')).yogiScene,
     stacyhouse: (await import('./scenes/stacyhouse.js')).stacyhouseScene,
+    bendavid: (await import('./scenes/bendavid.js')).bendavidScene,
   };
   music.play(sceneName || 'airport');
   loop();

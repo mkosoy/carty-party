@@ -1737,7 +1737,24 @@ export async function bendavidScene(game) {
       // snowy yard visible through glass — pale blue night glow
       box(0.04, 1.1, 0.72, 0x8aa8c8, 21.36, 1.9, wz, IN).material = new THREE.MeshBasicMaterial({ color: 0x4a6488 });
     }
-    // bench at the foot of the bed
+    // bedroom finishing — art over the headboard, curtains, ceiling pendant
+    box(0.9, 0.6, 0.05, 0xc8a038, 18.6, 2.2, 1.16, IN);
+    box(0.76, 0.48, 0.04, 0x7a8a9a, 18.6, 2.2, 1.19, IN);
+    // curtains framing the east windows
+    for (const cw of [2.6, 6.6]) {
+      box(0.06, 1.5, 0.22, 0x8a9a7a, 21.35, 1.85, cw - 0.62, IN);
+      box(0.06, 1.5, 0.22, 0x8a9a7a, 21.35, 1.85, cw + 0.62, IN);
+    }
+    // brass pendant over the bed
+    cyl(0.02, 0.02, 0.5, 0x8a8a8e, 18.6, 3.2, 2.6, IN, 6);
+    const pnd = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.26, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8a038, roughness: 0.3, metalness: 0.5, side: THREE.DoubleSide }));
+    pnd.position.set(18.6, 2.9, 2.6);
+    IN.add(pnd);
+    ball(0.05, 0xffe8c0, 18.6, 2.82, 2.6, IN);
+    // soft wall color — warm greige accent wall behind the bed
+    box(6.9, 3.4, 0.04, 0xd8cfc0, 17.9, 1.7, 1.13, IN);
+
+        // bench at the foot of the bed
     box(1.6, 0.35, 0.45, 0x6a5a6a, 15.9, 0.18, 4.1, IN);
     wall(15.1, 16.7, 3.9, 4.35);
     // dresser with mirror + a small christmas tree on it — party month

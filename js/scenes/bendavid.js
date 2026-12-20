@@ -2455,9 +2455,9 @@ export async function bendavidScene(game) {
     // toy shelf with books + bins
     box(1.6, 1.1, 0.35, 0x8a6a48, 5.5, 0.55, uz0 + 11.3, IN);
     for (let sh = 0; sh < 3; sh++) box(1.5, 0.03, 0.32, 0x6a4a2e, 5.5, 0.3 + sh * 0.35, uz0 + 11.3, IN);
-    for (let bk = 0; bk < 8; bk++) box(0.05, 0.22, 0.16, [0xc02828, 0x2a6a3a, 0xc8a038, 0x3a5a8a][bk % 4], 4.95 + bk * 0.09, 0.72, uz0 + 11.3, IN);
-    box(0.35, 0.22, 0.28, 0xc02828, 6.15, 0.46, uz0 + 11.28, IN);   // toy bins
-    box(0.35, 0.22, 0.28, 0x2a6a3a, 5.7, 0.46, uz0 + 11.28, IN);
+    for (let bk = 0; bk < 8; bk++) box(0.05, 0.22, 0.16, [0xc02828, 0x2a6a3a, 0xc8a038, 0x3a5a8a][bk % 4], 4.95 + bk * 0.09, 0.72, uz0 + 11.04, IN);
+    box(0.35, 0.22, 0.28, 0xc02828, 6.15, 0.46, uz0 + 11.02, IN);   // toy bins
+    box(0.35, 0.22, 0.28, 0x2a6a3a, 5.7, 0.46, uz0 + 11.02, IN);
     wall(4.6, 6.4, uz0 + 11.05, uz0 + 11.55);
     // kids drawings taped to the wall — crayon houses + families
     for (const [drx, dry] of [[3.0, 1.6], [4.0, 1.75], [7.2, 1.65]]) {
@@ -2542,6 +2542,22 @@ export async function bendavidScene(game) {
     for (const [lx, lz2] of [[-6, bz0+4], [0, bz0+4], [6, bz0+4], [-6, bz0+10], [0, bz0+10], [6, bz0+10], [-6, bz0+16], [0, bz0+16], [6, bz0+16]]) {
       cyl(0.09, 0.09, 0.03, 0xd8d4cc, lx, 3.29, lz2, BSMT, 10);
       ball(0.05, 0xfff0d0, lx, 3.27, lz2, BSMT);
+    }
+    // finish pass — chair rail + wainscot warmth so walls don't read bare
+    box(22, 0.06, 0.05, 0xb0a490, 0.5, 1.05, bz0 + 0.16, BSMT);
+    box(22, 0.06, 0.05, 0xb0a490, 0.5, 1.05, bz0 + 19.84, BSMT);
+    box(0.05, 0.06, 20, 0xb0a490, -10.32, 1.05, bz0 + 10, BSMT);
+    box(0.05, 0.06, 20, 0xb0a490, 11.32, 1.05, bz0 + 10, BSMT);
+    // acoustic panels flanking the sim screen — dark green tile grid like real sim rooms
+    for (let ap = 0; ap < 6; ap++) {
+      box(0.55, 0.55, 0.06, 0x2a4034, 1.2 + (ap % 3) * 0.65, 2.4 + Math.floor(ap / 3) * 0.65, bz0 + 0.2, BSMT);
+      box(0.55, 0.55, 0.06, 0x2a4034, 6.6 + (ap % 3) * 0.65, 2.4 + Math.floor(ap / 3) * 0.65, bz0 + 0.2, BSMT);
+    }
+    // framed golf prints on the east wall — course photography
+    for (const [gy, gz] of [[1.9, bz0 + 5], [1.9, bz0 + 8], [1.9, bz0 + 11]]) {
+      box(0.05, 0.7, 0.9, 0x3a2c1e, 11.28, gy, gz, BSMT);
+      box(0.04, 0.56, 0.76, 0x7ab0d8, 11.26, gy, gz, BSMT);
+      box(0.03, 0.2, 0.76, 0x4a8a3a, 11.25, gy - 0.18, gz, BSMT);
     }
     const bl1 = new THREE.PointLight(0xffe8c8, 11, 14);
     bl1.position.set(0.5, 2.9, bz0 + 10);

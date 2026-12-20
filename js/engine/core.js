@@ -93,7 +93,12 @@ export class FollowCam {
     const obs = window.__playerBounds;
     if (obs && obs.length) {
       let guard = 0;
-      const inside = (p) => p.y < 1.55 && obs.some((b) => p.x > b.minX - 0.15 && p.x < b.maxX + 0.15 && p.z > b.minZ - 0.15 && p.z < b.maxZ + 0.15);
+      const inside = (p) => obs.some((b) => {
+        if (p.x < b.minX - 0.15 || p.x > b.maxX + 0.15 || p.z < b.minZ - 0.15 || p.z > b.maxZ + 0.15) return false;
+        const bw = b.maxX - b.minX, bd = b.maxZ - b.minZ;
+        const wallish = b.tall || (Math.min(bw, bd) <= 0.8 && Math.max(bw, bd) >= 1.8);
+        return wallish ? p.y < 2.9 : p.y < 1.55;
+      });
       while (inside(desired) && guard < 12) {
         desired.lerp(target.clone().add(new THREE.Vector3(0, 1.8, 0)), 0.28);
         guard++;

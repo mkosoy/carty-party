@@ -1934,8 +1934,26 @@ export async function bendavidScene(game) {
     for (let gi3 = 0; gi3 < 10; gi3++) ball(0.05, 0x1e4a26, -2.5 + gi3 * 0.55, 1.35, uz0 - 0.15, IN);
     // the two-story overlook illusion — warm depth behind the railing: distant wall,
     // hanging chandelier, party glow from below, the top of the big tree
-    box(16, 8, 0.2, 0x6a5a48, 0, 2.5, uz0 - 9, IN);
-    box(16, 3, 0.2, 0x4a3e32, 0, -0.5, uz0 - 8.9, IN);
+    box(18, 9, 0.2, 0xe8e0d0, 0, 2.0, uz0 - 9, IN);          // far wall — warm cream like the foyer
+    box(18, 1.1, 0.24, 0xf6f4ee, 0, -1.6, uz0 - 8.9, IN);     // wainscot band below
+    box(18, 0.5, 0.22, 0x8a6a48, 0, -0.95, uz0 - 8.88, IN);   // chair rail wood trim
+    // big window in the far wall — snow falling outside, moonlit
+    box(2.6, 2.2, 0.1, 0xf2f2ee, 2.8, 1.6, uz0 - 8.85, IN);
+    box(2.3, 1.9, 0.08, 0x2a3a52, 2.8, 1.6, uz0 - 8.8, IN).material = new THREE.MeshBasicMaterial({ color: 0x35496b });
+    box(0.06, 1.9, 0.09, 0xf2f2ee, 2.8, 1.6, uz0 - 8.82, IN);
+    box(2.3, 0.06, 0.09, 0xf2f2ee, 2.8, 1.6, uz0 - 8.82, IN);
+    ball(0.09, 0xf4f0e0, 3.6, 2.3, uz0 - 8.7, IN);            // the moon
+    // snow streaks outside the far window
+    for (let sn = 0; sn < 14; sn++) {
+      ball(0.02, 0xf0f4f8, 1.8 + Math.random() * 2.0, 0.8 + Math.random() * 1.8, uz0 - 8.7, IN);
+    }
+    // framed landscape art left of the window — gold frame
+    box(1.3, 1.0, 0.06, 0xc8a038, -1.5, 1.7, uz0 - 8.86, IN);
+    box(1.1, 0.8, 0.05, 0x4a6a52, -1.5, 1.7, uz0 - 8.83, IN);
+    // wall sconces flanking — warm pools of light
+    for (const sx2 of [-4.5, 5.5]) {
+      ball(0.07, 0xffe0a0, sx2, 2.2, uz0 - 8.8, IN);
+    }
     // chandelier — brass ring with candle bulbs hanging mid-air
     const chRing = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.05, 8, 20), mat(0xc8a038));
     chRing.rotation.x = Math.PI / 2;

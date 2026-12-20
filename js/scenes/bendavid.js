@@ -1916,7 +1916,8 @@ export async function bendavidScene(game) {
     addCeil(17, 5.4, 0, 3.45, uz0 + 2.2);
     // hall walls
     wall(-8.5, 8.5, uz0 - 0.55, uz0 - 0.25);         // invisible railing collision — the overlook stays OPEN
-    wseg(17, 3.4, 0.3, 0, 1.7, uz0 + 4.8, wallM);   // front wall (doors here)
+    wseg(4.7, 3.4, 0.3, -6.15, 1.7, uz0 + 4.8, wallM);  // front wall west of the guest opening
+    wseg(10.7, 3.4, 0.3, 3.15, 1.7, uz0 + 4.8, wallM);  // front wall east of the guest opening
     wseg(0.3, 3.4, 5.4, -8.4, 1.7, uz0 + 2.2, wallM);
     wseg(0.3, 3.4, 5.4, 8.4, 1.7, uz0 + 2.2, wallM);
     // runner rug + console with candles + framed photos

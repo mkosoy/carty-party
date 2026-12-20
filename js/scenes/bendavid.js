@@ -5,7 +5,7 @@ import { FollowCam, PlayerController, Interactions, showObjective, setObjective,
 import { woodFloor, carpet, brickWall, nightSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
 
 // ============================================================
-// BEN DAVID CASA — 10812 S Glen Rd, Potomac MD. The annual
+// BENSIMON CASA — 10812 S Glen Rd, Potomac MD. The annual
 // Christmas party. Rebuilt from the Zillow listing: two-story
 // white foyer, living room with the marble fireplace, formal
 // dining with the gold chandelier, white kitchen with the big
@@ -212,6 +212,16 @@ export async function bendavidScene(game) {
   for (const [wx, wy] of [[-12, 1.8], [-9.5, 1.8], [-7, 1.8], [-12, 4.6], [-9.5, 4.6], [-7, 4.6], [-3.5, 4.6], [6, 4.6], [8.5, 1.8], [11, 1.8], [13.2, 1.8], [8.5, 4.6], [11, 4.6], [-3.5, 1.8]]) {
     litWindow(wx, wy, 8.4);
   }
+  // wreaths on every ground-floor front window — classic potomac christmas
+  for (const wx of [-12, -9.5, -7, -3.5, 8.5, 11, 13.2]) {
+    const wr2 = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 7, 14), mat(0x1e4a26));
+    wr2.position.set(wx, 1.9, 8.52);
+    ex.add(wr2);
+    ball(0.05, 0xc02828, wx, 1.64, 8.55, ex);
+    for (let wi2 = 0; wi2 < 5; wi2++) {
+      ball(0.035, 0xffc060, wx + Math.cos(wi2 * 1.26) * 0.3, 1.9 + Math.sin(wi2 * 1.26) * 0.3, 8.55, ex);
+    }
+  }
   // two-story foyer window over the door — arched hint
   box(1.6, 2.4, 0.1, 0xf2f2ee, 1.5, 5.0, 8.4, ex);
   const fw = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.1), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
@@ -237,9 +247,10 @@ export async function bendavidScene(game) {
     // bushes with nets of lights along the facade
     for (const bx of [-5.5, -2, 5, 6.8]) {
       ball(0.75, 0x24402a, bx, 0.55, 8.9, ex);
-      for (let li = 0; li < 7; li++) {
-        const a = li * 0.9;
-        ball(0.04, 0xffc060, bx + Math.cos(a) * 0.6, 0.5 + li * 0.09, 8.9 + Math.sin(a) * 0.5, ex);
+      for (let li = 0; li < 14; li++) {
+        const a = li * 1.7;
+        const bulb = ball(0.06, 0xffc060, bx + Math.cos(a) * 0.62, 0.28 + li * 0.06, 8.9 + Math.sin(a) * 0.55, ex);
+        bulb.material = new THREE.MeshBasicMaterial({ color: li % 3 === 0 ? 0xffe8a0 : 0xffc060 });
       }
       wall(bx - 0.7, bx + 0.7, 8.5, 9.3);
     }
@@ -1009,6 +1020,34 @@ export async function bendavidScene(game) {
       const st = box(0.06, 0.35, 0.16, sz === -4.2 ? 0xc02828 : 0x2a6a3a, -12.15, 1.05, sz, IN);
       box(0.07, 0.09, 0.17, 0xf4f0e0, -12.15, 1.2, sz, IN);
     }
+    // big flatscreen over the mantel — the big game is on, volume low under the party noise
+    {
+      box(0.1, 1.15, 2.0, 0x0a0a0c, -12.14, 2.5, -4, IN);  // bezel
+      const tvT = ctex(320, 180, (x) => {
+        x.fillStyle = '#1a5c2a'; x.fillRect(0, 0, 320, 180);
+        x.strokeStyle = '#e8e8e8'; x.lineWidth = 2;
+        for (let yl = 0; yl < 9; yl++) { x.beginPath(); x.moveTo(yl * 40, 10); x.lineTo(yl * 40, 150); x.stroke(); }
+        x.fillStyle = '#f4f4f4'; x.fillRect(0, 8, 320, 2); x.fillRect(0, 150, 320, 2);
+        // players — little dots mid-play
+        for (let pd = 0; pd < 12; pd++) {
+          x.fillStyle = pd < 6 ? '#c02828' : '#2848a0';
+          x.beginPath(); x.arc(60 + pd * 18 + (pd % 3) * 8, 45 + (pd * 23) % 90, 5, 0, 7); x.fill();
+        }
+        // score bug
+        x.fillStyle = 'rgba(10,10,14,0.92)'; x.fillRect(8, 154, 190, 24);
+        x.fillStyle = '#ffd663'; x.font = 'bold 15px Arial'; x.textAlign = 'left';
+        x.fillText('CHU 17  WOO 14   Q4 2:04', 16, 171);
+        x.fillStyle = '#e04040'; x.beginPath(); x.arc(282, 24, 7, 0, 7); x.fill();
+        x.fillStyle = '#fff'; x.font = 'bold 10px Arial'; x.fillText('LIVE', 270, 28);
+      });
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 1.05), new THREE.MeshBasicMaterial({ map: tvT }));
+      scr.position.set(-12.08, 2.5, -4);
+      scr.rotation.y = Math.PI / 2;
+      IN.add(scr);
+      const tvGlow = new THREE.PointLight(0x8098c0, 2.2, 4.5);
+      tvGlow.position.set(-11.6, 2.4, -4);
+      IN.add(tvGlow);
+    }
     wall(-13, -11.9, -5.3, -2.7);
     // wood built-in shelves flanking the fireplace — books, brass, little trees
     for (const sz2 of [-6.4, -1.6]) {
@@ -1302,7 +1341,7 @@ export async function bendavidScene(game) {
 
 
   // ============================================================
-  // PEOPLE — the Ben Davids host; the whole crew is here.
+  // PEOPLE — the Bensimons host; the whole crew is here.
   // ============================================================
   let hero = makePerson({ ...playerIdentity(faces), photo: faces[localStorage.getItem('cp-character') || 'christian'] || faces.christian });
   hero.group.position.set(5.5, 0, 26);
@@ -1361,7 +1400,7 @@ export async function bendavidScene(game) {
   // ari welcomes you at the door
   let ariGreeted = false;
   interactions.add({
-    pos: new THREE.Vector3(1.0, 0, 3.6), radius: 2.4, label: 'Talk to Ari Ben David',
+    pos: new THREE.Vector3(1.0, 0, 3.6), radius: 2.4, label: 'Talk to Ari Bensimon',
     action: async () => {
       player.frozen = true;
       sfxChime();
@@ -1369,7 +1408,7 @@ export async function bendavidScene(game) {
       if (!ariGreeted) {
         ariGreeted = true;
         await dialogue.play([
-          { speaker: 'Ari', text: 'You made it! Welcome to the Ben David Casa — the annual Christmas party, twelfth year running. Coat goes anywhere, cold goes outside!' },
+          { speaker: 'Ari', text: 'You made it! Welcome to the Bensimon Casa — the annual Christmas party, twelfth year running. Coat goes anywhere, cold goes outside!' },
           { speaker: 'Ari', text: 'Everything is perfect. The tree is perfect, the food is perfect, Dalia is perfect. One small thing. The bartender... never showed.' },
           { speaker: 'Ari', text: 'Hector was supposed to confirm him. Hector is in the sunroom. Standing behind an empty bar. Doing a very good impression of a man who is not panicking.' },
         ]);
@@ -1439,7 +1478,7 @@ export async function bendavidScene(game) {
       await dialogue.play(quest.done ? [
         { speaker: 'Carmen', text: 'Martini? Of course I learned bartending — after the fourth year of Hector "confirming" vendors, a wife learns things. Sit. Drink. Merry Christmas, mijo.' },
       ] : [
-        { speaker: 'Carmen', text: 'Twelve years we come to this party. TWELVE. And every year my husband has one job and every year — one small disaster. One year the caterer went to the wrong Ben David house. There is only ONE Ben David house.' },
+        { speaker: 'Carmen', text: 'Twelve years we come to this party. TWELVE. And every year my husband has one job and every year — one small disaster. One year the caterer went to the wrong Bensimon house. There is only ONE Bensimon house.' },
       ]);
       player.frozen = false;
     },
@@ -1487,7 +1526,7 @@ export async function bendavidScene(game) {
 
   // dalia in the kitchen
   interactions.add({
-    pos: new THREE.Vector3(-0.5, 0, -7.0), radius: 2.2, label: 'Talk to Dalia Ben David',
+    pos: new THREE.Vector3(-0.5, 0, -7.0), radius: 2.2, label: 'Talk to Dalia Bensimon',
     action: async () => {
       player.frozen = true;
       sfxChime();
@@ -1509,7 +1548,7 @@ export async function bendavidScene(game) {
       sfxChime();
       stacyP.group.rotation.y = Math.atan2(hero.group.position.x - stacyP.group.position.x, hero.group.position.z - stacyP.group.position.z);
       await dialogue.play([
-        { speaker: 'Stacy', text: 'This tree is FIVE METERS. I measured with my eyes. The Ben Davids do not mess around — there is a BALCONY inside their living room. My family\'s whole basement could fit in this one room.' },
+        { speaker: 'Stacy', text: 'This tree is FIVE METERS. I measured with my eyes. The Bensimons do not mess around — there is a BALCONY inside their living room. My family\'s whole basement could fit in this one room.' },
       ]);
       player.frozen = false;
     },
@@ -1535,7 +1574,38 @@ export async function bendavidScene(game) {
       sfxChime();
       kylieP.group.rotation.y = Math.atan2(hero.group.position.x - kylieP.group.position.x, hero.group.position.z - kylieP.group.position.z);
       await dialogue.play([
-        { speaker: 'Kylie', text: 'The horse painting?? Over the sofa??? OBSESSED. This is exactly the energy I want at thirty. Marble fireplace, giant horse, no notes. Also the fire is REAL fire — the Ben Davids went full winter.' },
+        { speaker: 'Kylie', text: 'The horse painting?? Over the sofa??? OBSESSED. This is exactly the energy I want at thirty. Marble fireplace, giant horse, no notes. Also the fire is REAL fire — the Bensimons went full winter.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+
+  // jocelin + mikey — stacy's sister and her husband, rare kid-free night out.
+  // they claim the living room fire and do not plan to move.
+  const jocelinP = npc({ photo: faces.jocelin, skin: 0xd8a882, hair: 0x14100e, hairStyle: 'long', top: 0x2a4a3a, bottom: 0x2a2a30, outfit: 'dress' }, -10.9, 5.6, 2.2);
+  const mikeyP = npc({ photo: faces.mikey, skin: 0xc89870, hair: 0x1a1410, hairStyle: 'short', top: 0x8a8a8e, bottom: 0x2c2c34, outfit: 'sweater' }, -10.9, 3.4, -2.2 + Math.PI);
+  interactions.add({
+    pos: new THREE.Vector3(-10.9, 0, 5.6), radius: 1.9, label: 'Talk to Jocelin',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      jocelinP.group.rotation.y = Math.atan2(hero.group.position.x - jocelinP.group.position.x, hero.group.position.z - jocelinP.group.position.z);
+      await dialogue.play([
+        { speaker: 'Jocelin', text: 'Hey! Yes — Stacy is my sister, the tall one doing laps of the Christmas tree. The kids are with grandma tonight. BOTH kids. All night. Do you understand what that means? It means I am standing next to a fire with a drink and NOBODY is pulling my sleeve.' },
+        { speaker: 'Jocelin', text: 'Mikey has not stopped smiling since we parked. We have two hours before someone\'s grandma sends the first photo of bedtime going wrong. Until then — we are exactly this: two people standing by a fire like fancy adults.' },
+      ]);
+      player.frozen = false;
+    },
+  });
+  interactions.add({
+    pos: new THREE.Vector3(-10.9, 0, 3.4), radius: 1.9, label: 'Talk to Mikey',
+    action: async () => {
+      player.frozen = true;
+      sfxChime();
+      mikeyP.group.rotation.y = Math.atan2(hero.group.position.x - mikeyP.group.position.x, hero.group.position.z - mikeyP.group.position.z);
+      await dialogue.play([
+        { speaker: 'Mikey', text: 'Kids are with grandma. I said it already to like four people, I do not care, I am saying it again. FIRST time in eight months I finish a sentence. Watch — I am finishing one right now. Beautiful.' },
+        { speaker: 'Mikey', text: 'Ari does this party right, man. The fire, the tree, the bar — game\'s on over the fireplace, fourth quarter, two minutes left. If the kids were here I\'d be in the car getting the forgotten lovey. Instead I am HERE. Merry Christmas to ME.' },
       ]);
       player.frozen = false;
     },
@@ -1567,7 +1637,7 @@ export async function bendavidScene(game) {
     pos: new THREE.Vector3(-12.2, 0, -4), radius: 1.9, label: 'Warm up by the fire',
     action: async () => {
       sfxChime();
-      showObjective('🔥 real fire. real stockings. the ben davids do christmas properly.', 3000);
+      showObjective('🔥 real fire. real stockings. the bensimons do christmas properly.', 3000);
     },
   });
   interactions.add({
@@ -1612,7 +1682,7 @@ export async function bendavidScene(game) {
     });
   }
 
-  setObjective('the ben david casa — christmas party! walk up the circular drive and say hi to ari.');
+  setObjective('the bensimon casa — christmas party! walk up the circular drive and say hi to ari.');
   guide.setTarget(1.5, 4);
 
 

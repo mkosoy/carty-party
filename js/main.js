@@ -95,6 +95,7 @@ fetch('assets/voice/manifest.json').then((r) => r.ok ? r.json() : null).then((m)
     'Olivia #2': f('olivia2'), 'Olivia??': f('olivia2'), 'Olivia?': f('olivia2'), 'Jim': f('jim'),
     'Mark': f('mark'), 'Kylie': f('kylie'), 'Kylie ❤️': f('kylie'), 'Tre': f('tre'),
     'The Pilot': f('pilot'), 'Dr. Fritz': f('fritz'),
+    'Jocelin': f('jocelin'), 'Mikey': f('mikey'),
   };
 }
 
@@ -106,7 +107,7 @@ async function loadFaces() {
     christian: f('christian'), stacy: f('stacy'), kylie: f('kylie'),
     olivia: f('olivia'), jim: f('jim'), mark: f('mark'),
     tre: f('tre'), olivia2: f('olivia2'), pilot: f('pilot'),
-    carmen: f('carmen'), hector: f('hector'),
+    carmen: f('carmen'), hector: f('hector'), jocelin: f('jocelin'), mikey: f('mikey'),
   };
 }
 

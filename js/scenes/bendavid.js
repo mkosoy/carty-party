@@ -245,6 +245,40 @@ export async function bendavidScene(game) {
     }
   }
   // two red bows + garland draped on the portico columns — done implicitly by wreath
+  // rear facade windows — visible from the terrace/pool, matching interior rooms
+  for (const wx of [-3.0, 3.0]) {
+    box(1.7, 1.5, 0.06, 0x2a3a48, wx, 1.9, -10.38, ex);
+    box(1.9, 0.1, 0.1, 0xf0f0ec, wx, 2.7, -10.4, ex);
+    box(1.9, 0.1, 0.1, 0xf0f0ec, wx, 1.1, -10.4, ex);
+    box(0.08, 1.5, 0.08, 0xf0f0ec, wx, 1.9, -10.42, ex);
+    box(1.7, 0.06, 0.08, 0xf0f0ec, wx, 1.9, -10.42, ex);
+  }
+  for (const wx of [-10.5, -8.5, -6.5]) {
+    box(1.5, 2.4, 0.06, 0x3a3226, wx, 1.8, -10.38, ex);
+    box(1.7, 0.1, 0.1, 0xf0f0ec, wx, 3.05, -10.4, ex);
+    box(1.7, 0.1, 0.1, 0xf0f0ec, wx, 0.55, -10.4, ex);
+    box(0.08, 2.4, 0.08, 0xf0f0ec, wx, 1.8, -10.42, ex);
+  }
+  for (let wi = 0; wi < 4; wi++) {
+    const wx = 4.6 + wi * 2.2;
+    box(1.9, 2.2, 0.06, 0x24344a, wx, 1.7, -10.38, ex);
+    box(2.0, 0.09, 0.09, 0xf0f0ec, wx, 2.85, -10.4, ex);
+    box(2.0, 0.09, 0.09, 0xf0f0ec, wx, 0.55, -10.4, ex);
+    box(0.07, 2.2, 0.07, 0xf0f0ec, wx, 1.7, -10.42, ex);
+  }
+  for (const wx of [-11, -7, -2, 3, 8, 12]) {
+    box(1.1, 1.3, 0.06, 0x1e2c3a, wx, 4.6, -10.38, ex);
+    box(1.3, 0.09, 0.09, 0xf0f0ec, wx, 5.3, -10.4, ex);
+    box(1.3, 0.09, 0.09, 0xf0f0ec, wx, 3.9, -10.4, ex);
+  }
+  box(29.5, 0.14, 0.14, 0xd8d8d2, 0, 6.55, -10.42, ex);
+  for (const dx of [-13.5, 0, 13.5]) box(0.12, 6.5, 0.12, 0xd8d8d2, dx, 3.25, -10.44, ex);
+  {
+    const dl = new THREE.PointLight(0xffd9a0, 6, 7);
+    dl.position.set(0, 1.6, -11);
+    ex.add(dl);
+  }
+
   // mature trees — bare winter branches + evergreens with snow
   function winterTree(tx, tz, s = 1, evergreen = false) {
     cyl(0.12 * s, 0.2 * s, 2.2 * s, 0x3a2e24, tx, 1.1 * s, tz, ex, 7);

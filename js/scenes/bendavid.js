@@ -821,6 +821,48 @@ export async function bendavidScene(game) {
       cyl(0.025, 0.03, 0.84, 0x4a2e1a, 6 + lx3, 0.42, 7.6 + lz3, IN, 6);
     }
     wall(5.2, 6.8, 7.35, 7.85);
+    // floor-to-ceiling built-in cabinetry wall — the listing's signature
+    // custom cabinetry, on the dining side of the foyer divider, south of the arch
+    {
+      const biM = mat(0xf4f2ec);
+      box(0.45, 3.2, 2.2, biM, 5.35, 1.6, 6.9, IN);
+      // shaker panel lines
+      for (let pi2 = 0; pi2 < 4; pi2++) {
+        box(0.02, 0.02, 2.1, 0xdcd8ce, 5.59, 0.75 + pi2 * 0.72, 6.9, IN);
+      }
+      for (const pz of [6.35, 7.45]) {
+        box(0.02, 3.0, 0.02, 0xdcd8ce, 5.59, 1.6, pz, IN);
+      }
+      // brass knobs
+      for (const [ky, kz2] of [[1.5, 6.5], [1.5, 7.3], [2.5, 6.5], [2.5, 7.3]]) ball(0.025, 0xc8a038, 5.6, ky, kz2, IN);
+      wall(5.1, 5.65, 5.75, 8.0);
+      // open display niche with glass shelves + a few pieces
+      box(0.4, 0.9, 0.9, 0x2a2620, 5.42, 1.95, 6.9, IN);
+      for (const gy2 of [1.7, 2.2]) box(0.35, 0.02, 0.8, 0x8a9498, 5.45, gy2, 6.9, IN);
+      ball(0.09, 0xd8d4c8, 5.45, 1.85, 6.7, IN);
+      cyl(0.05, 0.08, 0.22, 0x3a5a8a, 5.45, 2.35, 7.1, IN, 8);
+      const nl2 = new THREE.PointLight(0xfff0d8, 2, 2.5);
+      nl2.position.set(5.7, 2.1, 6.9);
+      IN.add(nl2);
+    }
+    // big mirror over the console — silvered with a brass frame like the photo
+    box(1.2, 0.9, 0.04, 0xb8c0c8, 6, 1.75, 7.93, IN).material = new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 0.08, metalness: 0.85 });
+    box(1.3, 0.05, 0.05, 0xc8a038, 6, 2.22, 7.94, IN);
+    box(1.3, 0.05, 0.05, 0xc8a038, 6, 1.28, 7.94, IN);
+    box(0.05, 0.95, 0.05, 0xc8a038, 5.38, 1.75, 7.94, IN);
+    box(0.05, 0.95, 0.05, 0xc8a038, 6.62, 1.75, 7.94, IN);
+    // framed black-and-white prints on the east wall — like the listing photos
+    for (const [az, ah] of [[4.6, 1.9], [6.2, 1.85]]) {
+      const pr = box(0.04, 0.75, 0.6, 0x1a1a1a, 13.93, ah, az, IN);
+      box(0.02, 0.6, 0.45, 0xe8e8e4, 13.9, ah, az, IN);
+      box(0.02, 0.35, 0.28, 0x3a3a3a, 13.88, ah, az, IN);
+    }
+    // gray-blue rug under the dining table
+    {
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.015, 2.4), new THREE.MeshStandardMaterial({ color: 0x9aa4ac, roughness: 0.95 }));
+      rug.position.set(9.5, 0.012, 5);
+      IN.add(rug);
+    }
   }
 
   // ============================================================

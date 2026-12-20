@@ -1926,9 +1926,6 @@ export async function bendavidScene(game) {
     chGlow.position.set(0, 1.9, uz0 - 4);
     IN.add(chGlow);
     // party glow rising from below — warm flicker-free wash
-    const pglow = new THREE.PointLight(0xffc890, 4, 12);
-    pglow.position.set(0, -1, uz0 - 5);
-    IN.add(pglow);
     // the top of the great tree peeking above the railing line — continuity with downstairs
     const tt2 = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.6, 8), mat(0x1e4a26));
     tt2.position.set(-3.6, 0.4, uz0 - 5.5);
@@ -2307,6 +2304,22 @@ export async function bendavidScene(game) {
   return {
     update(dt) {
       window.__sceneHooks = { interactions, player, christian: hero, self: this };
+      // mobile perf: remote-zone lights only burn gpu when the player is in that zone
+      if (!this._zoneLights) {
+        this._zoneLights = { basement: [], upstairs: [] };
+        scene.traverse((o) => {
+          if (o.isPointLight) {
+            if (o.position.z > 40 && o.position.z < 100) this._zoneLights.basement.push(o);
+            else if (o.position.z >= 100) this._zoneLights.upstairs.push(o);
+          }
+        });
+      }
+      {
+        const pz2 = hero.group.position.z;
+        const inB = pz2 > 40 && pz2 < 100, inU = pz2 >= 100;
+        for (const l of this._zoneLights.basement) l.visible = inB;
+        for (const l of this._zoneLights.upstairs) l.visible = inU;
+      }
       // per-room camera zones
       {
         const px = hero.group.position.x, pz = hero.group.position.z;

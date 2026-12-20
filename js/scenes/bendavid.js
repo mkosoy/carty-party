@@ -636,6 +636,23 @@ export async function bendavidScene(game) {
       if (gi % 2 === 0) ball(0.035, 0xffc060, gx2, gy + 0.05, 2.55, IN);
       if (gi % 3 === 0) ball(0.04, 0xc02828, gx2, gy - 0.04, 2.55, IN);
     }
+    // foyer face of the dining divider — gilt mirror, console, sconces, wainscot
+    // so the big wall behind the entry doesn't read blank
+    for (const mx of [12]) {
+      box(2.6, 0.9, 0.05, 0xf6f4ee, mx, 0.45, 2.17, IN);          // wainscot panel
+      box(1.0, 1.3, 0.06, 0xc8a038, mx, 2.1, 2.17, IN);           // gilt frame
+      box(0.86, 1.16, 0.05, 0x8a9aaa, mx, 2.1, 2.14, IN).material = new THREE.MeshStandardMaterial({ color: 0x9ab0c0, roughness: 0.05, metalness: 0.9 });  // mirror glass
+      box(1.3, 0.05, 0.35, 0x5a3a22, mx, 0.95, 2.35, IN);         // console top
+      box(0.05, 0.9, 0.05, 0x5a3a22, mx - 0.55, 0.48, 2.35, IN);
+      box(0.05, 0.9, 0.05, 0x5a3a22, mx + 0.55, 0.48, 2.35, IN);
+      cyl(0.035, 0.05, 0.22, 0xc8a038, mx - 0.75, 1.75, 2.2, IN, 8);   // sconces
+      cyl(0.035, 0.05, 0.22, 0xc8a038, mx + 0.75, 1.75, 2.2, IN, 8);
+      ball(0.05, 0xffe0b0, mx - 0.75, 1.9, 2.2, IN);
+      ball(0.05, 0xffe0b0, mx + 0.75, 1.9, 2.2, IN);
+      ball(0.09, 0x1e4a26, mx, 1.05, 2.38, IN);                   // greenery on the console
+      ball(0.05, 0xc02828, mx + 0.12, 1.08, 2.38, IN);
+      wall(mx - 0.7, mx + 0.7, 2.15, 2.55);
+    }
     // hexagonal lantern pendant — same fixture family as stacy's, scaled up
     const ch = new THREE.Group();
     const iron = mat(0x1c1c1c);

@@ -1791,6 +1791,46 @@ export async function bendavidScene(game) {
     IN.add(bdl);
     // rug runner
     box(2.8, 0.015, 1.2, 0x9aa4ac, 17, 0.012, 6.6, IN);
+    // baseboards throughout the wing — the finished-woodwork look
+    for (const [bw, bd, bx2, bz2] of [
+      [7.0, 0.05, 17.9, 8.02], [7.0, 0.05, 17.9, 1.18],
+      [0.05, 6.9, 21.32, 4.6], [0.05, 6.9, 14.28, 4.6],
+    ]) box(bw, 0.14, bd, 0xf6f4ee, bx2, 0.07, bz2, IN);
+    // bath floor — big tile squares, grout lines
+    {
+      const tileC = document.createElement('canvas');
+      tileC.width = tileC.height = 256;
+      const tx2 = tileC.getContext('2d');
+      tx2.fillStyle = '#ddd8ce'; tx2.fillRect(0, 0, 256, 256);
+      tx2.strokeStyle = '#b8b2a6'; tx2.lineWidth = 3;
+      for (let tl = 0; tl <= 4; tl++) {
+        tx2.beginPath(); tx2.moveTo(tl * 64, 0); tx2.lineTo(tl * 64, 256); tx2.stroke();
+        tx2.beginPath(); tx2.moveTo(0, tl * 64); tx2.lineTo(256, tl * 64); tx2.stroke();
+      }
+      const tileT = new THREE.CanvasTexture(tileC);
+      tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
+      tileT.repeat.set(3, 2);
+      const tileFloor = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.025, 3.3), new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.35 }));
+      tileFloor.position.set(17.9, 0.015, 6.35);
+      IN.add(tileFloor);
+    }
+    // towel warmer rack + folded white towels by the tub
+    box(0.06, 0.9, 0.5, 0xc8a038, 20.9, 1.3, 5.6, IN);
+    for (let tw2 = 0; tw2 < 3; tw2++) box(0.08, 0.22, 0.4, 0xf6f4f0, 20.86, 1.0 + tw2 * 0.3, 5.6, IN);
+    wall(20.8, 21.0, 5.35, 5.85);
+    // framed botanical prints — bedroom east wall + bath wall
+    for (const [fx, fz, fy] of [[20.9, 2.2, 1.8], [20.9, 3.4, 1.8], [16, 4.72, 1.9]]) {
+      box(0.5, 0.65, 0.04, 0x8a6a48, fx === 16 ? fx : fx, fy, fz, IN);
+    }
+    // simple green stems on the prints
+    box(0.3, 0.4, 0.02, 0xe8e4da, 20.9, 1.8, 2.2, IN);
+    box(0.3, 0.4, 0.02, 0xe8e4da, 20.9, 1.8, 3.4, IN);
+    // window over the tub on the front wall — windows look out, per the real bath
+    box(1.3, 1.1, 0.08, 0xf2f2ee, 19.6, 2.0, 8.02, IN);
+    box(1.1, 0.9, 0.06, 0x4a6488, 19.6, 2.0, 7.98, IN).material = new THREE.MeshBasicMaterial({ color: 0x4a6488 });
+    // sheer curtain panels
+    box(0.25, 1.2, 0.04, 0xf0ece2, 18.8, 1.95, 7.95, IN);
+    box(0.25, 1.2, 0.04, 0xf0ece2, 20.4, 1.95, 7.95, IN);
   }
   // wing exterior collision — outside the house footprint
   wall(14.9, 21.8, 8.2, 8.6);

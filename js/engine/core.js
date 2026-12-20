@@ -116,8 +116,8 @@ export class FollowCam {
         const crush = this._crush;
         // close over-shoulder instead of true top-down: a moderate high angle
         // keeps the room readable — straight-down reads as a broken camera.
-        desired.y = Math.max(desired.y, target.y + 1.6 + crush * 1.3);
-        const over = Math.min(0.45, crush * 0.5);
+        desired.y = Math.max(desired.y, target.y + 1.45 + crush * 0.75);
+        const over = Math.min(0.28, crush * 0.32);
         desired.x += (target.x - desired.x) * over;
         desired.z += (target.z - desired.z) * over;
       }

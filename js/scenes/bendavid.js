@@ -1919,7 +1919,7 @@ export async function bendavidScene(game) {
       box(0.09, 1.2, 0.05, 0xf2f2ee, 21.4, 1.9, wz, IN);
       box(0.09, 0.05, 0.82, 0xf2f2ee, 21.4, 1.9, wz, IN);
       // snowy yard visible through glass — pale blue night glow
-      box(0.04, 1.1, 0.72, 0x8aa8c8, 21.36, 1.9, wz, IN).material = new THREE.MeshBasicMaterial({ color: 0x4a6488 });
+      box(0.04, 1.1, 0.72, 0x8aa8c8, 21.36, 1.9, wz, IN).material = new THREE.MeshStandardMaterial({ color: 0x3a5a7a, emissive: 0x1a2a44, emissiveIntensity: 1.0, roughness: 0.1 });
     }
     // bedroom finishing — art over the headboard, curtains, ceiling pendant
     box(0.9, 0.6, 0.05, 0xc8a038, 18.6, 2.2, 1.16, IN);

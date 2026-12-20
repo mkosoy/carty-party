@@ -450,16 +450,18 @@ export async function bendavidScene(game) {
     // newel post with ball finial
     box(0.14, 1.1, 0.14, 0x3a2416, -0.55, 0.55, 7.35, stairG);
     ball(0.09, 0x3a2416, -0.55, 1.16, 7.35, stairG);
-    stairG.position.set(4.2, 0, 0);
+    stairG.position.set(-4.5, 0, 2.9);
+    stairG.rotation.y = Math.PI / 2;
+    stairG.scale.setScalar(0.85);
     IN.add(stairG);
-    wall(3.5, 4.95, 2.2, 7.6);
+    wall(-1.75, 1.75, 2.25, 3.55);
     // GARLAND with warm lights along the banister
     for (let gi = 0; gi < 12; gi++) {
-      const gz = 7.1 - gi * 0.38;
-      const gy = 1.25 + gi * 0.1 + Math.sin(gi * 1.4) * 0.06;
-      ball(0.06, 0x1e4a26, 3.68, gy, gz, IN);
-      if (gi % 2 === 0) ball(0.035, 0xffc060, 3.68, gy + 0.05, gz, IN);
-      if (gi % 3 === 0) ball(0.04, 0xc02828, 3.68, gy - 0.04, gz, IN);
+      const gx2 = 1.45 - gi * 0.27;
+      const gy = 1.05 + gi * 0.12 + Math.sin(gi * 1.4) * 0.05;
+      ball(0.06, 0x1e4a26, gx2, gy, 2.55, IN);
+      if (gi % 2 === 0) ball(0.035, 0xffc060, gx2, gy + 0.05, 2.55, IN);
+      if (gi % 3 === 0) ball(0.04, 0xc02828, gx2, gy - 0.04, 2.55, IN);
     }
     // hexagonal lantern pendant — same fixture family as stacy's, scaled up
     const ch = new THREE.Group();
@@ -554,7 +556,6 @@ export async function bendavidScene(game) {
       ag.position.set(ax, 0, az);
       ag.rotation.y = ry;
       IN.add(ag);
-      wall(ax - 0.5, ax + 0.5, az - 0.5, az + 0.5);
     }
     // geometric black metal + glass coffee table — the photo's exact piece
     {
@@ -668,7 +669,6 @@ export async function bendavidScene(game) {
       chg.position.set(cx2, 0, cz2);
       chg.rotation.y = side > 0 ? Math.PI : 0;
       IN.add(chg);
-      wall(cx2 - 0.3, cx2 + 0.3, cz2 - 0.3, cz2 + 0.3);
     }
     // table set for the party — plates, candles, greenery runner
     for (let pi = 0; pi < 8; pi++) {
@@ -749,22 +749,23 @@ export async function bendavidScene(game) {
     box(0.9, 2.0, 0.85, new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.3, metalness: 0.6 }), -3.4, 1.0, -1.4, IN);
     box(0.02, 1.9, 0.4, 0x8a8e92, -2.93, 1.0, -1.25, IN);
     wall(-3.9, -2.9, -1.9, -0.9);
-    // range wall along the back (z -9.8): white cabinets + stove
-    for (const [rx2, rw] of [[-2.5, 1.4], [1.8, 1.6]]) {
+    // cabinet runs flank the french doors — range embedded on the left run
+    for (const [rx2, rw] of [[-3.45, 0.9], [1.9, 1.6]]) {
       box(rw, 0.9, 0.65, cabM, rx2, 0.45, -9.5, IN);
       box(rw, 0.05, 0.68, 0xe0dcd2, rx2, 0.93, -9.5, IN);
     }
-    // range — stainless with black top
-    box(0.85, 0.9, 0.68, new THREE.MeshStandardMaterial({ color: 0x9a9ea2, roughness: 0.35, metalness: 0.5 }), 0, 0.45, -9.5, IN);
-    box(0.8, 0.04, 0.6, 0x1a1a1a, 0, 0.93, -9.5, IN);
-    for (const [bx2, bz2] of [[-0.2, -9.65], [0.2, -9.65], [-0.2, -9.35], [0.2, -9.35]]) {
+    // range — stainless with black top, left of the doors
+    box(0.85, 0.9, 0.68, new THREE.MeshStandardMaterial({ color: 0x9a9ea2, roughness: 0.35, metalness: 0.5 }), -2.2, 0.45, -9.5, IN);
+    box(0.8, 0.04, 0.6, 0x1a1a1a, -2.2, 0.93, -9.5, IN);
+    for (const [bx2, bz2] of [[-2.4, -9.65], [-2.0, -9.65], [-2.4, -9.35], [-2.0, -9.35]]) {
       cyl(0.09, 0.09, 0.015, 0x333338, bx2, 0.96, bz2, IN, 10);
     }
     // hood
-    box(0.9, 0.5, 0.5, 0xb8bcc0, 0, 1.9, -9.6, IN);
-    wall(-3.2, 2.7, -9.9, -9.1);
+    box(0.9, 0.5, 0.5, 0xb8bcc0, -2.2, 1.9, -9.6, IN);
+    wall(-3.95, -1.35, -9.9, -9.1);
+    wall(1.05, 2.75, -9.9, -9.1);
     // upper cabinets
-    for (const [ux, uw] of [[-2.5, 1.6], [1.8, 1.6]]) {
+    for (const [ux, uw] of [[-3.45, 0.9], [1.9, 1.6]]) {
       box(uw, 0.8, 0.4, cabM, ux, 2.6, -9.7, IN);
     }
     // THE ISLAND — big white island, gray stools, the heart of the party
@@ -794,9 +795,9 @@ export async function bendavidScene(game) {
     box(0.5, 0.04, 0.4, 0x8a8e92, 1.8, 0.94, -9.5, IN);
     cyl(0.02, 0.02, 0.3, 0xb8bcc0, 1.8, 1.1, -9.7, IN, 6);
     // countertop clutter — coffee maker, knife block, cutting board, tray of party cups
-    box(0.25, 0.35, 0.25, 0x2a2a2e, -2.7, 1.13, -9.5, IN);
-    box(0.15, 0.25, 0.1, 0x8a5a34, -2.2, 1.08, -9.5, IN);
-    box(0.35, 0.02, 0.25, 0xc8a068, -1.7, 0.95, -9.5, IN);
+    box(0.25, 0.35, 0.25, 0x2a2a2e, -3.55, 1.13, -9.5, IN);
+    box(0.15, 0.25, 0.1, 0x8a5a34, -3.15, 1.08, -9.5, IN);
+    box(0.35, 0.02, 0.25, 0xc8a068, -2.85, 0.95, -9.5, IN);
     // catering trays on the island — it's a party: latkes, cookies, a carved ham
     box(0.6, 0.03, 0.4, 0xb8bcc0, -1.3, 0.99, -5, IN);
     for (let li = 0; li < 5; li++) ball(0.05, 0xc89858, -1.45 + li * 0.08, 1.02, -5 + (li % 2) * 0.1, IN);
@@ -810,24 +811,23 @@ export async function bendavidScene(game) {
     {
       // bay bulge on the sunroom divider — visual on kitchen side: round table + 4 cream chairs
       const gt2 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0xb8c8d0, transparent: true, opacity: 0.3, roughness: 0.05 }));
-      gt2.position.set(2.8, 0.75, -1.5);
+      gt2.position.set(3.0, 0.75, -0.3);
       IN.add(gt2);
-      cyl(0.05, 0.07, 0.73, 0x1a1a1a, 2.8, 0.37, -1.5, IN, 8);
-      wall(2.1, 3.5, -2.2, -0.8);
-      for (const [cx5, cz5, ry5] of [[2.8, -0.5, Math.PI], [2.8, -2.5, 0], [1.9, -1.5, Math.PI / 2], [3.7, -1.5, -Math.PI / 2]]) {
+      cyl(0.05, 0.07, 0.73, 0x1a1a1a, 3.0, 0.37, -0.3, IN, 8);
+      wall(2.3, 3.7, -1.0, 0.4);
+      for (const [cx5, cz5, ry5] of [[3.0, 0.7, Math.PI], [3.0, -1.3, 0], [2.1, -0.3, Math.PI / 2], [3.8, -0.3, -Math.PI / 2]]) {
         const chg2 = new THREE.Group();
         box(0.5, 0.07, 0.45, 0xe8e0d0, 0, 0.46, 0, chg2);
         box(0.5, 0.6, 0.07, 0xe8e0d0, 0, 0.75, -0.2, chg2);
         chg2.position.set(cx5, 0, cz5);
         chg2.rotation.y = ry5;
         IN.add(chg2);
-        wall(cx5 - 0.28, cx5 + 0.28, cz5 - 0.28, cz5 + 0.28);
       }
       // little chandelier over the nook
-      cyl(0.012, 0.012, 0.9, 0x8a6a28, 2.8, 2.95, -1.5, IN, 6);
-      ball(0.12, 0xffe0b0, 2.8, 2.45, -1.5, IN);
+      cyl(0.012, 0.012, 0.9, 0x8a6a28, 3.0, 2.95, -0.3, IN, 6);
+      ball(0.12, 0xffe0b0, 3.0, 2.45, -0.3, IN);
       const nl = new THREE.PointLight(0xffe8c0, 4, 4);
-      nl.position.set(2.8, 2.3, -1.5);
+      nl.position.set(3.0, 2.3, -0.3);
       IN.add(nl);
     }
     // French doors to the terrace — both panels open, framed in white
@@ -1034,35 +1034,34 @@ export async function bendavidScene(game) {
     }
     // THE BAR — dark wood L counter, brass rail, back bar shelves
     {
-      box(3.0, 1.05, 0.75, 0x3a2416, 8, 0.53, -8.6, IN);
-      box(3.3, 0.06, 0.95, 0x4a2e1a, 8, 1.09, -8.6, IN);
+      box(3.0, 1.05, 0.75, 0x3a2416, 5.9, 0.53, -8.6, IN);
+      box(3.3, 0.06, 0.95, 0x4a2e1a, 5.9, 1.09, -8.6, IN);
       // brass foot rail
-      cyl(0.025, 0.025, 2.9, 0xc8a038, 8, 0.25, -8.1, IN, 8).rotation.z = Math.PI / 2;
-      wall(6.4, 9.6, -9.0, -8.2);
+      cyl(0.025, 0.025, 2.9, 0xc8a038, 5.9, 0.25, -8.1, IN, 8).rotation.z = Math.PI / 2;
+      wall(4.3, 7.5, -9.0, -8.2);
       // back bar — shelves with bottles against the rear wall
-      box(3.0, 0.05, 0.4, 0x4a2e1a, 8, 1.5, -9.72, IN);
-      box(3.0, 0.05, 0.4, 0x4a2e1a, 8, 2.0, -9.72, IN);
+      box(3.0, 0.05, 0.4, 0x4a2e1a, 5.9, 1.5, -9.72, IN);
+      box(3.0, 0.05, 0.4, 0x4a2e1a, 5.9, 2.0, -9.72, IN);
       for (let bi5 = 0; bi5 < 8; bi5++) {
         const bc = [0x6a8a3a, 0x8a2a2a, 0xc8a038, 0x3a5a8a, 0x5a3a6a][bi5 % 5];
-        cyl(0.05, 0.05, 0.3, bc, 6.9 + bi5 * 0.32, 1.68, -9.7, IN, 7);
-        cyl(0.02, 0.02, 0.12, bc, 6.9 + bi5 * 0.32, 1.88, -9.7, IN, 6);
+        cyl(0.05, 0.05, 0.3, bc, 4.8 + bi5 * 0.32, 1.68, -9.7, IN, 7);
+        cyl(0.02, 0.02, 0.12, bc, 4.8 + bi5 * 0.32, 1.88, -9.7, IN, 6);
       }
       // empty-ish for the quest — a few gaps obvious
       // mirror behind the bar
-      box(3.0, 0.7, 0.04, 0x8a9aa8, 8, 2.55, -9.78, IN);
+      box(3.0, 0.7, 0.04, 0x8a9aa8, 5.9, 2.55, -9.78, IN);
       // bar stools — leather
-      for (const sx3 of [7, 8.2, 9.4]) {
+      for (const sx3 of [4.9, 6.1, 7.3]) {
         cyl(0.2, 0.22, 0.1, 0x5a3a22, sx3, 0.68, -7.7, IN, 10);
         cyl(0.03, 0.03, 0.62, 0x2a2a2e, sx3, 0.31, -7.7, IN, 8);
         cyl(0.16, 0.18, 0.03, 0x2a2a2e, sx3, 0.02, -7.7, IN, 8);
-        wall(sx3 - 0.22, sx3 + 0.22, -7.92, -7.48);
       }
       // string lights along the sunroom ceiling edges — party glow
       for (let si = 0; si < 22; si++) {
         ball(0.035, si % 3 === 0 ? 0xff8080 : 0xffc060, 4.5 + si * 0.45, 3.1 + Math.sin(si) * 0.08, -9.5, IN);
       }
       const barL = new THREE.PointLight(0xffc890, 7, 8);
-      barL.position.set(8, 2.5, -8);
+      barL.position.set(5.9, 2.5, -8);
       IN.add(barL);
     }
     // high-top table with a bowl of party mix
@@ -1194,8 +1193,8 @@ export async function bendavidScene(game) {
   const ari = npc({ skin: 0xd8a878, hair: 0x3a3230, hairStyle: 'receding', top: 0x2a3a5a, bottom: 0x3a3a42, outfit: 'jacket' }, 1.0, 3.6, Math.PI);
   const dalia = npc({ skin: 0xe8c098, hair: 0x4a2e1a, hairStyle: 'long', top: 0x8a1a28, bottom: 0x8a1a28, outfit: 'dress' }, -0.5, -7.0, 0.6);
   // guests — the crew, faces included
-  const carmenP = npc({ ...playerIdentity(faces), photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 7.6, -7.6, Math.PI);
-  const hectorP = npc({ ...playerIdentity(faces), photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 8.6, -9.3, 0);
+  const carmenP = npc({ ...playerIdentity(faces), photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 5.2, -7.5, Math.PI);
+  const hectorP = npc({ ...playerIdentity(faces), photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 6.2, -9.3, 0);
   const stacyP = npc({ ...playerIdentity(faces), photo: faces.stacy, hairStyle: 'long' }, -10.3, -6.8, 0.8);
   const oliviaP = npc({ ...playerIdentity(faces), photo: faces.olivia, hairStyle: 'bun' }, -9.4, -7.0, -0.6);
   const kylieP = npc({ ...playerIdentity(faces), photo: faces.kylie, hairStyle: 'long', top: 0xc02828 }, -8.2, 4.0, -1.2);
@@ -1264,7 +1263,7 @@ export async function bendavidScene(game) {
 
   // hector at the bar — the quest giver
   interactions.add({
-    pos: new THREE.Vector3(8.6, 0, -9.3), radius: 2.2, label: 'Talk to Hector',
+    pos: new THREE.Vector3(6.2, 0, -9.3), radius: 2.2, label: 'Talk to Hector',
     action: async () => {
       player.frozen = true;
       sfxChime();
@@ -1305,7 +1304,7 @@ export async function bendavidScene(game) {
 
   // carmen at the bar
   interactions.add({
-    pos: new THREE.Vector3(7.6, 0, -7.6), radius: 1.9, label: 'Talk to Carmen',
+    pos: new THREE.Vector3(5.2, 0, -7.5), radius: 1.9, label: 'Talk to Carmen',
     action: async () => {
       player.frozen = true;
       sfxChime();

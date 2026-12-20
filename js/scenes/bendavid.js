@@ -2638,22 +2638,44 @@ export async function bendavidScene(game) {
   // ============================================================
   return {
     update(dt) {
-      window.__sceneHooks = { interactions, player, christian: hero, self: this };
-      // mobile perf: remote-zone lights only burn gpu when the player is in that zone
+      window.__sceneHooks = { interactions, player, christian: hero, self: this, ex, IN };
+      // mobile perf: lights only burn gpu when the player is in their part of the house —
+      // three.js evaluates every visible light in every fragment, so zoning is the big win.
+      // rooms are walled off from each other; emissive glows (fire, candles, tv) carry
+      // the look of rooms seen through doorways even with their real lights off.
       if (!this._zoneLights) {
-        this._zoneLights = { basement: [], upstairs: [] };
+        this._zoneLights = { basement: [], upstairs: [], north: [], south: [], ext: [], terrace: [], suite: [], heroN: [], heroS: [] };
+        const wp = new THREE.Vector3();
         scene.traverse((o) => {
-          if (o.isPointLight) {
-            if (o.position.z > 40 && o.position.z < 100) this._zoneLights.basement.push(o);
-            else if (o.position.z >= 100) this._zoneLights.upstairs.push(o);
-          }
+          if (!o.isPointLight) return;
+          o.getWorldPosition(wp);
+          if (wp.z > 40 && wp.z < 100) this._zoneLights.basement.push(o);
+          else if (wp.z >= 100) this._zoneLights.upstairs.push(o);
+          else if (wp.x > 14.2 && wp.z > 1 && wp.z < 8.4) this._zoneLights.suite.push(o);
+          else if (wp.z <= -10.4) this._zoneLights.terrace.push(o);
+          else if (wp.z >= 8.5) this._zoneLights.ext.push(o);
+          else if (wp.z >= 2) (Math.hypot(wp.x - 6.8, wp.z - 5) < 3 || (wp.y > 2 && Math.hypot(wp.x - 1, wp.z - 5) < 3) ? this._zoneLights.heroN.push(o) : this._zoneLights.north.push(o));
+          else (Math.hypot(wp.x + 12.5, wp.z + 4) < 3 || Math.hypot(wp.x - 0, wp.z + 5) < 3 ? this._zoneLights.heroS.push(o) : this._zoneLights.south.push(o));
         });
       }
       {
-        const pz2 = hero.group.position.z;
+        const px2 = hero.group.position.x, pz2 = hero.group.position.z;
         const inB = pz2 > 40 && pz2 < 100, inU = pz2 >= 100;
+        const inN = !inB && !inU && pz2 > 2 && pz2 < 8.5 && px2 < 14.5;
+        const inS = !inB && !inU && pz2 <= 2 && pz2 > -10.4;
+        const inT = !inB && !inU && pz2 <= -10.4;
+        const inSuite = !inB && !inU && px2 > 13.8 && pz2 > 1 && pz2 < 8.4;
+        const inDining = inN && px2 > 5;
+        const out = !inB && !inU && !inN && !inS && !inT;
         for (const l of this._zoneLights.basement) l.visible = inB;
         for (const l of this._zoneLights.upstairs) l.visible = inU;
+        for (const l of this._zoneLights.north) l.visible = inN;
+        for (const l of this._zoneLights.south) l.visible = inS || inT;
+        for (const l of this._zoneLights.ext) l.visible = out || inN;
+        for (const l of this._zoneLights.terrace) l.visible = inT || inS;
+        for (const l of this._zoneLights.suite) l.visible = inSuite || inDining;
+        for (const l of this._zoneLights.heroN) l.visible = inN || inS;
+        for (const l of this._zoneLights.heroS) l.visible = inN || inS || inT;
       }
       // per-room camera zones
       {

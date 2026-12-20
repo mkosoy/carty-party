@@ -1872,6 +1872,156 @@ export async function bendavidScene(game) {
     },
   });
 
+  // ============================================================
+  // SECOND FLOOR — the plan's upstairs: landing hallway, balcony
+  // overlook feel, guest room open, kids' rooms locked for the party
+  // remote build at z +110, same pattern as the basement
+  // ============================================================
+  {
+    const uz0 = 110;
+    // upstairs hallway — long runner corridor x -8..8, z uz0..uz0+4
+    floorSlab(17, 5.4, 0, uz0 + 2.2, oakM);
+    addCeil(17, 5.4, 0, 3.45, uz0 + 2.2);
+    // hall walls
+    wseg(17, 3.4, 0.3, 0, 1.7, uz0 - 0.4, wallM);   // rear wall
+    wseg(17, 3.4, 0.3, 0, 1.7, uz0 + 4.8, wallM);   // front wall (doors here)
+    wseg(0.3, 3.4, 5.4, -8.4, 1.7, uz0 + 2.2, wallM);
+    wseg(0.3, 3.4, 5.4, 8.4, 1.7, uz0 + 2.2, wallM);
+    // runner rug + console with candles + framed photos
+    box(9, 0.02, 1.6, 0x7a2a2a, 0, 0.015, uz0 + 2.2, IN);
+    box(1.4, 0.8, 0.4, 0x5a3a22, -6.5, 0.4, uz0 + 0.1, IN);
+    wall(-7.2, -5.8, uz0 - 0.1, uz0 + 0.35);
+    for (const cx8 of [-6.9, -6.1]) {
+      cyl(0.02, 0.02, 0.14, 0xf4f0e0, cx8, 0.87, uz0 + 0.1, IN, 6);
+      ball(0.016, 0xffd890, cx8, 0.96, uz0 + 0.1, IN);
+    }
+    // balcony railing visual along the rear — the overlook feel
+    box(6, 0.9, 0.08, 0x6a4a2e, 0, 0.95, uz0 - 0.15, IN);
+    for (let bi2 = 0; bi2 < 12; bi2++) cyl(0.025, 0.025, 0.85, 0x8a6a48, -2.75 + bi2 * 0.5, 0.45, uz0 - 0.15, IN, 6);
+    // garland on the railing
+    for (let gi3 = 0; gi3 < 10; gi3++) ball(0.05, 0x1e4a26, -2.5 + gi3 * 0.55, 1.35, uz0 - 0.15, IN);
+    // the two-story overlook illusion — warm depth behind the railing: distant wall,
+    // hanging chandelier, party glow from below, the top of the big tree
+    box(16, 8, 0.2, 0x6a5a48, 0, 2.5, uz0 - 9, IN);
+    box(16, 3, 0.2, 0x4a3e32, 0, -0.5, uz0 - 8.9, IN);
+    // chandelier — brass ring with candle bulbs hanging mid-air
+    const chRing = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.05, 8, 20), mat(0xc8a038));
+    chRing.rotation.x = Math.PI / 2;
+    chRing.position.set(0, 1.6, uz0 - 4);
+    IN.add(chRing);
+    for (let cb = 0; cb < 6; cb++) {
+      const ca = cb * 1.047;
+      cyl(0.02, 0.02, 0.12, 0xf4f0e0, Math.cos(ca) * 0.8, 1.72, uz0 - 4 + Math.sin(ca) * 0.8, IN, 6);
+      ball(0.02, 0xffd890, Math.cos(ca) * 0.8, 1.8, uz0 - 4 + Math.sin(ca) * 0.8, IN);
+    }
+    cyl(0.015, 0.015, 1.6, 0x8a8a8e, 0, 3.3, uz0 - 4, IN, 6);
+    const chGlow = new THREE.PointLight(0xffd8a0, 6, 10);
+    chGlow.position.set(0, 1.9, uz0 - 4);
+    IN.add(chGlow);
+    // party glow rising from below — warm flicker-free wash
+    const pglow = new THREE.PointLight(0xffc890, 4, 12);
+    pglow.position.set(0, -1, uz0 - 5);
+    IN.add(pglow);
+    // the top of the great tree peeking above the railing line — continuity with downstairs
+    const tt2 = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.6, 8), mat(0x1e4a26));
+    tt2.position.set(-3.6, 0.4, uz0 - 5.5);
+    IN.add(tt2);
+    const tst = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0xffe0a0 }));
+    tst.position.set(-3.6, 1.3, uz0 - 5.5);
+    IN.add(tst);
+    // hallway recessed lights
+    for (const hx of [-5, 0, 5]) {
+      cyl(0.09, 0.09, 0.03, 0xf4f0e0, hx, 3.36, uz0 + 2.2, IN, 10);
+      ball(0.05, 0xffe8c0, hx, 3.33, uz0 + 2.2, IN);
+    }
+    const hl1 = new THREE.PointLight(0xffe8c8, 5, 9);
+    hl1.position.set(0, 2.6, uz0 + 2.2);
+    IN.add(hl1);
+
+    // doors along the front wall: guest room open at x -3, two locked kids rooms
+    const doorM2 = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.7 });
+    for (const [dx, open2] of [[-3, true], [1.5, false], [5.5, false]]) {
+      if (!open2) {
+        box(1.1, 2.3, 0.1, 0xf2f0ea, dx, 1.15, uz0 + 4.65, IN);
+        ball(0.035, 0xc8a038, dx + 0.4, 1.05, uz0 + 4.55, IN);
+      }
+    }
+
+    // THE GUEST ROOM — west end, through the cased opening
+    floorSlab(7, 6.5, -5, uz0 + 8.5, oakM);
+    addCeil(7, 6.5, -5, 3.45, uz0 + 8.5);
+    wseg(7, 3.4, 0.3, -5, 1.7, uz0 + 11.6, wallM);
+    wseg(0.3, 3.4, 6.5, -8.4, 1.7, uz0 + 8.5, wallM);
+    wseg(0.3, 3.4, 6.5, -1.6, 1.7, uz0 + 8.5, wallM);
+    // connector walls hallway→guest room (the cased opening at x -3.6..-2.4)
+    wseg(4.6, 3.4, 0.3, -6.1, 1.7, uz0 + 5.0, wallM);
+    wseg(2.1, 3.4, 0.3, -1.15, 1.7, uz0 + 5.0, wallM);
+    // queen bed with a tartan christmas blanket
+    box(1.8, 0.5, 2.0, 0xe8e4dc, -6.3, 0.25, uz0 + 9.8, IN);
+    box(1.8, 0.4, 0.4, 0xdcd4c4, -6.3, 0.65, uz0 + 10.6, IN);
+    box(1.7, 0.14, 1.2, 0x8a2a2a, -6.3, 0.55, uz0 + 9.6, IN);
+    wall(-7.2, -5.4, uz0 + 8.8, uz0 + 10.8);
+    // nightstand + lamp + a little tree again (bensimon doctrine)
+    box(0.5, 0.5, 0.4, 0x5a3a22, -4.9, 0.25, uz0 + 10.4, IN);
+    ball(0.1, 0xffe8c0, -4.9, 0.85, uz0 + 10.4, IN);
+    wall(-5.15, -4.65, uz0 + 10.2, uz0 + 10.6);
+    const gt = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.9, 8), mat(0x1e4a26));
+    gt.position.set(-2.5, 0.95, uz0 + 10.6);
+    IN.add(gt);
+    box(0.35, 0.5, 0.35, 0x6a4a2e, -2.5, 0.25, uz0 + 10.6, IN);
+    ball(0.04, 0xffe0a0, -2.5, 1.45, uz0 + 10.6, IN);
+    wall(-2.75, -2.25, uz0 + 10.4, uz0 + 10.8);
+    // window with snow light
+    box(1.2, 1.4, 0.08, 0xf2f2ee, -5, 1.9, uz0 + 11.5, IN);
+    box(1.0, 1.2, 0.06, 0x4a6488, -5, 1.9, uz0 + 11.46, IN).material = new THREE.MeshBasicMaterial({ color: 0x4a6488 });
+    const grl = new THREE.PointLight(0xffe8c8, 3.5, 7);
+    grl.position.set(-5, 2.4, uz0 + 8.5);
+    IN.add(grl);
+
+    // upstairs interactions
+    interactions.add({
+      pos: new THREE.Vector3(-0.3, 0, 4.3), radius: 1.5, label: 'The grand staircase',
+      action: async () => {
+        sfxChime();
+        hero.group.position.set(1.6, 0, uz0 + 1.2);
+        hero.group.rotation.y = Math.PI;
+        showObjective('upstairs — quiet up here. the party hums below.', 2800);
+      },
+    });
+    interactions.add({
+      pos: new THREE.Vector3(4.0, 0, uz0 + 1.2), radius: 1.2, label: 'Back downstairs',
+      action: async () => {
+        sfxChime();
+        hero.group.position.set(-0.3, 0, 6.3);
+        hero.group.rotation.y = Math.PI;
+      },
+    });
+    interactions.add({
+      pos: new THREE.Vector3(1.5, 0, uz0 + 4.0), radius: 1.3, label: 'A white door',
+      once: false,
+      action: async () => {
+        sfxChime();
+        showObjective('locked — the littlest bensimon\'s room. a tiny hand-drawn DO NOT ENTER sign. it is obeyed.', 3200);
+      },
+    });
+    interactions.add({
+      pos: new THREE.Vector3(5.5, 0, uz0 + 4.0), radius: 1.3, label: 'A white door',
+      once: false,
+      action: async () => {
+        sfxChime();
+        showObjective('locked — the other kid\'s room. someone is snoring in there. at a party. respect.', 3200);
+      },
+    });
+    interactions.add({
+      pos: new THREE.Vector3(-5, 0, uz0 + 8.5), radius: 2.2, label: 'The guest room',
+      once: false,
+      action: async () => {
+        sfxChime();
+        showObjective('guest room — tartan blanket, little tree, snow at the window. even the spare room does christmas.', 3200);
+      },
+    });
+  }
+
   // mistletoe in the foyer arch — the gag
   {
     ball(0.09, 0x2a6a3a, -2, 2.45, 4.8, IN);
@@ -2165,6 +2315,7 @@ export async function bendavidScene(game) {
         } else if (pz <= -10.4) zone = 'terrace';
         if (pz > 40) zone = 'basement';
         if (px > 14.2 && pz > 1 && pz < 8.4) zone = 'suite';
+        if (pz > 100) zone = 'upstairs';
         if (zone !== this._camZone) {
           this._camZone = zone;
           const Z = {
@@ -2172,6 +2323,7 @@ export async function bendavidScene(game) {
             foyer: [-2.2, 5.2, 2.2, 7.8],
             dining: [5.2, 13.8, 2.2, 7.8],
             suite: [14.4, 21.3, 1.3, 7.9],
+            upstairs: [-8.6, 8.6, 109.5, 121.9],
             family: [-12.8, -4.2, -9.8, 1.9],
             kitchen: [-3.9, 3.9, -9.8, 1.9],
             sunroom: [4.2, 13.7, -9.8, 1.9],

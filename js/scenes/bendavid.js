@@ -371,6 +371,22 @@ export async function bendavidScene(game) {
   addCeil(9, 12.2, -8.5, 6.15, -4);     // family — two-story vault, below roof base
   addCeil(8, 12.2, 0, 3.45, -4);        // kitchen
   addCeil(10, 12.2, 9, 3.45, -4);       // sunroom
+  // warm pine plank ceiling over the sunroom interior — the beams read against it
+  {
+    const pineCT = ctex(128, 128, (x) => {
+      x.fillStyle = '#7a5a3a'; x.fillRect(0, 0, 128, 128);
+      for (let p2 = 0; p2 < 8; p2++) {
+        x.fillStyle = p2 % 2 ? '#86643f' : '#745434';
+        x.fillRect(0, p2 * 16 + 1, 128, 14);
+      }
+    }, 4, 4);
+    const pc = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.1, 12.4), new THREE.MeshStandardMaterial({ map: pineCT, roughness: 0.8 }));
+    pc.position.set(9, 3.36, -4);
+    const sunL = new THREE.PointLight(0xffe0b0, 6, 10);
+    sunL.position.set(9, 2.9, -4);
+    IN.add(sunL);
+    IN.add(pc);
+  }
   addCeil(7.2, 6.2, 1.5, 6.15, 5);        // foyer — two-story vault, below roof base
 
   // floors — hardwood throughout front rooms, brick pavers in foyer+kitchen
@@ -486,6 +502,21 @@ export async function bendavidScene(game) {
   wseg(4.8, 3.4, 0.35, 11.6, 1.7, -10, pineMat);// sunroom x 9.2..14
   // upper band across the rear above door height (kitchen/sunroom are 1-story interior height)
   box(8.2, 3.2, 0.34, 0xf0ebe0, 0, 5.0, -10, IN);
+  box(10.2, 3.2, 0.34, 0x7a5a3a, 9, 5.0, -10, IN);   // sunroom upper band — pine, closes the sky gap
+
+  // attic filler — dark mass above the one-story ceilings, clear of the vaults
+  {
+    const atticM = new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 1 });
+    const ab1 = new THREE.Mesh(new THREE.BoxGeometry(18, 2.2, 12), atticM);
+    ab1.position.set(5, 5.4, -4);   // rear one-story zone x -4..14, z -10..2
+    IN.add(ab1);
+    const ab2 = new THREE.Mesh(new THREE.BoxGeometry(11, 2.2, 6.2), atticM);
+    ab2.position.set(-7.5, 5.4, 5); // front-west x -13..-2, z 2..8
+    IN.add(ab2);
+    const ab3 = new THREE.Mesh(new THREE.BoxGeometry(9, 2.2, 6.2), atticM);
+    ab3.position.set(9.5, 5.4, 5);  // front-east x 5..14, z 2..8
+    IN.add(ab3);
+  }
 
   // WEST WALL (x=-13) + EAST WALL (x=+14) — full height, solid
   wseg(0.35, 6.6, 18.4, -13, 3.3, -1, wallM);
@@ -956,6 +987,19 @@ export async function bendavidScene(game) {
   }
 
   // ============================================================
+  // living room — dress the big divider wall: wainscot, chair rail, framed art
+  {
+    box(5.8, 0.85, 0.05, 0xe8e2d4, -10.5, 0.42, 1.83, IN);
+    box(5.8, 0.06, 0.06, 0xf2f2ee, -10.5, 0.9, 1.82, IN);
+    // wide framed landscape print — the listing's living room art energy
+    box(1.6, 1.0, 0.05, 0x6a5a3a, -11.2, 1.9, 1.83, IN);
+    box(1.4, 0.8, 0.04, 0x9ab0c0, -11.2, 1.9, 1.85, IN);
+    box(1.1, 0.35, 0.04, 0x5a7a5a, -11.2, 1.72, 1.86, IN);
+    // a second smaller piece
+    box(0.8, 1.0, 0.05, 0x4a3a2a, -9.6, 1.9, 1.83, IN);
+    box(0.62, 0.82, 0.04, 0xc8b898, -9.6, 1.9, 1.85, IN);
+  }
+
   // KITCHEN — white shaker cabinets, big center island, brick paver
   // floor, breakfast nook in the bay window. French doors to terrace.
   // ============================================================

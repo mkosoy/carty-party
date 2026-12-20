@@ -1609,7 +1609,14 @@ export async function bendavidScene(game) {
       await dialogue.play([
         { speaker: 'Mikey', text: 'Kids are with grandma. I said it already to like four people, I do not care, I am saying it again. FIRST time in eight months I finish a sentence. Watch — I am finishing one right now. Beautiful.' },
         { speaker: 'Mikey', text: 'Ari does this party right, man. The fire, the tree, the bar — game\'s on over the fireplace, fourth quarter, two minutes left. If the kids were here I\'d be in the car getting the forgotten lovey. Instead I am HERE. Merry Christmas to ME.' },
+        { speaker: 'Mikey', text: 'Wait — you know about the SIMULATOR right? Golf sim, in the basement, full setup. Come on, I\'ll show you. Follow me — foyer stairs. I know the way in the dark.' },
       ]);
+      // mikey takes you down — teleport with him to the simulator
+      hero.group.position.set(3.2, 0, bz0 + 6.2);
+      hero.group.rotation.y = -Math.PI / 2;
+      mikeyP.group.position.set(5.4, 0, bz0 + 7.4);
+      mikeyP.group.rotation.y = -Math.PI / 2 + 0.5;
+      showObjective('⛳ mikey brought you to the simulator — step on the mat and hit a few drives!', 4200);
       player.frozen = false;
     },
   });

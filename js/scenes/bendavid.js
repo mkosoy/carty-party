@@ -391,6 +391,29 @@ export async function bendavidScene(game) {
     }
   }, 5, 5);
   const paverM = new THREE.MeshStandardMaterial({ map: paverT, roughness: 0.7 });
+  // hexagonal terracotta tiles — the real kitchen floor, photo-verified
+  const hexT = ctex(256, 256, (x) => {
+    x.fillStyle = '#5e3a30'; x.fillRect(0, 0, 256, 256);
+    const hex = (cx, cy, r) => {
+      x.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 3 * i + Math.PI / 6;
+        const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
+        i ? x.lineTo(px, py) : x.moveTo(px, py);
+      }
+      x.closePath();
+      const shade = 0.9 + ((cx * 7 + cy * 13) % 5) * 0.05;
+      x.fillStyle = `rgb(${Math.round(138 * shade)},${Math.round(82 * shade)},${Math.round(64 * shade)})`;
+      x.fill();
+    };
+    const r = 30, wstep = r * 1.74, hstep = r * 1.5;
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 6; col++) {
+        hex(col * wstep + (row % 2 ? wstep / 2 : 0), row * hstep, r - 1.5);
+      }
+    }
+  }, 4, 4);
+  const hexM = new THREE.MeshStandardMaterial({ map: hexT, roughness: 0.65 });
   function floorSlab(w, d, x, z, m) {
     const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), m);
     f.position.set(x, -0.05, z);
@@ -401,7 +424,7 @@ export async function bendavidScene(game) {
   floorSlab(7.2, 6.2, 1.5, 5, paverM);   // foyer
   floorSlab(9, 6.2, 9.5, 5, oakM);       // dining
   floorSlab(9, 12.2, -8.5, -4, oakM);    // family
-  floorSlab(8, 12.2, 0, -4, paverM);     // kitchen
+  floorSlab(8, 12.2, 0, -4, hexM);      // kitchen — hexagonal terracotta like the real one
   floorSlab(10, 12.2, 9, -4, oakM);      // sunroom
 
   // ---- WALLS ----
@@ -964,6 +987,13 @@ export async function bendavidScene(game) {
       bspl.position.set(-3.93, 1.5, -5.5);
       IN.add(bspl);
     }
+    // coffered ceiling — the white beam grid, straight from the listing photos
+    for (const bx of [-3, -1, 1, 3]) {
+      box(0.18, 0.14, 12.0, 0xf2f2ee, bx, 3.38, -4, IN);
+    }
+    for (const bz of [-8.5, -6, -3.5, -1, 1.3]) {
+      box(7.9, 0.14, 0.18, 0xf2f2ee, 0, 3.38, bz, IN);
+    }
     // stainless range hood over the cooktop
     box(0.7, 0.5, 0.9, new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.3, metalness: 0.6 }), -3.5, 2.2, -5.6, IN);
     box(0.5, 0.7, 0.5, new THREE.MeshStandardMaterial({ color: 0xa8acb0, roughness: 0.3, metalness: 0.6 }), -3.5, 2.8, -5.6, IN);
@@ -1001,9 +1031,12 @@ export async function bendavidScene(game) {
     wall(-1.85, 0.45, -5.85, -4.15);
     // three gray upholstered stools
     for (const sx2 of [-1.4, -0.5, 0.4]) {
-      cyl(0.22, 0.24, 0.12, 0x8a8a8e, sx2, 0.62, -6.3, IN, 10);
-      cyl(0.03, 0.03, 0.56, 0x6a6a6e, sx2, 0.28, -6.3, IN, 8);
-      cyl(0.18, 0.2, 0.03, 0x6a6a6e, sx2, 0.02, -6.3, IN, 10);
+      // upholstered seat + back + wood legs — like the photo
+      box(0.4, 0.09, 0.4, 0x8a8a8e, sx2, 0.62, -6.3, IN);
+      box(0.4, 0.55, 0.08, 0x8a8a8e, sx2, 0.95, -6.52, IN);
+      for (const [lx, lz] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) {
+        cyl(0.025, 0.02, 0.58, 0xb8a888, sx2 + lx, 0.3, -6.3 + lz, IN, 6);
+      }
     }
     // pendant lights over the island — brass+glass cones
     for (const px3 of [-0.7, 0.7]) {

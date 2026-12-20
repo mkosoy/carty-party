@@ -473,9 +473,13 @@ export async function bendavidScene(game) {
   // basement stairwell visual at the foyer corner — descending dark opening + handrail
   {
     // recessed dark opening in the floor with descending steps
-    box(1.5, 0.04, 1.9, 0x14100c, 3.9, 0.02, 2.9, IN);
+    box(1.5, 0.04, 1.9, 0x2a2018, 3.9, 0.02, 2.9, IN);
+    // warm light rising from the basement stairwell — reads as a real descending stair
+    const stwell = new THREE.PointLight(0xffd9a0, 3, 3.2);
+    stwell.position.set(3.9, 0.7, 2.9);
+    IN.add(stwell);
     for (let st3 = 0; st3 < 4; st3++) {
-      box(1.3, 0.09, 0.3, 0x4a3a28, 3.9, 0.05 - st3 * 0.11, 2.3 + st3 * 0.35, IN);
+      box(1.3, 0.09, 0.3, 0x8a6a48, 3.9, 0.05 - st3 * 0.11, 2.3 + st3 * 0.35, IN);
     }
     // brass handrail + newel post — matches the grand staircase energy
     cyl(0.03, 0.03, 1.6, 0xc8a038, 3.15, 0.85, 2.9, IN, 8).rotation.x = 0.5;

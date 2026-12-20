@@ -149,7 +149,8 @@ export class FollowCam {
     // but recovery drifts back gently so the frame doesn't pump while maneuvering
     const curDist = this.pos.distanceTo(target);
     const desDist = desired.distanceTo(target);
-    const rate = desDist < curDist ? 9.0 : 1.6;
+    const curHd = Math.hypot(this.pos.x - target.x, this.pos.z - target.z);
+    const rate = desDist < curDist ? 9.0 : (curHd < 2.0 ? 4.2 : 1.6);
     this.pos.lerp(desired, Math.min(1, dt * rate));
     this.camera.position.copy(this.pos);
     // publish horizontal camera distance — the player fade reads this

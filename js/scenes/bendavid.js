@@ -156,6 +156,48 @@ export async function bendavidScene(game) {
     pr.position.set(1.5, 4.1, 8.9);
     ex.add(pr);
   }
+  // garage wing — oversized 4-car, left side, set slightly forward like the listing
+  {
+    const roofM2 = mat(0x46464e);
+    const gw = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.4, 6), brickM);
+    gw.position.set(-18.5, 2.2, 6.2);
+    ex.add(gw);
+    const gr = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 4.4, 2.2, 4), roofM2);
+    gr.rotation.y = Math.PI / 4;
+    gr.scale.set(1.3, 1, 1.05);
+    gr.position.set(-18.5, 5.4, 6.2);
+    ex.add(gr);
+    // dormer over the garage
+    box(1.4, 1.2, 1.1, brickM, -18.5, 5.2, 8.6, ex);
+    const gdr = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.05, 0.75, 4), roofM2);
+    gdr.rotation.y = Math.PI / 4;
+    gdr.position.set(-18.5, 6.15, 8.6);
+    ex.add(gdr);
+    // four garage doors — white panel doors facing the street
+    for (const gx of [-21.0, -19.4, -17.8, -16.2]) {
+      box(1.4, 2.3, 0.12, 0xf0f0ec, gx, 1.15, 9.28, ex);
+      for (let pi = 0; pi < 3; pi++) box(1.3, 0.04, 0.02, 0xd0d0cc, gx, 0.55 + pi * 0.7, 9.36, ex);
+      // tiny windows at the top of each door
+      box(1.1, 0.28, 0.04, 0x3a4a58, gx, 1.95, 9.34, ex);
+    }
+    wall(-22.4, -14.8, 3.0, 9.5);
+    // lit carriage lamps flanking the garage doors
+    for (const lx of [-21.9, -15.4]) {
+      box(0.16, 0.3, 0.16, 0x1a1a1a, lx, 2.4, 9.35, ex);
+      ball(0.06, 0xffd9a0, lx, 2.4, 9.42, ex);
+      const cl = new THREE.PointLight(0xffd9a0, 3, 5);
+      cl.position.set(lx, 2.4, 9.6);
+      ex.add(cl);
+    }
+  }
+  // chimneys on the main roof — two, like the listing
+  for (const cx6 of [-8, 9]) {
+    const chm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.2, 0.9), brickM);
+    chm.position.set(cx6, 7.6, -3);
+    ex.add(chm);
+    box(1.1, 0.2, 1.1, 0x8a8578, cx6, 8.7, -3, ex);
+  }
+
   // front windows — warm lit glass, white shutters; door opening at x 1.5
   function litWindow(wx, wy, wz, parent = ex, glow = true) {
     box(1.0, 1.4, 0.1, 0xf2f2ee, wx, wy, wz, parent);
@@ -419,6 +461,15 @@ export async function bendavidScene(game) {
   // kitchen|sunroom: opening z -3.5..-2
   wseg(0.3, 3.4, 4.0, 4, 1.7, 0, wallM);
   wseg(0.3, 3.4, 6.5, 4, 1.7, -6.75, wallM);
+
+  // UPPER FILLERS — walls bounding the two-story vaults continue to the high
+  // ceilings. without these the camera looks over the 3.4m walls into black void.
+  box(0.28, 3.6, 6.0, 0xf0ebe0, -2, 5.2, 5, IN);    // foyer west upper
+  box(0.28, 3.6, 6.0, 0xf0ebe0, 5, 5.2, 5, IN);     // foyer east upper
+  box(7.2, 3.6, 0.28, 0xf0ebe0, 1.5, 5.2, 2, IN);   // foyer rear upper
+  box(9.2, 3.6, 0.28, 0xf0ebe0, -8.5, 5.2, 2, IN);  // family rear upper
+  box(0.28, 3.6, 12.2, 0x7a5a34, -4, 5.2, -4, IN);  // family east upper (pine to match)
+  box(0.28, 3.6, 12.2, 0x7a5a34, -13, 5.2, -4, IN).visible = false; // west wall already full height
 
   // crown molding along the foyer vault spring line + baseboards everywhere (cheap strips)
   box(7.2, 0.14, 0.1, 0xf4f4f0, 1.5, 4.4, 2.15, IN);
@@ -1211,7 +1262,7 @@ export async function bendavidScene(game) {
   // outer perimeter — keep the player in the yard
   wall(-26, 26, 31, 33);
   wall(-26, 26, -33.9, -33.5);
-  wall(-26, -24.5, -34, 32);
+  wall(-27, -25.5, -34, 32);
   wall(24.5, 26, -34, 32);
   // house side walls exterior blocking (can't clip through the house corners)
   wall(-15.2, 15.2, 7.9, 8.3);   // front facade line EXCEPT doorway handled by interior walls

@@ -851,6 +851,39 @@ export async function bendavidScene(game) {
       cyl(0.025, 0.03, 0.84, 0x4a2e1a, 6 + lx3, 0.42, 7.6 + lz3, IN, 6);
     }
     wall(5.2, 6.8, 7.35, 7.85);
+    // extended built-in run along the dining divider face — the listing's full cabinetry wall
+    {
+      const biM2 = mat(0xf4f2ec);
+      for (const cx of [5.9, 6.9, 7.9]) {
+        // lower cabinets + counter strip
+        box(0.95, 0.9, 0.5, biM2, cx, 0.45, 2.42, IN);
+        box(1.0, 0.05, 0.55, 0xe8e2d4, cx, 0.93, 2.42, IN);
+        // glass-front uppers with lit interior + dishes
+        box(0.95, 1.3, 0.42, biM2, cx, 2.05, 2.38, IN);
+        const gl2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.03), new THREE.MeshStandardMaterial({ color: 0xc8d8e0, transparent: true, opacity: 0.3, roughness: 0.1 }));
+        gl2.position.set(cx, 2.05, 2.6);
+        IN.add(gl2);
+        ball(0.07, 0xd8d4c8, cx - 0.15, 1.95, 2.45, IN);
+        cyl(0.05, 0.05, 0.16, 0x8a4a3a, cx + 0.15, 2.2, 2.45, IN, 8);
+        // shaker lines + brass knobs
+        box(0.02, 0.8, 0.02, 0xdcd8ce, cx - 0.3, 0.45, 2.68, IN);
+        box(0.02, 0.8, 0.02, 0xdcd8ce, cx + 0.3, 0.45, 2.68, IN);
+        ball(0.022, 0xc8a038, cx, 0.55, 2.69, IN);
+        // crown detail on top
+        box(1.0, 0.08, 0.5, 0xe8e2d4, cx, 2.75, 2.4, IN);
+      }
+      // warm under-cabinet glow washing the counter
+      const ucl = new THREE.PointLight(0xffe8c0, 2.5, 3.5);
+      ucl.position.set(6.9, 1.6, 3.0);
+      IN.add(ucl);
+      // a few party pieces on the counter — candle + small wreath + bottle
+      cyl(0.04, 0.05, 0.18, 0xe8e0d0, 6.3, 1.05, 2.42, IN, 8);
+      ball(0.03, 0xffc060, 6.3, 1.18, 2.42, IN);
+      cyl(0.05, 0.06, 0.3, 0x2a4a2a, 7.5, 1.1, 2.42, IN, 8);
+      // collision so you can't clip through the cabinets
+      wall(5.35, 8.45, 2.1, 2.75);
+    }
+
     // floor-to-ceiling built-in cabinetry wall — the listing's signature
     // custom cabinetry, on the dining side of the foyer divider, south of the arch
     {

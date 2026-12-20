@@ -2079,7 +2079,7 @@ export async function bendavidScene(game) {
 
     // upstairs interactions
     interactions.add({
-      pos: new THREE.Vector3(-0.3, 0, 4.3), radius: 1.5, label: 'The grand staircase',
+      pos: new THREE.Vector3(-0.3, 0, 4.3), radius: 2.1, label: 'Go upstairs',
       action: async () => {
         sfxChime();
         hero.group.position.set(1.6, 0, uz0 + 1.2);
@@ -2088,7 +2088,7 @@ export async function bendavidScene(game) {
       },
     });
     interactions.add({
-      pos: new THREE.Vector3(4.0, 0, uz0 + 1.2), radius: 1.2, label: 'Back downstairs',
+      pos: new THREE.Vector3(4.0, 0, uz0 + 1.2), radius: 1.4, label: 'Back downstairs',
       action: async () => {
         sfxChime();
         hero.group.position.set(-0.3, 0, 6.3);
@@ -2354,6 +2354,12 @@ export async function bendavidScene(game) {
       golf.busy = true;
       player.frozen = true;
       golf.round = [];
+      // square up to the screen and pull the camera in behind — you watch every drive fly
+      hero.group.position.set(4.5, 0, bz0 + 5.6);
+      hero.group.rotation.y = Math.PI;
+      window.__playerFacing = Math.PI;
+      followCam.yaw = 0;
+      followCam.pitch = 0.12;
       showObjective('mikey materializes at the bottom of the stairs — he has a sixth sense for the sim warming up.', 3000);
       await new Promise((r) => setTimeout(r, 1800));
       for (let shot = 0; shot < 3; shot++) {

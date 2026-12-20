@@ -906,7 +906,38 @@ export async function bendavidScene(game) {
     box(0.9, 2.0, 0.85, new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.3, metalness: 0.6 }), -3.4, 1.0, -1.4, IN);
     box(0.02, 1.9, 0.4, 0x8a8e92, -2.93, 1.0, -1.25, IN);
     wall(-3.9, -2.9, -1.9, -0.9);
-    // cabinet runs flank the french doors — range embedded on the left run
+    // subway tile backsplash along the cabinet wall — the listing kitchen signature
+    {
+      const subC = document.createElement('canvas');
+      subC.width = 256; subC.height = 128;
+      const sx3 = subC.getContext('2d');
+      sx3.fillStyle = '#e8ecee'; sx3.fillRect(0, 0, 256, 128);
+      sx3.strokeStyle = '#c0c8cc'; sx3.lineWidth = 2;
+      for (let row = 0; row < 4; row++) {
+        sx3.beginPath(); sx3.moveTo(0, row * 32); sx3.lineTo(256, row * 32); sx3.stroke();
+        const off = row % 2 ? 32 : 0;
+        for (let col = 0; col < 5; col++) {
+          sx3.beginPath(); sx3.moveTo(off + col * 64, row * 32); sx3.lineTo(off + col * 64, row * 32 + 32); sx3.stroke();
+        }
+      }
+      const subT = new THREE.CanvasTexture(subC);
+      subT.wrapS = subT.wrapT = THREE.RepeatWrapping;
+      subT.repeat.set(4, 1);
+      const bspl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 7.5), new THREE.MeshStandardMaterial({ map: subT, roughness: 0.25 }));
+      bspl.position.set(-3.93, 1.5, -5.5);
+      IN.add(bspl);
+    }
+    // stainless range hood over the cooktop
+    box(0.7, 0.5, 0.9, new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.3, metalness: 0.6 }), -3.5, 2.2, -5.6, IN);
+    box(0.5, 0.7, 0.5, new THREE.MeshStandardMaterial({ color: 0xa8acb0, roughness: 0.3, metalness: 0.6 }), -3.5, 2.8, -5.6, IN);
+    // countertop life — knife block, cutting board, fruit bowl, paper towels
+    box(0.15, 0.25, 0.1, 0x6a4a2e, -3.6, 1.15, -3.4, IN);
+    box(0.3, 0.02, 0.2, 0xc8a878, -3.6, 1.06, -6.8, IN);
+    cyl(0.12, 0.1, 0.08, 0xe8e4da, -3.6, 1.08, -7.6, IN, 10);
+    for (let fr = 0; fr < 3; fr++) ball(0.035, [0xd08020, 0xc02828, 0x88a020][fr], -3.6 + (fr - 1) * 0.06, 1.14, -7.6, IN);
+    cyl(0.05, 0.05, 0.22, 0xf6f4f0, -3.6, 1.14, -2.6, IN, 8);
+
+        // cabinet runs flank the french doors — range embedded on the left run
     for (const [rx2, rw] of [[-3.45, 0.9], [1.9, 1.6]]) {
       box(rw, 0.9, 0.65, cabM, rx2, 0.45, -9.5, IN);
       box(rw, 0.05, 0.68, 0xe0dcd2, rx2, 0.93, -9.5, IN);

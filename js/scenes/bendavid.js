@@ -123,8 +123,7 @@ export async function bendavidScene(game) {
     bs(1.2, 4.2, 8.6, 4.5, -10.3);     // header over sunroom door
     // side walls
     bs(0.1, 6.6, -15, 3.3, -1, 18.2);
-    bs(0.1, 6.6, 15, 3.3, -3.2, 13.9);
-    bs(0.1, 6.6, 15, 3.3, 7, 2.2);
+    bs(0.1, 6.6, 15, 3.3, -4.625, 11.05);   // stops at the wing's rear face — never inside the wing
     // (no interior mass — the house is hollow; you walk inside it.
     //  the brick skins + interior walls are all anyone ever sees.)
     // gray shingle hip roof
@@ -1358,9 +1357,7 @@ export async function bendavidScene(game) {
     parent.add(p.group);
     return p;
   }
-  // hosts — ari in a navy blazer + dalia in a red dress (party!)
-  const ari = npc({ skin: 0xd8a878, hair: 0x3a3230, hairStyle: 'receding', top: 0x2a3a5a, bottom: 0x3a3a42, outfit: 'jacket' }, 1.0, 3.6, Math.PI);
-  const dalia = npc({ skin: 0xe8c098, hair: 0x4a2e1a, hairStyle: 'long', top: 0x8a1a28, bottom: 0x8a1a28, outfit: 'dress' }, -0.5, -7.0, 0.6);
+  // hosts — mikey at the door, jocelin by the fire
   // guests — the crew, faces included
   const carmenP = npc({ ...playerIdentity(faces), photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 5.2, -7.5, Math.PI);
   const hectorP = npc({ ...playerIdentity(faces), photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 6.2, -9.3, 0);
@@ -1400,31 +1397,36 @@ export async function bendavidScene(game) {
   const quest = { started: false, wine: false, bourbon: false, mixers: false, done: false };
 
   // ============ INTERACTIONS ============
-  // ari welcomes you at the door
+  // mikey welcomes you at the door
   let ariGreeted = false;
   interactions.add({
-    pos: new THREE.Vector3(1.0, 0, 3.6), radius: 2.4, label: 'Talk to Ari Bensimon',
+    pos: new THREE.Vector3(1.0, 0, 3.6), radius: 2.4, label: 'Talk to Mikey',
     action: async () => {
       player.frozen = true;
       sfxChime();
-      ari.group.rotation.y = Math.atan2(hero.group.position.x - ari.group.position.x, hero.group.position.z - ari.group.position.z);
+      mikeyP.group.rotation.y = Math.atan2(hero.group.position.x - mikeyP.group.position.x, hero.group.position.z - mikeyP.group.position.z);
       if (!ariGreeted) {
         ariGreeted = true;
         await dialogue.play([
-          { speaker: 'Ari', text: 'You made it! Welcome to the Bensimon Casa — the annual Christmas party, twelfth year running. Coat goes anywhere, cold goes outside!' },
-          { speaker: 'Ari', text: 'Everything is perfect. The tree is perfect, the food is perfect, Dalia is perfect. One small thing. The bartender... never showed.' },
-          { speaker: 'Ari', text: 'Hector was supposed to confirm him. Hector is in the sunroom. Standing behind an empty bar. Doing a very good impression of a man who is not panicking.' },
+          { speaker: 'Mikey', text: 'You made it! Welcome to the casa — twelfth annual, can you believe it. Kids are with grandma — BOTH kids, all night — so tonight I finish SENTENCES. Watch this. Still going. Beautiful.' },
+          { speaker: 'Mikey', text: 'Everything is perfect. The tree is perfect, the food is perfect, Jocelin is perfect. One small thing. The bartender... never showed.' },
+          { speaker: 'Mikey', text: 'Hector was supposed to confirm him. Hector is in the sunroom. Standing behind an empty bar. Doing a very good impression of a man who is not panicking.' },
         ]);
         setObjective('find hector at the bar in the sunroom — back of the house, past the kitchen.');
         guide.setTarget(8, -7.5);
       } else if (!quest.done) {
         await dialogue.play([
-          { speaker: 'Ari', text: quest.started ? 'The bar situation — any progress? The Schwartzes are drinking ICE WATER, friend. Ice water.' : 'Hector. Sunroom. Empty bar. Save us all.' },
+          { speaker: 'Mikey', text: quest.started ? 'The bar situation — any progress? The Schwartzes are drinking ICE WATER, friend. Ice water.' : 'Hector. Sunroom. Empty bar. Save us all.' },
         ]);
       } else {
         await dialogue.play([
-          { speaker: 'Ari', text: 'You did it! The bar is alive! Twelfth annual — the best one yet. Eat, drink, the hot tub is technically open if you are braver than me.' },
+          { speaker: 'Mikey', text: 'You did it! The bar is alive! Best one yet — and NOW, the important part. You have seen the simulator, right? Golf sim. Basement. Full setup. Come on — I will show you myself.' },
         ]);
+        hero.group.position.set(3.2, 0, bz0 + 6.2);
+        hero.group.rotation.y = -Math.PI / 2;
+        mikeyP.group.position.set(5.4, 0, bz0 + 7.4);
+        mikeyP.group.rotation.y = -Math.PI / 2 + 0.5;
+        showObjective('⛳ mikey brought you to the simulator — step on the mat and hit a few drives!', 4200);
       }
       player.frozen = false;
     },
@@ -1441,8 +1443,8 @@ export async function bendavidScene(game) {
         quest.started = true;
         await dialogue.play([
           { speaker: 'Hector', text: 'Okay. OKAY. Before you say anything — I called the bartender. I absolutely called him. I left a voicemail. ...On Tuesday. At his shop. Which is closed Tuesdays.' },
-          { speaker: 'Carmen', text: 'Hector. The annual Christmas party. The ONE job. Ari trusted you with the ONE job.' },
-          { speaker: 'Hector', text: 'We fix this. You and me — we ARE the bar now. Three things: the good wine from the dining room cabinet, the bourbon from the family room shelf, and the mixers Dalia stashed in the kitchen fridge. GO.' },
+          { speaker: 'Carmen', text: 'Hector. The annual Christmas party. The ONE job. Mikey trusted you with the ONE job.' },
+          { speaker: 'Hector', text: 'We fix this. You and me — we ARE the bar now. Three things: the good wine from the dining room cabinet, the bourbon from the family room shelf, and the mixers Jocelin stashed in the kitchen fridge. GO.' },
         ]);
         setObjective('stock the bar: wine (dining room), bourbon (family room), mixers (kitchen fridge).');
       } else if (!quest.done) {
@@ -1492,7 +1494,7 @@ export async function bendavidScene(game) {
     pos: new THREE.Vector3(6, 0, 7.2), radius: 1.7, label: 'Take the good wine',
     action: async () => {
       sfxChime();
-      if (!quest.started) { showObjective("the good wine — ari's reserve. better not touch it without a reason.", 2500); return; }
+      if (!quest.started) { showObjective("the good wine — mikey\'s reserve. better not touch it without a reason.", 2500); return; }
       if (quest.wine) { showObjective('already got the wine.', 1500); return; }
       quest.wine = true;
       sfxChime();
@@ -1516,7 +1518,7 @@ export async function bendavidScene(game) {
       sfxChime();
       if (!quest.started) {
         player.frozen = true;
-        await dialogue.play([{ speaker: 'Dalia', text: 'Fridge is for the party, hun! If Hector sent you — tell him the mixers are right here waiting. If he did NOT send you, the answer is still yes but with judgment.' }]);
+        await dialogue.play([{ speaker: 'Jocelin', text: 'Fridge is for the party, hun! If Hector sent you — tell him the mixers are right here waiting. If he did NOT send you, the answer is still yes but with judgment.' }]);
         player.frozen = false;
         return;
       }
@@ -1527,21 +1529,7 @@ export async function bendavidScene(game) {
     },
   });
 
-  // dalia in the kitchen
-  interactions.add({
-    pos: new THREE.Vector3(-0.5, 0, -7.0), radius: 2.2, label: 'Talk to Dalia Bensimon',
-    action: async () => {
-      player.frozen = true;
-      sfxChime();
-      dalia.group.rotation.y = Math.atan2(hero.group.position.x - dalia.group.position.x, hero.group.position.z - dalia.group.position.z);
-      await dialogue.play(quest.done ? [
-        { speaker: 'Dalia', text: 'Look at this house! Full! Happy! Loud! This is what the big kitchen is FOR. Twelve years of this party and it still makes me cry a little. Eat something — you are too skinny.' },
-      ] : [
-        { speaker: 'Dalia', text: 'Welcome, welcome! Kitchen is mine — everything else is Ari\'s problem. The latkes are fresh, the ham is glazed, and the island seats three but holds seven. That is a challAH not a challenge. Ha!' },
-      ]);
-      player.frozen = false;
-    },
-  });
+  // the kitchen fridge — party mixers
 
   // stacy + olivia by the tree
   interactions.add({
@@ -1586,7 +1574,7 @@ export async function bendavidScene(game) {
   // jocelin + mikey — stacy's sister and her husband, rare kid-free night out.
   // they claim the living room fire and do not plan to move.
   const jocelinP = npc({ photo: faces.jocelin, skin: 0xd8a882, hair: 0x14100e, hairStyle: 'long', top: 0x2a4a3a, bottom: 0x2a2a30, outfit: 'dress' }, -10.9, 5.6, 2.2);
-  const mikeyP = npc({ photo: faces.mikey, skin: 0xc89870, hair: 0x1a1410, hairStyle: 'short', top: 0x8a8a8e, bottom: 0x2c2c34, outfit: 'sweater' }, -10.9, 3.4, -2.2 + Math.PI);
+  const mikeyP = npc({ photo: faces.mikey, skin: 0xc89870, hair: 0x1a1410, hairStyle: 'short', top: 0x8a8a8e, bottom: 0x2c2c34, outfit: 'sweater' }, 1.0, 3.6, Math.PI);
   interactions.add({
     pos: new THREE.Vector3(-10.9, 0, 5.6), radius: 1.9, label: 'Talk to Jocelin',
     action: async () => {
@@ -1600,26 +1588,6 @@ export async function bendavidScene(game) {
       player.frozen = false;
     },
   });
-  interactions.add({
-    pos: new THREE.Vector3(-10.9, 0, 3.4), radius: 1.9, label: 'Talk to Mikey',
-    action: async () => {
-      player.frozen = true;
-      sfxChime();
-      mikeyP.group.rotation.y = Math.atan2(hero.group.position.x - mikeyP.group.position.x, hero.group.position.z - mikeyP.group.position.z);
-      await dialogue.play([
-        { speaker: 'Mikey', text: 'Kids are with grandma. I said it already to like four people, I do not care, I am saying it again. FIRST time in eight months I finish a sentence. Watch — I am finishing one right now. Beautiful.' },
-        { speaker: 'Mikey', text: 'Ari does this party right, man. The fire, the tree, the bar — game\'s on over the fireplace, fourth quarter, two minutes left. If the kids were here I\'d be in the car getting the forgotten lovey. Instead I am HERE. Merry Christmas to ME.' },
-        { speaker: 'Mikey', text: 'Wait — you know about the SIMULATOR right? Golf sim, in the basement, full setup. Come on, I\'ll show you. Follow me — foyer stairs. I know the way in the dark.' },
-      ]);
-      // mikey takes you down — teleport with him to the simulator
-      hero.group.position.set(3.2, 0, bz0 + 6.2);
-      hero.group.rotation.y = -Math.PI / 2;
-      mikeyP.group.position.set(5.4, 0, bz0 + 7.4);
-      mikeyP.group.rotation.y = -Math.PI / 2 + 0.5;
-      showObjective('⛳ mikey brought you to the simulator — step on the mat and hit a few drives!', 4200);
-      player.frozen = false;
-    },
-  });
 
   // tre in the dining room
   interactions.add({
@@ -1629,7 +1597,7 @@ export async function bendavidScene(game) {
       sfxChime();
       treP.group.rotation.y = Math.atan2(hero.group.position.x - treP.group.position.x, hero.group.position.z - treP.group.position.z);
       await dialogue.play([
-        { speaker: 'Tre', text: 'Eight chairs, one table, zero empty plates. Dalia told me the china cabinet is older than the house. I am guarding it. Someone has to guard the china. This is important work.' },
+        { speaker: 'Tre', text: 'Eight chairs, one table, zero empty plates. Jocelin told me the china cabinet is older than the house. I am guarding it. Someone has to guard the china. This is important work.' },
       ]);
       player.frozen = false;
     },
@@ -2178,7 +2146,7 @@ export async function bendavidScene(game) {
     pos: new THREE.Vector3(2.5, 0, 3.4), radius: 1.7, label: 'The basement stairs',
     action: async () => {
       sfxChime();
-      hero.group.position.set(9.6, 0, bz0 + 17.8);
+      hero.group.position.set(7.6, 0, bz0 + 15.0);
       hero.group.rotation.y = -Math.PI / 2 - 0.6;
       showObjective('the lower level — rec room, bar… and is that a GOLF SIMULATOR?', 3500);
     },
@@ -2187,7 +2155,7 @@ export async function bendavidScene(game) {
     pos: new THREE.Vector3(9.6, 0, bz0 + 17.6), radius: 1.4, label: 'Back upstairs',
     action: async () => {
       sfxChime();
-      hero.group.position.set(2.5, 0, 4.6);
+      hero.group.position.set(2.5, 0, 5.9);
       hero.group.rotation.y = Math.PI;
     },
   });
@@ -2296,7 +2264,7 @@ export async function bendavidScene(game) {
     },
   });
 
-  setObjective('the bensimon casa — christmas party! walk up the circular drive and say hi to ari.');
+  setObjective('the bensimon casa — christmas party! walk up the circular drive and say hi to mikey.');
   guide.setTarget(1.5, 4);
 
 
@@ -2364,8 +2332,6 @@ export async function bendavidScene(game) {
       guide.update(dt, hero.group.position);
       const t = performance.now() / 1000;
       // idle animations — living party
-      ari.animateIdle(t);
-      dalia.animateIdle(t + 1);
       carmenP.animateIdle(t + 0.5);
       hectorP.animateIdle(t + 1.5);
       stacyP.animateIdle(t + 0.3);

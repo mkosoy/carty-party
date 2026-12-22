@@ -3,6 +3,7 @@ import { logToss } from './kylieFire.js';
 import { sledRun } from './kylieArcade.js';
 import { interior } from './interiors.js';
 import { range, panX } from './kylieKitchen.js';
+import { diningTable } from './kylieHome.js';
 
 function stove(room,{camera,readout,finish,chime},buttons) {
   const pans=buttons.map((button,i)=>{
@@ -97,37 +98,40 @@ function stove(room,{camera,readout,finish,chime},buttons) {
 }
 
 function table(room,{camera,readout}) {
+  const {x:cx,z:cz,spacing}=diningTable;
   const meal=new THREE.Group();
+  meal.position.set(cx,0,cz);
+  meal.rotation.y=-Math.PI/2;
   room.add(meal);
   meal.visible=false;
   const k=interior(meal,[]);
   const {oval,cyl,ivory,brass}=k;
   const glaze=new THREE.MeshStandardMaterial({color:0xa4461a,roughness:.28});
-  cyl(-5,1.068,-10,.29,.068,ivory,.22).scale.x=1.6;
-  oval(-5,1.192,-10,.54,.29,.39,glaze);
+  cyl(0,1.068,0,.29,.068,ivory,.22).scale.x=1.6;
+  oval(0,1.192,0,.54,.29,.39,glaze);
   for (const s of [-1,1]) {
-    oval(-5+s*.18,1.182,-9.87,.22,.16,.14,glaze).rotation.z=s*.32;
-    oval(-5+s*.304,1.219,-9.87,.08,.048,.044,ivory);
-    cyl(-5+s*1.78,1.24,-10,.057,.36,ivory);
-    cyl(-5+s*1.78,1.09,-10,.073,.08,brass,.108);
-    oval(-5+s*1.78,1.47,-10,.044,.104,.044,k.glow);
-    cyl(-5+s*1.23,1.081,-10,.237,.104,ivory,.161);
+    oval(s*.18,1.182,.13,.22,.16,.14,glaze).rotation.z=s*.32;
+    oval(s*.304,1.219,.13,.08,.048,.044,ivory);
+    cyl(s*1.57,1.24,0,.057,.36,ivory);
+    cyl(s*1.57,1.09,0,.073,.08,brass,.108);
+    oval(s*1.57,1.47,0,.044,.104,.044,k.glow);
+    cyl(s*spacing,1.081,0,.237,.104,ivory,.161);
     for(let i=0;i<23;i++) {
       const a=i*2.4,rad=.039*Math.sqrt(i);
-      const x=-5+s*1.23+rad*Math.sin(a),z=-10+rad*Math.cos(a);
+      const x=s*spacing+rad*Math.sin(a),z=rad*Math.cos(a);
       if(s<0) oval(x,1.22-rad*.4,z,.086,.071,.09,i%2?0x406938:0x57903e);
       else oval(x,1.22-rad*.4,z,.111,.085,.093,i%3?0xe39430:0xffbe56);
     }
     for(const side of [-1,1]) {
-      const x=-5+s*1.33,z=-10+side*.52;
+      const x=s*spacing,z=side*.52;
       for(let i=0;i<5;i++) oval(x+.068*Math.sin(i*1.26),1.087,z+.068*Math.cos(i*1.26),.088,.071,.071,0x9c1029);
     }
   }
   k.bake();
   const toast=[
     ['Kylie','You got Gavin away from his computer. It’s a Christmas miracle.',0],
-    ['Gavin','I was defending the family record.',1.27],
-    ['Susan','Then you can defend the leftovers. Who wants pie?',-1.27],
+    ['Gavin','I was defending the family record.',spacing],
+    ['Susan','Then you can defend the leftovers. Who wants pie?',-spacing],
     ['Kylie','Merry Christmas, everyone!',0],
   ];
   let time;
@@ -141,8 +145,8 @@ function table(room,{camera,readout}) {
       const narrow=camera.aspect<.85;
       const transition=THREE.MathUtils.smoothstep(time-cue*3.7,0,.65);
       const pan=THREE.MathUtils.lerp(toast[Math.max(0,cue-1)][2],spot,transition)*(narrow?1:.36);
-      camera.position.set(-5+pan+.16*Math.sin(time*.7),1.99,narrow?-7.52:-8.34);
-      camera.lookAt(-5+pan,1.31,-10.96);
+      camera.position.set(cx-(narrow?1.88:1.61),1.99,cz+pan+.13*Math.sin(time*.7));
+      camera.lookAt(cx+.96,1.31,cz+pan);
     },
   };
 }

@@ -7,6 +7,10 @@ import { kitchen } from './kylieKitchen.js';
 const fir = 0x174534, cranberry = 0x932332, honey = 0x98522e, ink = 0x202334;
 const steel = new THREE.MeshStandardMaterial({color:0xa9b4c2, roughness:.3, metalness:.73});
 export const stairs = {left:-2.77,right:-.78,foot:-2.35,head:-6.51,rise:3.64,steps:16};
+// Looking in from the street, -Z is the back yard and +X is the kitchen.
+export const hearth = {x:-3.77, z:-5.65};
+export const diningTable = {x:-.625, z:-13.35, spacing:1.15, seatOffset:.97};
+const diningDoor=[-10.94,-8.91], foyerDoor=[-2.31,-.31], kitchenDoor=[-10.56,-8.77];
 
 function mapped(name, x, y, tint = 0xffffff, roughness = .78) {
   return new THREE.MeshStandardMaterial({map:surface(name,x,y),color:tint,roughness});
@@ -76,21 +80,20 @@ function grounds(group, roofGroup, bounds) {
   }
   for(const side of [-1,1]) {
     box(5.1*side,1.72,.09,7.8,3.44,.1,brick);
-    windows(side*5.5,1.82,.22,2.7,1.93);
+    windows(side<0?-6.37:5.5,1.82,.22,2.7,1.93);
     box(side*1.22,1.38,.2,.22,2.76,.4,ivory);
     box(side*1.61,2.12,.4,.23,.43,.23,glow);
     box(side*1.61,2.38,.4,.34,.1,.34,ink);
   }
-  box(-10.9,1.72,.09,3.8,3.44,.1,brick);
-  roof(-10.9,-3.5,3.8,7,3.45,2.22);
-  roof(0,-6.5,18,13,3.45,4.4);
+  box(-9.5,1.72,.09,1,3.44,.1,brick);
+  roof(-.5,-6.5,19,13,3.45,4.4);
   for (const x of [-5.1,5.1]) {
     attic.box(x,4.95,-2.7,2.18,2.24,3.5,ivory);
     roof(x,-2.7,2.18,3.5,6,.98,true);
     windows(x,5.26,-.9,1.25,1.42,attic.box);
   }
-  attic.box(-7,5.34,-6,1.05,5.2,.96,brick);
-  attic.box(-7,8,-6,1.23,.22,1.12,roofEdge);
+  attic.box(-3.1,5.34,hearth.z,1.05,5.2,.96,brick);
+  attic.box(-3.1,8,hearth.z,1.23,.22,1.12,roofEdge);
   box(18,1.65,-4.4,18,3.3,7.6,brick);
   roof(18,-4.4,18,7.6,3.28,2.1);
   box(14,1.73,-3.72,6,3.46,8.8,ivory);
@@ -149,13 +152,13 @@ function grounds(group, roofGroup, bounds) {
   block(-16,0,1,56);
   block(29,0,1,56);
   // Close off the sides of the lawn at the front facade.
-  block(-12,0,6,.3,true,true);
+  block(-12.5,0,5,.3,true,true);
   block(28,0,2,.3,true,true);
   kit.bake();
   attic.bake();
 }
 
-function windowFrame(kit,x,z,glass,side=false) {
+function windowFrame(kit,x,z,glass,side=false,blinds=false) {
   const {box,ivory}=kit;
   function part(dx,y,w,h,d,m) {
     if (side) box(x,y,z+dx,d,h,w,m);
@@ -164,7 +167,13 @@ function windowFrame(kit,x,z,glass,side=false) {
   part(0,1.83,2.1,1.96,.04,glass);
   for(const dx of [-1.1,0,1.1]) part(dx,1.83,.075,2.12,.17,ivory);
   for(const y of [.83,1.83,2.83]) part(0,y,2.31,.09,.17,ivory);
-  for(let i=0;i<8;i++) part(0,2.86-.079*i,2.22,.046,.19,honey);
+  if(blinds) {
+    part(0,2.86,2.31,.09,.2,0x56352a);
+    for(let i=0;i<24;i++) part(0,2.78-.08*i,2.17,.027,.19,0xe6dece);
+    for(const dx of [-.81,.81]) part(dx,1.84,.014,1.98,.2,0x867769);
+  } else {
+    for(let i=0;i<8;i++) part(0,2.86-.079*i,2.22,.046,.19,honey);
+  }
   part(0,.77,2.45,.09,.36,ivory);
 }
 
@@ -172,6 +181,8 @@ function tree(kit,x,z) {
   const {oval,cyl,box,brass,glow}=kit;
   cyl(x,.14,z,.95,.08,cranberry);
   cyl(x,.39,z,.13,.67,honey);
+  const lights=[0xff2c14,0xffc92e,0x14cd89,0x478fff].map(color=>
+    new THREE.MeshBasicMaterial({color:new THREE.Color(color).multiplyScalar(3)}));
   for(let i=0;i<8;i++) {
     const r=.94-.1*i, y=.43+.305*i;
     cyl(x,y+.32,z,.016,.74,i%2 ? fir : 0x1e583a,r);
@@ -179,7 +190,8 @@ function tree(kit,x,z) {
       const a=j*2*Math.PI/13+i*.86;
       const dx=Math.sin(a)*r,dz=Math.cos(a)*r;
       oval(x+dx*.79,y,z+dz*.79,r*.48,.31,r*.49,i%2 ? fir : 0x1e583a);
-      oval(x+dx,y+.02,z+dz,.09,.11,.09,[glow,cranberry,brass,glow][j%4]);
+      oval(x+dx,y+.02,z+dz,.084,.087,.084,lights[(j+i)%4]);
+      oval(x+dx*.87,y+.13,z+dz*.87,.099,.108,.099,j%2?cranberry:brass);
     }
   }
   for(let i=0;i<4;i++) box(x,3.1,z,.09,.57,.12,glow).rotation.z=i*Math.PI/4;
@@ -198,25 +210,142 @@ function keepsake(name,cutout=false) {
   return new THREE.MeshStandardMaterial({map,roughness:.88,alphaTest:cutout ? .55 : 0});
 }
 
-function lounge(k,glass) {
-  const {box,oval,rail,cyl,wood,ivory,glow,block,brass,linen}=k;
-  box(-7.82,.01,-3.5,9.8,.04,6.8,k.pile);
-  for(const z of [-1.36,-5.64]) windowFrame(k,-12.64,z,glass,true);
-  windowFrame(k,-5.6,-.16,glass);
-  tree(k,-6.22,-.99);
-  // Television and low media cabinet.
-  box(-3.29,.44,-3.91,.67,.72,2.55,wood,.05);
-  for(const z of [-4.72,-3.91,-3.1]) {
-    box(-3.64,.44,z,.04,.56,.74,ink,.02);
-    box(-3.68,.57,z,.05,.035,.23,brass);
+function fireplace(k) {
+  const {box,oval,rail,ivory,glow,block,brass,linen}=k;
+  const {x,z}=hearth;
+  const tile=keepsake('tile');
+  tile.map.name='hearth';
+  tile.map.wrapS=tile.map.wrapT=THREE.RepeatWrapping;
+  tile.map.repeat.set(14,8);
+  tile.roughness=.39;
+  tile.color.setHex(0x96d3de);
+  box(x+.66,1.04,z,.33,2.08,3,ivory);
+  k.panel(x+.47,.96,z,2.42,1.39,tile).rotation.y=-Math.PI/2;
+  box(x+.42,.82,z,.085,1.12,1.84,0x180d0e);
+  box(x+.08,.135,z,1.13,.25,3.22,0x594544,.045);
+  box(x+.31,1.91,z,.42,.34,3.21,ivory,.036);
+  box(x+.31,2.08,z,.66,.09,3.43,ivory,.022);
+  box(x+.31,1.69,z,.54,.11,3.08,ivory,.02);
+  k.panel(x+.26,2.42,z,3.36,.61,keepsake('mantel',true)).rotation.y=-Math.PI/2;
+  k.panel(x+.76,2.95,z,.93,.92,keepsake('wreath',true)).rotation.y=-Math.PI/2;
+  for(let j=0;j<108;j++) {
+    const u=z-1.62+j*.03,y=2.087-.194*Math.abs(Math.sin(j*Math.PI/18));
+    oval(x-.04,y,u,.093,.104,.092,j%3?steel:brass);
+    if(j%5===0) oval(x-.096,y,u,.041,.041,.041,glow);
   }
-  box(-3.33,1.52,-3.91,.11,1.31,2.29,ink,.04);
-  box(-3.4,1.52,-3.91,.03,1.22,2.2,0x253746);
-  block(-3.29,-3.91,.71,2.55,true);
-  const sofa=0x77727b;
+  for(const u of [z-1.26,z+1.26]) {
+    box(x+.28,1,u,.39,1.78,.31,ivory,.024);
+    for(let i=-2;i<=2;i++) box(x+.07,.92,u+i*.044,.032,1.28,.018,ivory);
+    box(x+.05,1.49,u,.12,.55,.25,cranberry,.05);
+    box(x+.05,1.74,u,.14,.14,.32,linen,.045);
+    oval(x+.04,1.24,u+.075,.15,.25,.43,cranberry);
+  }
+  for(let i=0;i<4;i++) {
+    const u=z-.74+i*.49;
+    rail([x+.29,.26,u],[x-.14,.4,u],.026,ink);
+  }
+  rail([x-.04,.32,z-.93],[x-.04,.32,z+.94],.04,ink);
+  block(x+.23,z,1.49,3.2,true);
+}
+
+function livingRoomEnds(k,glass) {
+  const {box,cyl,oval,block,wood,brass,linen,glow}=k;
+  windowFrame(k,-6.37,-.16,glass,false,true);
+  tree(k,-4.74,-1.01);
+  // The television cuts across the corner between the front and side windows.
+  const yaw=3*Math.PI/4;
+  function cabinet(dx,y,dz,w,h,d,m) {
+    const x=-8.64+dx*Math.cos(yaw)+dz*Math.sin(yaw);
+    const z=-1.36-dx*Math.sin(yaw)+dz*Math.cos(yaw);
+    box(x,y,z,w,h,d,m,.02).rotation.y=yaw;
+  }
+  cabinet(0,.44,0,2.65,.74,.67,wood);
+  for(const i of [-1,0,1]) {
+    cabinet(i*.83,.44,.35,.74,.56,.04,i===0?ink:0x673721);
+    cabinet(i*.83,.57,.39,.21,.032,.036,brass);
+    block(-8.64-i*.59,-1.36-i*.59,1.05,1.05,true);
+  }
+  cabinet(0,.84,0,1.04,.07,.41,ink);
+  cabinet(0,1.56,0,2.38,1.37,.11,ink);
+  cabinet(0,1.56,.07,2.29,1.28,.03,0x1b2231);
+  cyl(-9.52,1.21,-.51,.034,2.42,ink);
+  cyl(-9.52,2.49,-.51,.31,.18,glow,.09);
+
+  // Behind the second sofa, the desk faces the fireplace wall. The
+  // printer and blue chair flank the opening into the dining room.
+  box(-3.4,.51,-7.93,.79,1,1.07,wood,.04);
+  for(let i=0;i<3;i++) {
+    box(-3.81,.24+i*.29,-7.93,.05,.24,.98,honey);
+    for(const dz of [-.31,.31]) oval(-3.86,.24+i*.29,-7.93+dz,.07,.073,.07,brass);
+  }
+  k.lamp(-3.38,-8.16,1.01);
+  box(-3.52,1.04,-7.79,.43,.04,.34,linen);
+  box(-3.34,.38,-8.66,.67,.76,.39,wood,.02);
+  box(-3.34,.86,-8.66,.53,.2,.38,ink,.032);
+  box(-3.34,.97,-8.66,.51,.04,.38,linen,.018);
+  box(-4.39,.51,-8.53,.54,.12,.59,ink,.055);
+  box(-4.66,.94,-8.53,.07,.28,.57,ink,.03);
+  for(const dz of [-.24,.24]) for(const side of [-1,1]) {
+    k.rail([-4.39+.24*side,.06,-8.53+dz],[-4.39-.24*side,.55,-8.53+dz],.021,steel);
+  }
+  block(-3.92,-8.24,1.82,1.3);
+  windowFrame(k,-6.38,-12.82,glass,false,true);
+  box(-6.34,.72,-12.31,2.15,.1,.78,wood,.032);
+  for(const dx of [-.95,.95]) for(const dz of [-.27,.27]) cyl(-6.34+dx,.36,-12.31+dz,.045,.72,wood);
+  block(-6.34,-12.31,2.16,.79);
+  function plant(x,y,z,size,pot=true) {
+    if(pot) cyl(x,y+.18*size,z,.24*size,.36*size,0x92583a,.16*size);
+    const count=pot?17:7;
+    for(let i=0;i<count;i++) {
+      const angle=i*2.4;
+      const r=size*(.12+i%3*.075);
+      const leaf=oval(x+r*Math.sin(angle),y+size*(.48+i%5*.084),z+r*Math.cos(angle),
+        .17*size,.48*size,.21*size,i%2?fir:0x427344);
+      leaf.rotation.set(.91,angle,0,'YXZ');
+    }
+  }
+  for(const dx of [-.69,0,.74]) plant(-6.34+dx,.77,-12.31,.67);
+  plant(-5.01,0,-12.16,1.37);
+  cyl(-9.12,.21,-12.03,.44,.42,0x92583a,.32);
+  cyl(-9.12,1.28,-12.03,.083,1.9,wood);
+  for(let i=0;i<11;i++) {
+    const dx=.47*Math.cos(i*2.4),dz=.47*Math.sin(i*2.4);
+    const y=1.48+.12*i;
+    k.rail([-9.12,y-.42,-12.03],[-9.12+dx,y,-12.03+dz],.024,wood);
+    plant(-9.12+dx,y-.27,-12.03+dz,.59,false);
+  }
+  block(-9.12,-12.03,1.28,1.25,true);
+  const blue=0x293c56;
+  box(-3.77,.49,-12.1,1.11,.49,1.04,blue,.14);
+  box(-3.77,1.05,-12.53,1.16,1.39,.33,blue,.15);
+  for(const dx of [-.49,.49]) box(-3.77+dx,.84,-12.1,.21,.34,1,blue,.1);
+  box(-3.77,.77,-12.03,.88,.18,.87,linen,.08);
+  block(-3.77,-12.1,1.26,1.15);
+}
+
+function lounge(k,glass) {
+  const {box,cyl,wood,ivory,block,linen}=k;
+  box(-6.425,.01,-6.5,7.02,.04,12.86,k.pile);
+  livingRoomEnds(k,glass);
+  fireplace(k);
+  const z=hearth.z;
+  for(const u of [-3.39,-9.07]) windowFrame(k,-9.84,u,glass,true,true);
+  k.panel(-9.87,1.89,z,1.64,2.02,keepsake('tapestry')).rotation.y=Math.PI/2;
+  const leather=new THREE.MeshStandardMaterial({color:0x642636,roughness:.4});
+  for (const [x,u,h] of [[-9.24,z,.53],[-8.94,z+.99,.41]]) {
+    cyl(x,.07,u,.39,.07,ink);
+    cyl(x,.22,u,.058,.34,ink);
+    box(x,h,u,.85,.26,.89,leather,.13);
+    block(x,u,.91,.9);
+  }
+  box(-9.6,1.01,z,.26,1.24,.91,leather,.12).rotation.z=.17;
+  box(-9.24,.7,z,.49,.13,.64,cranberry,.06);
+  for(const dz of [-.49,.49]) box(-9.24,.79,z+dz,.83,.17,.18,leather,.08);
+
+  const x=-5.89,sofa=0x77727b;
   for(const side of [1,-1]) {
-    const x=-9.25,z=side>0?-1.64:-5.34;
-    const cushion=(dx,y,dz,w,h,d,m,r)=>box(x+dx,y,z-side*dz,w,h,d,m,r);
+    const u=z+(side>0?1.67:-1.89);
+    const cushion=(dx,y,dz,w,h,d,m,r)=>box(x+dx,y,u-side*dz,w,h,d,m,r);
     cushion(0,.31,0,2.96,.48,1.05,sofa,.16);
     for(const i of [-1,0,1]) {
       cushion(i*.85,.89,-.34,.85,1,.34,sofa,.16);
@@ -224,64 +353,32 @@ function lounge(k,glass) {
       if(i) cushion(i*.92,.92,.01,.6,.62,.32,i>0?linen:fir,.14).rotation.z=i*.19;
     }
     for(const dx of [-1.36,1.36]) cushion(dx,.57,0,.28,.76,1.08,sofa,.13);
-    if(side>0) k.panel(x-.92,.92,z-.18,.59,.57,keepsake('kittens')).rotation.y=Math.PI;
-    cushion(.42,.81,.22,.88,.23,.79,0xbfdac4,.11);
-    block(x,z,3,1.08);
+    if(side<0) k.panel(x+.92,.92,u+.18,.59,.57,keepsake('kittens'));
+    cushion(-.42,.81,.22,.88,.23,.79,0xbfdac4,.11);
+    block(x,u,3,1.08);
   }
-  k.panel(-12.67,1.89,-3.5,1.64,2.02,keepsake('tapestry')).rotation.y=Math.PI/2;
-  const leather=new THREE.MeshStandardMaterial({color:0x642636,roughness:.4});
-  for (const [x,z,h] of [[-11.91,-3.5,.53],[-10.86,-3.46,.41]]) {
-    cyl(x,.07,z,.39,.07,ink);
-    cyl(x,.22,z,.058,.34,ink);
-    box(x,h,z,.85,.26,.89,leather,.13);
-    block(x,z,.91,.9);
+  box(x,.36,z,1.86,.56,1.15,wood,.07);
+  const cloth=keepsake('tablecloth');
+  cloth.map.wrapS=cloth.map.wrapT=THREE.RepeatWrapping;
+  cloth.map.repeat.set(3,1);
+  box(x,.67,z,2,.072,1.26,wood,.03);
+  const top=k.panel(x,.708,z,2,1.26,cloth);
+  top.rotation.x=-Math.PI/2;
+  const uv=top.geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i)*5);
+  for(const side of [-1,1]) {
+    k.panel(x,.59,z+side*.631,2,.24,cloth).rotation.y=side>0?0:Math.PI;
+    k.panel(x+side*1.001,.59,z,1.26,.24,cloth).rotation.y=side*Math.PI/2;
+    box(x+.52,.717,z+side*.31,.68,.014,.43,cranberry);
+    box(x+.52,.727,z+side*.31,.63,.01,.38,linen);
+    box(x+.52,.736,z+side*.31,.05,.01,.39,cranberry);
   }
-  box(-12.27,1.01,-3.5,.26,1.24,.91,leather,.12).rotation.z=.17;
-  box(-11.91,.7,-3.5,.49,.13,.64,cranberry,.06);
-  for(const z of [-3.99,-3.01]) box(-11.91,.79,z,.83,.17,.18,leather,.08);
-  box(-9,.36,-3.5,1.57,.56,.88,wood,.07);
-  box(-9,.67,-3.5,1.7,.072,1,0x217754,.03);
-  for (let i=0;i<6;i++) box(-9.75+i*.3,.71,-3.5,.035,.01,1,cranberry);
-  box(-8.79,.74,-3.4,.55,.054,.37,steel);
-  box(-8.79,.926,-3.6,.55,.38,.04,ink).rotation.x=-.18;
-  cyl(-9.44,.8,-3.76,.086,.18,ivory);
-  block(-9,-3.5,1.7,1);
-  // A recessed firebox, stone hearth, garland and a pair of knit stockings.
-  const tile=keepsake('tile');
-  tile.map.name='hearth';
-  tile.map.wrapS=tile.map.wrapT=THREE.RepeatWrapping;
-  tile.map.repeat.set(14,8);
-  tile.roughness=.39;
-  tile.color.setHex(0x96d3de);
-  box(-4.92,1.04,-6.74,3,2.08,.33,ivory);
-  k.panel(-4.92,.96,-6.55,2.42,1.39,tile);
-  box(-4.92,.82,-6.5,1.84,1.12,.085,0x180d0e);
-  box(-4.92,.135,-6.16,3.22,.25,1.13,0x594544,.045);
-  for(const x of [-6.18,-3.66]) box(x,1,-6.36,.31,1.78,.39,ivory,.024);
-  box(-4.92,1.91,-6.39,3.21,.34,.42,ivory,.036);
-  box(-4.92,2.08,-6.39,3.43,.09,.66,ivory,.022);
-  box(-4.92,1.69,-6.39,3.08,.11,.54,ivory,.02);
-  k.panel(-4.92,2.42,-6.34,3.36,.61,keepsake('mantel',true));
-  k.panel(-4.92,2.95,-6.84,.93,.92,keepsake('wreath',true));
-  for(let j=0;j<108;j++) {
-    const x=-6.55+j*.03,y=2.087-.194*Math.abs(Math.sin(j*Math.PI/18));
-    oval(x,y,-6.04,.093,.104,.092,j%3?steel:brass);
-    if(j%5===0) oval(x,y,-5.984,.041,.041,.041,glow);
-  }
-  for(const x of [-6.19,-3.65]) {
-    box(x,1.49,-6.13,.25,.55,.12,cranberry,.05);
-    box(x,1.74,-6.13,.32,.14,.14,linen,.045);
-    oval(x+.075,1.24,-6.12,.43,.25,.15,cranberry);
-  }
-  for(let i=0;i<4;i++) {
-    const x=-5.66+i*.49;
-    rail([x,.26,-6.37],[x,.4,-5.94],.026,ink);
-  }
-  rail([-5.85,.32,-6.04],[-3.98,.32,-6.04],.04,ink);
-  block(-4.92,-6.31,3.2,1.31,true);
-  for(const x of [-6.19,-3.65]) {
-    for(let i=-2;i<=2;i++) box(x+i*.044,.92,-6.15,.018,1.28,.032,ivory);
-  }
+  box(x-.4,.75,z+.08,.55,.054,.37,steel);
+  box(x-.4,.936,z-.11,.55,.38,.04,ink).rotation.x=-.18;
+  box(x-.4,.94,z-.085,.51,.33,.01,0xa2b3d8).rotation.x=-.18;
+  cyl(x+.05,.82,z+.18,.086,.18,ink);
+  cyl(x+.08,.82,z-.21,.108,.21,ivory);
+  block(x,z,2,1.26);
 }
 
 function foyer(k) {
@@ -320,42 +417,69 @@ function foyer(k) {
 
 function dining(k,glass) {
   const {box,oval,cyl,rail,block,brass,wood,linen,glow}=k;
-  windowFrame(k,-8.84,-10,glass,true);
-  for(const x of [-5.85,-3.5]) windowFrame(k,x,-12.83,glass);
-  for(const x of [-7.2,-4.75,-2.17]) box(x,1.48,-12.69,.21,2.84,.14,linen,.06);
-  for(const [x,z,w] of [[-4,-12.82,9.74],[-3.67,-7.17,5.9]]) {
-    box(x,.53,z,w,1.05,.07,0x496889);
-    box(x,1.05,z,w,.07,.14,0xfffaf0);
+  const {x,z,spacing}=diningTable;
+  const blue=0x536b8e;
+  // Wainscoting stops at both door jambs. Keep the bare floor across the
+  // front of the rug clear from the living room through to the kitchen.
+  const [north,south]=kitchenDoor;
+  const middle=(north+south)/2;
+  for(const [side,front,back] of [[-2.72,-7.11,diningDoor[1]],[-2.72,diningDoor[0],-16.79],
+      [1.47,-7.11,south],[1.47,north,-16.79]]) {
+    box(side,.59,(front+back)/2,.06,1.16,front-back,blue);
+    box(side,.09,(front+back)/2,.09,.18,front-back,wood);
   }
-  box(-5,.025,-10,6.19,.04,4.98,mapped('kilim',1,1));
-  box(-5,.932,-10,4.14,.16,1.81,wood,.07);
-  box(-5,1.018,-10,4.06,.02,.39,cranberry);
-  for(const x of [-6.7,-3.3]) for(const z of [-10.68,-9.32]) cyl(x,.48,z,.086,.92,wood,.064);
-  for(const sign of [-1,1]) for(const i of [-1,0,1]) {
-    const x=-5+1.33*i,z=-10+sign*1.27;
-    box(x,.51,z,.78,.19,.72,linen,.08);
-    box(x,.99,z+sign*.33,.76,.91,.13,wood,.064);
-    box(x,1.03,z+sign*.33,.65,.72,.16,linen,.08);
-    for(const dx of [-.32,.32]) for(const dz of [-.28,.28]) cyl(x+dx,.24,z+dz,.048,.48,wood,.029);
-    box(x,1.024,-10+sign*.5,.91,.019,.56,0xb7b2a2);
-    cyl(x,1.045,-10+sign*.52,.222,.037,k.ivory);
-    cyl(x+.29,1.12,-10+sign*.38,.072,.17,brass);
+  // Oak casing at the kitchen, white trim at the living room.
+  for(const z of kitchenDoor) box(1.6,1.37,z,.34,2.74,.15,wood);
+  box(1.6,2.79,middle,.34,.16,south-north+.19,wood);
+  box(1.6,.013,middle,.28,.026,south-north,wood);
+  box(1.45,.56,-11.36,.05,.22,.68,k.ivory);
+  for(let i=0;i<5;i++) box(1.42,.48+i*.04,-11.36,.02,.018,.61,0xaaa298);
+  box(-1.76,.53,-7.51,1.84,1.06,.72,wood,.045);
+  for(const u of [-2.34,-1.76,-1.18]) {
+    box(u,.54,-7.89,.54,.83,.046,honey);
+    oval(u,.7,-7.94,.083,.083,.083,brass);
   }
-  block(-5,-10,4.25,3.39);
-  rail([-5,3.4,-10],[-5,2.32,-10],.03,brass);
+  block(-1.76,-7.51,1.88,.8);
+  k.lamp(-1.33,-7.51,1.06);
+  // French doors behind the end chair.
+  for(const dx of [-.76,.76]) {
+    box(x+dx,1.55,-16.73,1.52,3.08,.12,wood);
+    box(x+dx,1.56,-16.65,1.36,2.84,.035,glass);
+    for(let i=0;i<5;i++) box(x+dx, .6+i*.48,-16.61,1.42,.033,.05,linen);
+    box(x+dx,1.55,-16.61,.036,2.88,.05,linen);
+    oval(x+dx*.2,1.25,-16.55,.076,.09,.13,brass);
+  }
+  for(const side of [-2.73,1.48]) windowFrame(k,side,-14.68,glass,true,true);
+  box(x,.025,z,3.91,.04,5.63,mapped('kilim',1,1));
+  box(x,.932,z,1.5,.16,3.63,wood,.07);
+  box(x,1.018,z,.39,.02,3.55,cranberry);
+  for(const dx of [-.68,.68]) for(const dz of [-1.49,1.49]) cyl(x+dx,.48,z+dz,.086,.92,wood,.064);
+  function chair(cx,cz,dx,dz) {
+    box(cx,.51,cz,.6,.16,.6,linen,.08);
+    const back=box(cx+dx*.25,1,cz+dz*.25,.69,.99,.14,wood,.06);
+    back.rotation.y=Math.atan2(dx,dz);
+    box(cx+dx*.25,1.04,cz+dz*.25,.59,.84,.16,linen,.078).rotation.y=back.rotation.y;
+    for(const a of [-.28,.28]) for(const b of [-.28,.28]) cyl(cx+a,.24,cz+b,.041,.48,wood,.027);
+  }
+  for(const sign of [-1,1]) {
+    chair(x,z+sign*2.19,0,sign);
+    block(x,z+sign*2.19,.72,.79);
+    for(const i of [-1,0,1]) {
+      const u=z+i*spacing;
+      chair(x+sign*diningTable.seatOffset,u,sign,0);
+      box(x+sign*.47,1.024,u,.54,.019,.91,0xb7b2a2);
+      cyl(x+sign*.52,1.045,u,.222,.037,k.ivory);
+      cyl(x+sign*.38,1.12,u+.29,.072,.17,brass);
+    }
+  }
+  block(x,z,2*(diningTable.seatOffset+.33),3.67);
+  rail([x,3.4,z],[x,2.32,z],.03,brass);
   for(let i=0;i<6;i++) {
-    const x=-5+.58*Math.sin(i*Math.PI/3),z=-10+.58*Math.cos(i*Math.PI/3);
-    rail([-5,2.32,-10],[x,2.5,z],.028,brass);
-    cyl(x,2.59,z,.082,.19,brass);
-    oval(x,2.78,z,.119,.26,.119,glow);
+    const a=x+.58*Math.sin(i*Math.PI/3),b=z+.58*Math.cos(i*Math.PI/3);
+    rail([x,2.32,z],[a,2.5,b],.028,brass);
+    cyl(a,2.59,b,.082,.19,brass);
+    oval(a,2.78,b,.119,.26,.119,glow);
   }
-  box(-1.76,.53,-12.39,2.84,1.06,.72,wood,.045);
-  for(const x of [-2.68,-1.76,-.84]) {
-    box(x,.54,-12,.82,.83,.046,honey);
-    oval(x,.7,-11.95,.083,.083,.083,brass);
-  }
-  block(-1.76,-12.39,2.86,.8);
-  k.lamp(-1.04,-12.39,1.06);
 }
 
 function den(k,glass) {
@@ -445,21 +569,28 @@ export function buildHome(scene) {
   const k=interior(downstairs,bounds);
   const glass=yardWindow();
   const {box,wall,partition,ivory}=k;
-  box(0,-.09,-6.5,18,.18,13,mapped('wood_floor',7,5,0xbb8059,.41));
+  const hardwood=mapped('wood_floor',7,5,0xbb8059,.41);
+  box(-.5,-.09,-6.5,19,.18,13,hardwood);
+  box(-.625,-.09,-14.95,4.45,.18,3.9,hardwood);
+  box(-.625,3.55,-14.95,4.45,.2,3.9,ivory);
   // Narrow perimeter strips close the gap around the upper floor.
   for(const side of [-1,1]) {
     box(side*8.75,3.545,-6.5,.5,.19,13,ivory);
     box(0,3.545,-6.5+side*6.25,17,.19,.5,ivory);
   }
-  wall(-3.7,-13,10.6,.16);
-  wall(-9,-10,.16,6);
-  wall(-12.8,-3.5,.16,7);
-  box(-10.9,3.545,-3.5,3.8,.19,7,ivory);
+  wall(-6.425,-13,7.15,.16);
+  wall(-.625,-16.9,4.45,.16);
+  wall(-10,-6.5,.16,13);
+  box(-9.5,3.545,-6.5,1,.19,13,ivory);
   wall(9,-3.5,.16,7);
-  partition('x',0,-12.8,9,[[-1.1,1.1]]);
-  partition('z',-2.85,-7,0,[[-2.21,-.31]]);
-  partition('z',1.6,-13,0,[[-10.92,-8.35],[-3.51,-1.36]]);
-  partition('x',-7,-12.8,9,[[-8.25,-6.68],[-.66,1.37]]);
+  partition('x',0,-10,9,[[-1.1,1.1]]);
+  partition('z',-2.85,-16.9,0,[diningDoor,foyerDoor]);
+  partition('z',1.6,-16.9,0,[kitchenDoor,[-3.51,-1.36]]);
+  partition('x',-7,-2.85,9,[[-.66,1.37]]);
+  for(const [x,start,end] of [[-2.85,...diningDoor],[-2.85,...foyerDoor],[1.6,...kitchenDoor]]) {
+    box(x,3.33,(start+end)/2,.3,.15,end-start,ivory);
+    box(x,3.22,(start+end)/2,.23,.07,end-start,ivory);
+  }
   lounge(k,glass);
   foyer(k);
   dining(k,glass);

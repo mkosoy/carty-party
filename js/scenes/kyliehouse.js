@@ -3,7 +3,7 @@ import { makePerson, playerIdentity } from '../engine/character.js';
 import { PlayerController, GuideMarker, Interactions, setObjective, showObjective } from '../engine/core.js';
 import { sfxChime } from '../engine/sfx.js';
 import { CasaCamera } from './casaCamera.js';
-import { buildHome, stairs } from './kylieHome.js';
+import { buildHome, diningTable, hearth, stairs } from './kylieHome.js';
 import { dinnerActivities } from './kylieGames.js';
 import { range } from './kylieKitchen.js';
 
@@ -13,16 +13,24 @@ const inFlight=(x,z)=>x>stairs.left && x<stairs.right && z<stairs.foot && z>stai
 // Route gold arrows through the openings instead of pointing through walls.
 function route(player, target) {
   const points = [
-    [0,2.25],[0,-1.25],[-3.45,-1.25],[-3.48,-2.23],[-4.46,-2.32],[-7.15,-4.77],
-    [-7.4,-7.69],[-2.26,-7.68],[-2.29,-10],[.33,-6.39],[.31,-9.74],
+    [0,2.25],[0,-1.25],[-2.58,-1.5],[-3.44,-1.54],[-3.47,-2.65],[-4.38,-2.65],[-7.93,-2.65],
+    [-7.95,-4.1],[-7.92,-6.15],[-7.97,-8.76],[-6.58,-9.83],[-3.37,-9.83],
+    [-2.24,-9.83],[.33,-6.39],[.31,-9.74],[-2.35,-11.04],[1.1,-11.04],
+    [-2.35,-16.36],[1.1,-16.36],
     [3,-9.76],[5.59,-10.37],[2.67,-2.36],[4.09,-2.97],[4.11,-4.5],
-    [7,-4.25],[4.46,2.65],[9,8],[0,9],[7.66,-11.89],[7.55,-15.94],[4.34,-15.83],
+    [7,-4.25],[4.46,2.65],[9,8],[0,9],
+    [6.25,-11.94],[7.66,-11.94],[7.55,-15.94],[4.34,-15.83],
   ].map(([x,z])=>({x,z}));
   function clear(a,b) {
-    const steps = Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.25);
-    for(let i=1;i<steps;i++) {
+    const steps = Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.18);
+    let prevX=a.x,prevZ=a.z;
+    for(let i=1;i<=steps;i++) {
       const x=a.x+(b.x-a.x)*i/steps, z=a.z+(b.z-a.z)*i/steps;
-      if (inFlight(x,z) || player.collides(x,z)) return false;
+      // Keyboard steering can take either axis first at a door jamb.
+      if(inFlight(x,z) || player.collides(x,z) ||
+         player.collides(x,prevZ) || player.collides(prevX,z)) return false;
+      prevX=x;
+      prevZ=z;
     }
     return true;
   }
@@ -65,14 +73,14 @@ export function kyliehouseScene(game) {
     light.position.set(x,y,z);
     home.downstairs.add(light);
   }
-  warm(-5,2.45,-10,10);
-  warm(-9.35,2.36,-2.73,9);
-  warm(-5.2,2.56,-4,6);
+  warm(diningTable.x,2.45,diningTable.z,10);
+  warm(-6.75,2.38,-9.74,8);
+  warm(-5.2,2.56,-3.04,7);
   warm(0,2.45,1.7,5);
   const hero=makePerson({photo:faces.christian,...playerIdentity(faces)});
   scene.add(hero.group);
   const player=new PlayerController(hero,input,home.bounds);
-  const rooms=[{l:-9,r:9,n:-13,s:0},{l:-12.8,r:-9,n:-7,s:0},{l:1.6,r:9,n:-16.9,s:-13}];
+  const rooms=[{l:-10,r:9,n:-13,s:0},{l:-2.85,r:9,n:-16.9,s:-13}];
   const followCam=new CasaCamera(camera,home.bounds,rooms);
   const prompt=document.getElementById('interact-prompt');
   const guide=new GuideMarker(scene);
@@ -100,7 +108,7 @@ export function kyliehouseScene(game) {
     home.downstairs.add(person.group);
     return person;
   }
-  const kylie=guest('Kylie',faces.kylie,0xa7203a,-6.9,-4.44,.97);
+  const kylie=guest('Kylie',faces.kylie,0xa7203a,-8.84,-9.82,1.03);
   const susan=guest('Susan','assets/faces2/susan.webp',0x324978,4.13,-8.86,2.29);
   const gavin=guest('Gavin','assets/faces2/gavin.webp',0x272936,6.9,-4.9,-.94);
   const guests=[susan,kylie,gavin];
@@ -108,8 +116,8 @@ export function kyliehouseScene(game) {
     if(served) return;
     served=true;
     for(const [i,person] of guests.entries()) {
-      person.group.position.set(-6.33+i*1.33,0,-11.19);
-      person.group.rotation.y=0;
+      person.group.position.set(diningTable.x+diningTable.seatOffset,0,diningTable.z+(i-1)*diningTable.spacing);
+      person.group.rotation.y=-Math.PI/2;
       person.sit(.61,0);
       person.nameTag.visible=false;
     }
@@ -132,9 +140,9 @@ export function kyliehouseScene(game) {
     },
   });
   const tasks=[
-    {id:'fire',x:-4.89,z:-5.03,label:'Toss the logs',goal:'Throw three logs into the fireplace in the TV room.'},
+    {id:'fire',x:-7.63,z:hearth.z,label:'Toss the logs',goal:'Throw three logs into the living room fireplace.'},
     {id:'kitchen',x:range.x,z:range.z-1.53,label:'Cook with Susan',goal:'Help Susan finish three dishes in the kitchen.'},
-    {id:'arcade',x:4.47,z:-4.6,label:'Play Gavin’s game',goal:'Beat Gavin’s sled score in the den.'},
+    {id:'arcade',x:4.19,z:-4.6,label:'Play Gavin’s game',goal:'Beat Gavin’s sled score in the den.'},
   ];
   function station(x,z,radius,label,action,upper=false,noSparkle=false) {
     return interactions.add({pos:new THREE.Vector3(x,upper?stairs.rise:0,z),radius,label,action,upper,noSparkle});
@@ -167,7 +175,7 @@ export function kyliehouseScene(game) {
       play(task.id);
     });
   }
-  const dinner=station(-2.27,-9.95,1.96,'Call everyone to dinner',()=>{
+  const dinner=station(diningTable.x,-10.12,1.96,'Call everyone to dinner',()=>{
     setTable();
     play('dinner');
   });
@@ -238,7 +246,7 @@ export function kyliehouseScene(game) {
     }
     player.updateVisibility(false);
     home.roof.visible=!upstairs&&(pos.z>-.2||camera.position.z>-.2);
-    home.outside.visible=home.roof.visible || (Math.abs(pos.x)<3 && pos.z>-6.6);
+    home.outside.visible=home.roof.visible || (!upstairs && pos.z>-7);
     home.upstairs.visible=!home.roof.visible;
     return climbing || destination!==null;
   }

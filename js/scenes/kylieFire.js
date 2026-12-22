@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { surface } from '../engine/finish.js';
+import { hearth as fireplace } from './kylieHome.js';
 
 // Two overlapping sheets of rising noise inside the grate. The bases stay
 // attached to the coals while the flame tips break up in the updraft.
@@ -48,7 +49,8 @@ function flameSheet() {
 // opening after half a second, so leading the moving sparks earns a bonus.
 export function logToss(room,hero,{camera,input,readout,finish,chime}) {
   const hearth=new THREE.Group();
-  hearth.position.set(-4.92,0,-6.08);
+  hearth.position.set(fireplace.x,0,fireplace.z);
+  hearth.rotation.y=-Math.PI/2;
   room.add(hearth);
   function add(parent,geometry,material,x=0,y=0,z=0) {
     const m=new THREE.Mesh(geometry,material);
@@ -97,7 +99,8 @@ export function logToss(room,hero,{camera,input,readout,finish,chime}) {
   fire.add(light);
   const ray=new THREE.Raycaster();
   const aim=new THREE.Vector3();
-  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),6.08);
+  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(
+    new THREE.Vector3(-1,0,0),hearth.position);
   let landed=false;
   let age=0,flight=0,hits=0,tries=0,score=0,lit=false,playing=false,feedback='';
   const duration=.54;
@@ -108,8 +111,8 @@ export function logToss(room,hero,{camera,input,readout,finish,chime}) {
   function pointer(event) {
     if (flight) return;
     ray.setFromCamera({x:event.clientX/innerWidth*2-1,y:1-event.clientY/innerHeight*2},camera);
-    ray.ray.intersectPlane(plane,aim);
-    aim.sub(hearth.position);
+    if(!ray.ray.intersectPlane(plane,aim)) return;
+    hearth.worldToLocal(aim);
     aim.z=0;
   }
   function toss() {
@@ -150,8 +153,8 @@ export function logToss(room,hero,{camera,input,readout,finish,chime}) {
   }
   function update(dt) {
     const distance=Math.max(3.92,1.57/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));
-    camera.position.set(-4.92,1.53,-6.08+Math.min(distance,5.38));
-    camera.lookAt(-4.92,1.27,-6.08);
+    camera.position.set(fireplace.x-Math.min(distance,5.12),1.65,fireplace.z);
+    camera.lookAt(fireplace.x,1.27,fireplace.z);
     bonus.position.set(Math.sin(age*(1.5+.39*hits))*.56,.87+.23*Math.cos(age*2.1),0);
     if(flight) {
       const before=flight;

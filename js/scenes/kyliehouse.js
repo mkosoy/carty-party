@@ -230,6 +230,14 @@ export function kyliehouseScene(game) {
     pos.y+=floor;
     camera.position.y+=floor;
     followCam.aim.y+=floor;
+    if(upstairs && !climbing) {
+      // Keep the orbit below the front and rear roof slopes.
+      const {x,z}=camera.position;
+      const overChest=x<-2.85 && (x< -6.66 || x> -5.02) && z> -3.9;
+      const offset=overChest?z+3.9:Math.max(0,Math.abs(z+6.5)-4);
+      camera.position.y=Math.min(camera.position.y,floor+3.12-offset*.66);
+      camera.lookAt(followCam.aim);
+    }
     // Move to eye level in the stairwell so the boom cannot cut through
     // either floor slab. Look up or down with the direction of the steps.
     if(climbing) {

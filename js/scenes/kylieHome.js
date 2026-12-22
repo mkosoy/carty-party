@@ -3,6 +3,7 @@ import { interior } from './interiors.js';
 import { surface } from '../engine/finish.js';
 import { holidayWagon } from './wagon.js';
 import { kitchen } from './kylieKitchen.js';
+import { upstairsRooms } from './kylieUpstairs.js';
 
 const fir = 0x174534, cranberry = 0x932332, honey = 0x98522e, ink = 0x202334;
 const steel = new THREE.MeshStandardMaterial({color:0xa9b4c2, roughness:.3, metalness:.73});
@@ -514,9 +515,9 @@ function den(k,glass) {
   k.fixture(4,-2);
 }
 
-function upperFloor(group, bounds, glass) {
+function upperFloor(group, bounds) {
   const k=interior(group,bounds);
-  const {partition,box,wall,block,wood,ivory}=k;
+  const {box,wall,block,wood,ivory}=k;
   group.position.y=stairs.rise;
   const {left,right,foot,head}=stairs;
   const slab=(l,r,n,s)=>box((l+r)/2,-.095,(n+s)/2,r-l,.19,s-n,k.pile);
@@ -536,24 +537,7 @@ function upperFloor(group, bounds, glass) {
   box(0,3.54,-6.5,17,.18,12,ivory);
   wall(0,-12.5,17,.16);
   wall(0,-.5,17,.16);
-  for(const sign of [-1,1]) {
-    wall(sign*8.5,-6.5,.16,12);
-    partition('z',sign<0 ? -2.85 : 1.94,-12.5,-.5,[[-8.88,-6.97]]);
-    box(sign*6.97,2.73,-6.5,3.57,.19,11.94,ivory).rotation.z=-sign*.49;
-    windowFrame(k,sign*4.67,-12.34,glass);
-    k.bed(sign>0?4.58:-5.43,-2.43,sign>0?0x526185:0x63545a,-1);
-    box(sign*6.33,.56,-11.59,2.69,1.12,.85,wood);
-    block(sign*6.33,-11.59,2.69,.85);
-    k.lamp(sign*6.61,-11.59,1.12);
-    k.fixture(sign*4.61,-6.5);
-  }
-  partition('x',-9.36,-2.85,1.94,[[-2.59,-.94]],0x94caba);
-  partition('x',-3.84,right,1.94,[[-.23,1.41]],0x878d98);
-  wall(right,-2.17,.14,3.34);
-  k.bath(-1.72,-12,1,false);
-  k.bath(-.012,-1,-1,false);
-  windowFrame(k,-1.72,-12.34,glass);
-  windowFrame(k,.59,-.66,glass);
+  upstairsRooms(k);
   box(-.48,.02,-7.89,4.21,.04,1.7,mapped('kilim',2,1));
   k.fixture(.42,-7.92);
   k.bake();
@@ -597,6 +581,6 @@ export function buildHome(scene) {
   kitchen(k,glass);
   den(k,glass);
   k.bake();
-  upperFloor(upstairs,upperBounds,glass);
+  upperFloor(upstairs,upperBounds);
   return {outside,roof,downstairs,upstairs,bounds,upperBounds};
 }

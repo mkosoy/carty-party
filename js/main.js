@@ -1,14 +1,8 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+import { postProcessing } from './engine/post.js';
 import { Input } from './engine/input.js';
 import { clearObjective, Dialogue } from './engine/core.js';
-import { contactPass, finishMaterials } from './engine/finish.js';
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { finishMaterials, loadEnvironment } from './engine/finish.js';
 import { localLighting, renderScale, gpuTier } from './engine/performance.js';
 import { saveInventory } from './engine/collectibles.js';
 import { Music } from './engine/music.js';
@@ -29,60 +23,24 @@ window.__gpuTier = gpuTier(renderer);
 if (window.__qualityOverride === 'high') window.__gpuTier = 'high';
 if (window.__qualityOverride === 'low') window.__gpuTier = 'low';
 window.__highEnd = window.__gpuTier === 'high' && !window.__lowPower;
+if (window.__gpuTier === 'low') window.__lowPower = true;
+const hdr = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
 const resolution = renderScale(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.1;
 
 renderer.shadowMap.enabled = !window.__lowPower;
 renderer.shadowMap.type = window.__lowPower ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
-// cinematic post pipeline: bloom for emissive/neon, vignette for focus
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 400);
-const composer = window.__lowPower ? null : new EffectComposer(renderer);
-const contacts = renderer.capabilities.isWebGL2 && !window.__lowPower ? contactPass(camera) : null;
-if (contacts) {
-  for (const target of [composer.readBuffer, composer.writeBuffer]) {
-    target.depthTexture = new THREE.DepthTexture(target.width, target.height);
-  }
-}
-const antialias = composer && new ShaderPass(FXAAShader);
-function updateResolution() {
-  if (!composer) return;
-  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  antialias.uniforms.resolution.value.set(1 / size.x, 1 / size.y);
-}
-updateResolution();
-const bloomPass = composer && new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.88);
-const vignettePass = composer && new ShaderPass(VignetteShader);
-if (vignettePass) vignettePass.uniforms.offset.value = 0.92;
-if (vignettePass) vignettePass.uniforms.darkness.value = 0.85;
-const outputPass = composer && new OutputPass();
-function rebuildComposer() {
-  if (!composer) return;
-  composer.passes = [];
-  if (game.scene && !bonusLevels.has(window.__currentScene)) {
-    composer.addPass(new RenderPass(game.scene, camera));
-    if (contacts) composer.addPass(contacts);
-    composer.addPass(bloomPass);
-    composer.addPass(vignettePass);
-    composer.addPass(outputPass);
-    composer.addPass(antialias);
-  }
-}
-
-
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 400);
+const post = hdr && !window.__lowPower ? postProcessing(renderer,camera) : null;
 window.__gameCamera = camera;
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   resolution.resize();
-  if (composer) {
-    composer.setPixelRatio(renderer.getPixelRatio());
-    composer.setSize(innerWidth, innerHeight);
-  }
-  updateResolution();
 });
 
 const input = new Input();
@@ -156,6 +114,8 @@ const game = {
   transition: 0,
   async switchScene(factory) {
     const transition = ++this.transition;
+    const sceneName = factory.name.replace('Scene','');
+    const lighting = loadEnvironment(sceneName,hdr);
     // stop all ambient positional loops from the previous scene — they must not bleed
     if (window.__activeLoops) {
       for (const l of window.__activeLoops) { try { l.stop(); } catch {} }
@@ -176,7 +136,11 @@ const game = {
     }
     veil.style.opacity = '1';
     if (this.scene) await new Promise(resolve => setTimeout(resolve, 175));
-    if (this.transition !== transition) return;
+    const sky = await lighting;
+    if (this.transition !== transition) {
+      sky.dispose();
+      return;
+    }
     input.reset();
     document.getElementById('interact-prompt').classList.add('hidden');
     window.__sceneHooks = null;
@@ -192,7 +156,6 @@ const game = {
     const mb = document.getElementById('menu-button');
     if (mb) mb.classList.remove('hidden');
     window.__game = this;
-    const sceneName = factory.name.replace('Scene','');
     if (music.scene !== sceneName) music.play(sceneName);
     if (this.sceneApi?.dispose) this.sceneApi.dispose();
     // deep-dispose the old scene: geometries, materials, textures all hold GPU
@@ -219,6 +182,7 @@ const game = {
       if (this.scene.environment && this.scene.environment.isTexture) this.scene.environment.dispose();
     }
     this.scene = new THREE.Scene();
+    this.scene.environment = sky;
     // cinematic baseline lighting: soft sky fill + warm key with shadows.
     // scenes add their own mood lighting on top of this floor.
     const hemi = new THREE.HemisphereLight(0xbcc8e0, 0x40382c, 0.32);
@@ -233,7 +197,10 @@ const game = {
     // ±9m around the view keeps shadows where the player actually is.
     key.shadow.camera.left = -9; key.shadow.camera.right = 9;
     key.shadow.camera.top = 9; key.shadow.camera.bottom = -9;
-    key.shadow.bias = -0.0004;
+    key.shadow.bias = -.00012;
+    key.shadow.normalBias = .012;
+    key.shadow.camera.far = 32;
+    key.shadow.camera.updateProjectionMatrix();
     this.scene.add(key);
     this.scene.add(key.target);
     window.__keyLight = key;
@@ -245,9 +212,8 @@ const game = {
     this.updateLighting = null;
     document.getElementById('phone-text-toast')?.remove();
     clearTimeout(window.__ptTimer);
-    rebuildComposer();
     const pending = factory(this);
-    finishMaterials(this.scene);
+    this.finish = finishMaterials(this.scene);
     this.updateLighting = localLighting(this.scene);
     // Intro dialogue can hold the factory promise open. Reveal the first
     // rendered frame independently so the player can read and advance it.
@@ -379,7 +345,8 @@ function tick() {
   }
   if (game.scene) {
     game.updateLighting?.(camera);
-    if (composer?.passes.length) composer.render();
+    game.scene.traverseVisible(game.finish);
+    if (post) post(game.scene, delta);
     else renderer.render(game.scene, camera);
   }
 }

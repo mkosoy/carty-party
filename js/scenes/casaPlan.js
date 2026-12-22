@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surface } from '../engine/finish.js';
 
 // The entry faces +Z. Partition openings use world coordinates so the visible
 // casing, camera blocker and player collision all come from the same span.
@@ -362,9 +363,7 @@ export function buildCasa({ IN, ex, bounds, box, cyl, ball, oak, tile, panel, br
   roof(14,25,-20,-9,3.65,1.8);
   function veneer(x,z,w,h,d=.1) {
     const skin=brick.clone();
-    skin.map=brick.map.clone();
-    skin.map.repeat.set(Math.max(w,d)/3,h/3);
-    skin.map.needsUpdate=true;
+    skin.map=surface(brick.map.name,Math.max(w,d)/3,h/3);
     return box(w,h,d,skin,x,h/2,z,ex);
   }
   veneer(-15.9,8.15,32.2,4.1);

@@ -50,8 +50,8 @@ function cutaways(scene, camera) {
   const light = glow(shot,0xffb126,1,0,0,.46);
   const spell = ring(shot,1,.018,luminous(0xffda75));
   ring(spell,.85,.009,luminous(0xfff5b2));
-  const drop = mesh(shot,new THREE.SphereGeometry(1,12,10),new THREE.MeshPhongMaterial({
-    color:0x91dcff, transparent:true, opacity:.68, shininess:90, specular:0xffffff,
+  const drop = mesh(shot,new THREE.SphereGeometry(1,12,10),new THREE.MeshPhysicalMaterial({
+    color:0x91dcff, transparent:true, opacity:.68, roughness:.1, ior:1.333,
   }));
   mesh(drop,new THREE.SphereGeometry(.32,8,6),luminous(0xffffff),-.32,.32,.85);
   const positions = new THREE.BufferAttribute(new Float32Array(180*3),3);

@@ -20,7 +20,7 @@ export function renderScale(renderer) {
       detailed = portraitDetail;
       resize();
     }
-    if ((!window.__lowPower && !window.__highEnd && window.__currentScene !== 'gig' && window.__currentScene !== 'reunion') || dt <= 0) return;
+    if (dt <= 0 || dt > .5) return;
     // A single tab resume shouldn't trigger a resize, but a sustained
     // series of very slow frames still needs a lower resolution.
     elapsed += Math.min(dt, .25);
@@ -29,7 +29,7 @@ export function renderScale(renderer) {
     const fps = frames / elapsed;
     elapsed = frames = 0;
     fastWindows = fps > 54 ? fastWindows + 1 : 0;
-    if (fps < 40 && scale > .7) {
+    if (fps < 52 && scale > .7) {
       scale = Math.max(.7, scale - .15);
       resize();
     } else if (fastWindows >= 3 && scale < 1) {

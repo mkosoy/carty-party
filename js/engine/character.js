@@ -267,7 +267,7 @@ export function makePerson({
   const mobile = window.__lowPower;
   const detail = mobile ? 14 : 24;
   const rings = mobile ? 10 : 18;
-  const mat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.0, map: weave, bumpMap: mobile ? null : weave, bumpScale: 0.012 });
+  const mat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, map: weave });
   const smoothMat = (c, rough = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.0 });
 
   const u = height;

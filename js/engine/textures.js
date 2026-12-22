@@ -74,7 +74,9 @@ export function carpet(base = '#6a5a48', rx = 4, ry = 4) {
     x.fillRect(0, fy, 128, 1);
   }
   x.globalAlpha = 1;
-  return tex(c, rx, ry);
+  const pile = tex(c, rx, ry);
+  pile.name = 'weave';
+  return pile;
 }
 
 export function asphalt(rx = 2, ry = 20) {
@@ -97,7 +99,9 @@ export function paintedWall(base = '#3e7a7a', rx = 2, ry = 1) {
     const sx = Math.random() * 128;
     x.fillRect(sx, 0, 2 + Math.random() * 5, 128);
   }
-  return tex(c, rx, ry);
+  const paint = tex(c, rx, ry);
+  paint.name = 'satin';
+  return paint;
 }
 
 // procedural human face for NPCs: skin base with soft shaded eyes, brows,
@@ -211,7 +215,9 @@ export function fabricWeave(rx = 2, ry = 2) {
     x.fillRect(0, i, 128, 1);
   }
   noise(x, 128, 128, 0.06, [0, 255]);
-  return tex(c, rx, ry);
+  const weave = tex(c, rx, ry);
+  weave.name = 'weave';
+  return weave;
 }
 
 // Subtle skin-ish noise for skin materials (very light).
@@ -301,5 +307,7 @@ export function snowGround(rx = 6, ry = 6) {
   }
   // subtle blue shadows in hollows
   noise(x, 256, 256, 0.04, [160, 210]);
-  return tex(c, rx, ry);
+  const snow = tex(c, rx, ry);
+  snow.name = 'snow';
+  return snow;
 }

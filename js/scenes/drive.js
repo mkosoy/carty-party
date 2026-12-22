@@ -1120,7 +1120,6 @@ export async function driveScene(game) {
   function moveRoad(dz) {
     roll(dz);
     road.material.map.offset.y = (road.material.map.offset.y + dz * road.material.map.repeat.y / 400) % 1;
-    road.material.normalMap?.offset.copy(road.material.map.offset);
     markings.position.z = (markings.position.z + dz) % 6;
     trees.position.z = (trees.position.z + dz) % 300;
     for (const item of decor) {

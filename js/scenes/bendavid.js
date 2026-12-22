@@ -4,7 +4,7 @@ import { sfxChime } from '../engine/sfx.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { PlayerController, Interactions, showObjective, setObjective, GuideMarker } from '../engine/core.js';
 import { woodFloor, brickWall, asphalt, nightSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
-import { surface } from '../engine/finish.js';
+import { reflectWater, surface } from '../engine/finish.js';
 import { buildCasa } from './casaPlan.js';
 import { holidayWagon } from './wagon.js';
 import { CasaCamera } from './casaCamera.js';
@@ -191,6 +191,7 @@ export async function bendavidScene(game) {
       }
     }
   }, 4, 4);
+  hexT.name = 'terracotta';
   const hexM = new THREE.MeshStandardMaterial({ map: hexT, roughness: 0.65 });
   const panelM = ctex(128, 128, (x) => {
     // knotty pine paneling — the family room + sunroom's 1979 soul
@@ -208,6 +209,7 @@ export async function bendavidScene(game) {
       }
     }
   }, 4, 2);
+  panelM.name = 'wood_floor';
   const pineMat = new THREE.MeshStandardMaterial({ map: panelM, roughness: 0.8 });
 
   const rooms = buildCasa({ IN, ex, bounds, box, cyl, ball, oak: oakM, tile: hexM, panel: pineMat, brick: brickM });
@@ -388,6 +390,7 @@ export async function bendavidScene(game) {
           x.strokeRect(8 + ri * 6, 8 + ri * 6, 128 - 16 - ri * 12, 128 - 16 - ri * 12);
         }
       });
+      rugT.name = 'weave';
       const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 4.2), new THREE.MeshStandardMaterial({ map: rugT, roughness: 0.95 }));
       rug.rotation.x = -Math.PI / 2;
       rug.rotation.z = Math.PI / 2;
@@ -608,6 +611,7 @@ export async function bendavidScene(game) {
           }
         }
         const subT = new THREE.CanvasTexture(subC);
+        subT.name = 'subway_tile';
         subT.wrapS = subT.wrapT = THREE.RepeatWrapping;
         subT.repeat.set(4, 1);
         const bspl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 3.4), new THREE.MeshStandardMaterial({ map: subT, roughness: 0.25 }));
@@ -1002,12 +1006,13 @@ export async function bendavidScene(game) {
     const points = outline.getPoints(96);
     const shape = new THREE.Shape(points.map(p => new THREE.Vector2(p.x, -p.z)));
     const water = new THREE.Mesh(new THREE.ShapeGeometry(shape),
-      new THREE.MeshStandardMaterial({
-        color: 0x126788, roughness: .18, emissive: 0x05344b,
+      new THREE.MeshPhysicalMaterial({
+        color: 0x126788, roughness: .18, emissive: 0x05344b, ior: 1.333,
         bumpMap: ripples, bumpScale: .04,
       }));
     water.rotation.x = -Math.PI / 2;
     water.position.y = .04;
+    reflectWater(water, water.position.y);
     ex.add(water);
     const coping = new THREE.Mesh(new THREE.TubeGeometry(outline, 96, .23, 10, true), mat(0xa39681));
     coping.scale.y = .48;

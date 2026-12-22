@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reflectWater } from '../engine/finish.js';
 import { Pickups, choice, clearObjective, phoneText } from '../engine/core.js';
 import { inventory, makeCameraMesh, makeRecordMesh } from '../engine/collectibles.js';
 import { sfxSplat, positionalLoop } from '../engine/sfx.js';
@@ -269,9 +270,11 @@ export async function dcScene(game) {
   ic.beginPath(); ic.arc(384, 264, 94, 0, Math.PI * 2); ic.stroke();
   const iceTex = new THREE.CanvasTexture(iceCanvas);
   iceTex.colorSpace = THREE.SRGBColorSpace;
+  iceTex.name = 'frost';
   const rink = new THREE.Mesh(new THREE.BoxGeometry(16, 0.06, 11),
-    new THREE.MeshStandardMaterial({ map: iceTex, roughness: 0.29, metalness: 0.16 }));
+    new THREE.MeshPhysicalMaterial({ map: iceTex, roughness: .23, ior: 1.31 }));
   rink.position.set(0, 0, 6);
+  reflectWater(rink, .03);
   rink.receiveShadow = true;
   scene.add(rink);
 

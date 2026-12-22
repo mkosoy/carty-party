@@ -15,7 +15,7 @@ export class FollowCam {
   setRoom(minX, maxX, minZ, maxZ, maxY = 0) {
     this.room = { minX, maxX, minZ, maxZ, maxY };
   }
-  update(dt, target) {
+  updateOrbit(dt, alignAtRest = true) {
     // consume orbit input (mouse drag / touch drag on the right half)
     const inp = window.__gameInput;
     if (inp) {
@@ -32,7 +32,7 @@ export class FollowCam {
       // three regimes: input held — normal deadzone re-centering; idle or
       // frozen — only correct BAD misalignment (face-on), so deliberate camera
       // inspection while standing still is not fought
-      const moving = inputActive || window.__playerFrozen || true;
+      const moving = inputActive || alignAtRest;
       if (moving && (!this.lastDragT || nowT - this.lastDragT > 0.9) && window.__playerFacing !== undefined) {
         // correct alignment target is pi - facing, NOT facing: facing uses
         // atan2(x,z) where forward-away-from-camera = pi, while camera yaw 0
@@ -57,6 +57,9 @@ export class FollowCam {
       }
     }
     window.__camYaw = this.yaw;
+  }
+  update(dt, target) {
+    this.updateOrbit(dt);
     // rotate the follow offset by the yaw, lift/drop with pitch
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     const dist = 1 - this.pitch * 0.35;
@@ -443,7 +446,7 @@ export class PlayerController {
       this.grounded = false;
     }
   }
-  updateVisibility() {
+  updateVisibility(keepOverhead = true) {
     // progressive fade instead of binary pop: at normal distance fully
     // opaque, fading out as the camera is forced in — a crush closeup never
     // fills the screen with your own back, and there's no jarring vanish.
@@ -468,7 +471,7 @@ export class PlayerController {
     // fading them out leaves a featureless floor/wall. only fade for close
     // HORIZONTAL cameras, never for overhead ones.
     const cam = window.__gameCamera;
-    if (cam && d > 0.01) {
+    if (keepOverhead && cam && d > 0.01) {
       const dy = cam.position.y - this.person.group.position.y;
       const elev = Math.atan2(dy, d);
       if (elev > 0.9) op = 1;
@@ -606,17 +609,18 @@ export class Interactions {
       spr.scale.set(0.45, 0.45, 1);
       spr.position.copy(item.pos).add(new THREE.Vector3(0, 1.7, 0));
       this.scene.add(spr);
+      item.sparkle = spr;
       window.__sparkles = window.__sparkles || [];
       window.__sparkles.push({ spr, base: spr.position.y, phase: Math.random() * 6.28, item });
     }
     return item;
   }
-  nearest(pos) {
+  nearest(pos, canReach) {
     let best = null, bestD = Infinity;
     for (const it of this.items) {
       if (it.done && it.once) continue;
       const d = pos.distanceTo(it.pos);
-      if (d < it.radius && d < bestD) { best = it; bestD = d; }
+      if (d < it.radius && d < bestD && (!canReach || canReach(pos, it.pos))) { best = it; bestD = d; }
     }
     // hysteresis: in dense clusters (fireplace + poster + card all in reach) the
     // prompt used to flip between neighbors on every tiny step. once an item is
@@ -625,7 +629,7 @@ export class Interactions {
     const last = this._lastNear;
     if (last && !(last.done && last.once)) {
       const ld = pos.distanceTo(last.pos);
-      if (ld < last.radius && best && last !== best && ld < bestD * 1.45) {
+      if (ld < last.radius && best && last !== best && ld < bestD * 1.45 && (!canReach || canReach(pos, last.pos))) {
         return last;
       }
     }

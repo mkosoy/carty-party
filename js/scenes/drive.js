@@ -1,7 +1,8 @@
+import { holidayWagon } from './wagon.js';
 import * as THREE from 'three';
 import { sfxCrash, sfxHorn, sfxGobble, sfxBoost } from '../engine/sfx.js';
 import { showObjective, setObjective, choice } from '../engine/core.js';
-import { asphalt, winterSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
+import { brickWall, asphalt, winterSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
 
 // Scene 2 — the drive. Part A: cruise with radio stations. Part B: the Yo
 // Yogi run — a lane-dodging timer game dodging dentists, environmental
@@ -11,9 +12,9 @@ export async function driveScene(game) {
 
   scene.background = new THREE.Color(0x9fb4d0);
   skyDome(scene, winterSky());
-  scene.fog = new THREE.Fog(0x9fb4d0, 40, 160);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-  const sun = new THREE.DirectionalLight(0xfff5e0, 0.7);
+  scene.fog = new THREE.Fog(0x9ba2b4, 25, 140);
+  scene.add(new THREE.AmbientLight(0xadc8fc, 0.58));
+  const sun = new THREE.DirectionalLight(0xffb466, 1.08);
   sun.position.set(-10, 20, -10);
   scene.add(sun);
 
@@ -21,6 +22,7 @@ export async function driveScene(game) {
 
   // straight winter highway: 3 lanes each way, grass/snow shoulders
   const road = new THREE.Mesh(new THREE.BoxGeometry(14, 0.1, 400), new THREE.MeshStandardMaterial({ map: asphalt(1.5, 30), roughness: 0.95 }));
+  road.receiveShadow = true;
   road.position.z = -100;
   scene.add(road);
   // lane dashes
@@ -41,6 +43,24 @@ export async function driveScene(game) {
   }
   // trees + snowmen sprinkled on the shoulders
   const decor = [];
+  const loader = new THREE.TextureLoader();
+  const facade = loader.load('assets/tower.webp');
+  const pine = loader.load('assets/pine.webp');
+  pine.colorSpace = facade.colorSpace = THREE.SRGBColorSpace;
+  const branches = new THREE.MeshBasicMaterial({ map: pine, alphaTest: .45, side: THREE.DoubleSide });
+  const pineGeometry = new THREE.PlaneGeometry(6, 9);
+  function plant(x, z, scale) {
+    const tree = new THREE.Mesh(pineGeometry, branches);
+    tree.position.set(x, scale * 4.45, z);
+    tree.rotation.y = -Math.sign(x) * .63;
+    tree.scale.setScalar(scale);
+    scene.add(tree);
+    decor.push(tree);
+  }
+  for (let i = 0; i < 48; i++) {
+    for (const side of [-1, 1]) plant(side * (19 + Math.random() * 6), -i * 6, 1 + Math.random() * 1.25);
+  }
+  const brickwork = new THREE.MeshStandardMaterial({ map: brickWall('#7a4436', 4, 1) });
   for (let i = 0; i < 60; i++) {
     const side = Math.random() > 0.5 ? 1 : -1;
     const z = -Math.random() * 280;
@@ -58,20 +78,7 @@ export async function driveScene(game) {
       scene.add(sm);
       decor.push(sm);
     } else if (Math.random() < 0.42) {
-      // pine with snow
-      const t = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 6), mat(0x5a4030));
-      trunk.position.y = 0.4;
-      const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 8), mat(0x2a4a33));
-      leaves.position.y = 1.9;
-      const snowCap = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1, 8), mat(0xf4f8ff));
-      snowCap.position.y = 2.7;
-      t.add(trunk, leaves, snowCap);
-      const s = 0.8 + Math.random() * 1.4;
-      t.scale.setScalar(s);
-      t.position.set(side * (9 + Math.random() * 24), 0, z);
-      scene.add(t);
-      decor.push(t);
+      plant(side * (10 + Math.random() * 6), z, .64 + Math.random() * .62);
     } else if (Math.random() < 0.08) {
       // white spheroid water tower — peak suburban maryland
       const wt = new THREE.Group();
@@ -140,9 +147,13 @@ export async function driveScene(game) {
     } else if (Math.random() < 0.5) {
       // strip mall — rockville pike energy: brick box, colorful awning, sign band
       const sm = new THREE.Group();
-      const brick = new THREE.Mesh(new THREE.BoxGeometry(9 + Math.random() * 5, 3.2, 4), mat(0x9a6a52));
+      const brick = new THREE.Mesh(new THREE.BoxGeometry(9 + Math.random() * 5, 3.2, 4), brickwork);
       brick.position.y = 1.6;
       sm.add(brick);
+      const windows = new THREE.Mesh(new THREE.BoxGeometry(brick.geometry.parameters.width - .8, 1.6, .04),
+        new THREE.MeshBasicMaterial({ map: facade }));
+      windows.position.set(0, 1.1, 2);
+      sm.add(windows);
       const awning = new THREE.Mesh(new THREE.BoxGeometry(brick.geometry.parameters.width, 0.5, 0.6), mat([0xc04040, 0x3070c0, 0x40a060, 0xd0a030][Math.floor(Math.random() * 4)]));
       awning.position.set(0, 2.2, 2.1);
       sm.add(awning);
@@ -174,7 +185,7 @@ export async function driveScene(game) {
       // downtown bethesda style office block: glassy with snow cap
       const ob = new THREE.Group();
       const h = 6 + Math.random() * 8;
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(5 + Math.random() * 3, h, 5), new THREE.MeshStandardMaterial({ color: 0x4a6a8a, roughness: 0.3, metalness: 0.5 }));
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(5 + Math.random() * 3, h, 5), new THREE.MeshStandardMaterial({ map: facade, roughness: .36, metalness: .25 }));
       tower.position.y = h / 2;
       ob.add(tower);
       const snowRoof = new THREE.Mesh(new THREE.BoxGeometry(tower.geometry.parameters.width + 0.2, 0.2, 5.2), mat(0xf4f8ff));
@@ -231,42 +242,7 @@ export async function driveScene(game) {
     scene.add(b);
   }
 
-  // the car: boxy sedan, visible in third person
-  const car = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 4.2), mat(0x8a2f2f));
-  body.position.y = 0.55;
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 2.1), mat(0x2c3140));
-  cabin.position.set(0, 1.05, 0.2);
-  car.add(body, cabin);
-  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.25, 10);
-  wheelGeo.rotateZ(Math.PI / 2);
-  for (const [wx, wz] of [[-0.95, 1.4], [0.95, 1.4], [-0.95, -1.4], [0.95, -1.4]]) {
-    const w = new THREE.Mesh(wheelGeo, mat(0x1a1a1a));
-    w.position.set(wx, 0.34, wz);
-    car.add(w);
-  }
-  // car detail pass: sloped hood, windshield glass, glowing lights, mirrors
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 1.1), mat(0x8a2f2f));
-  hood.position.set(0, 0.85, -1.5);
-  hood.rotation.x = 0.1;
-  car.add(hood);
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x8ab8d8, roughness: 0.1, metalness: 0.4 });
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.42, 0.06), glassMat);
-  windshield.position.set(0, 1.08, -0.88);
-  windshield.rotation.x = 0.42;
-  car.add(windshield);
-  for (const sx of [-1, 1]) {
-    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.16), mat(0x8a2f2f));
-    mirror.position.set(sx * 1.0, 1.0, -0.6);
-    car.add(mirror);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
-    tail.position.set(sx * 0.68, 0.62, 2.12);
-    car.add(tail);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.06), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
-    head.position.set(sx * 0.66, 0.62, -2.12);
-    car.add(head);
-  }
-  car.position.set(0, 0, 0);
+  const { car, roll } = holidayWagon();
   scene.add(car);
 
   // ---- drive richness pass ----
@@ -470,25 +446,6 @@ export async function driveScene(game) {
     scene.add(leg);
   }
   decor.push(op);
-  // car detail: headlights glow, taillights, grill
-  const headL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
-  headL.position.set(-0.6, 0.6, -2.12);
-  car.add(headL);
-  const headR = headL.clone();
-  headR.position.x = 0.6;
-  car.add(headR);
-  const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.05), new THREE.MeshBasicMaterial({ color: 0xd03030 }));
-  tailL.position.set(-0.6, 0.6, 2.12);
-  car.add(tailL);
-  const tailR = tailL.clone();
-  tailR.position.x = 0.6;
-  car.add(tailR);
-  // side mirrors
-  for (const mx of [-1.0, 1.0]) {
-    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 0.2), mat(0x8a2f2f));
-    mir.position.set(mx, 1.0, -0.6);
-    car.add(mir);
-  }
   // distant mountains / tree line silhouette strip
   for (let i = 0; i < 20; i++) {
     const tr = new THREE.Mesh(new THREE.ConeGeometry(2 + Math.random() * 2, 4 + Math.random() * 3, 6), mat(0x4a5a52));
@@ -499,11 +456,15 @@ export async function driveScene(game) {
 
   camera.position.set(0, 4.4, 8.5);
   camera.lookAt(0, 0.8, -6);
+  function honk(e) {
+    if (e.code === 'KeyH' && !e.repeat) sfxHorn();
+  }
+  window.addEventListener('keydown', honk);
   function chaseCam(dt) {
-    // horn: press H — pure joy
-  window.addEventListener('keydown', (e) => {
-    if ((e.key === 'h' || e.key === 'H')) { try { sfxHorn(); } catch {} }
-  });
+    const distance = phase === 'cruise' ? 10 * dt : phase === 'run' && !finished ? speed * dt : 0;
+    roll(distance);
+    road.material.map.offset.y += distance * road.material.map.repeat.y / 400;
+    road.material.normalMap.offset.copy(road.material.map.offset);
 
   // locked chase view: behind and above the car, tracking its lane position
     const tx = car.position.x * 0.85;
@@ -1264,6 +1225,7 @@ export async function driveScene(game) {
       }
     },
     dispose() {
+      window.removeEventListener('keydown', honk);
       document.getElementById('objective-banner').classList.add('hidden');
     },
   };

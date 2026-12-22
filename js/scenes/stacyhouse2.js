@@ -1064,8 +1064,22 @@ export function buildRest(game, env, shell) {
 
   // ============ ZONE TELEPORTS ============
   let tpCooldownUntil = 0;
+  function guideToHector(z) {
+    if (closetState.started) return;
+    if (z > 150) {
+      guide.setTarget(hector.group.position.x, hector.group.position.z);
+      setObjective('Talk to Hector in the basement.');
+    } else if (z > 50) {
+      guide.setTarget(-9.55, zz(1.3));
+      setObjective('Find Hector downstairs. The basement stairs are in the kitchen.');
+    } else {
+      guide.setTarget(0.5, 1.0);
+      setObjective("Stacy's house — walk up and open the front door.");
+    }
+  }
   function teleport(x, z, ry, roomBounds) {
     hero.group.position.set(x, 0, z);
+    guideToHector(z);
     if (ry !== undefined) hero.group.rotation.y = ry;
     if (roomBounds) followCam.setRoom(...roomBounds);
     followCam.snap(hero.group.position, hero.group.rotation.y);
@@ -1605,9 +1619,7 @@ export function buildRest(game, env, shell) {
   });
 
   // guide beacon initial — the front door
-  guide.setTarget(0.5, 1.0);
-  setObjective('Stacy\'s house — walk up and open the front door.');
-  setTimeout(() => { if (!closetState.started) showObjective('Carmen and Hector are home — explore freely. The basement is where the fun is.', 6000); }, 14000);
+  guideToHector(hero.group.position.z);
 
   // stacy's room exit shortcut visibility fix — it's always available in her room
   const srExit = interactions.items.find((i) => i.id === 'sr-exit');
@@ -1615,6 +1627,7 @@ export function buildRest(game, env, shell) {
 
   // arrived as hector from the map picker — he's unlocked, so the chain is already
   // done in spirit: open straight into dad free-roam with the jocelin quest live.
+  let hectorHint;
   if ((localStorage.getItem('cp-character') || '') === 'hector' && !playingAsHector) {
     playingAsHector = true;
     closetState.started = true;
@@ -1622,10 +1635,13 @@ export function buildRest(game, env, shell) {
     hector.group.visible = false;
     if (shell._hectorInt) shell._hectorInt.pos.set(9999, 0, 9999);
     setObjective('you are hector. the house is yours — carmen is in the kitchen, the bar is downstairs.');
-    setTimeout(() => { if (!hectorQuest.jocelinCalled) showObjective('something in the basement corner is stacked, taped, and judging you.', 6000); }, 16000);
+    hectorHint = setTimeout(() => { if (!hectorQuest.jocelinCalled) showObjective('something in the basement corner is stacked, taped, and judging you.', 6000); }, 16000);
   }
 
   return {
+    dispose() {
+      clearTimeout(hectorHint);
+    },
     update(dt) {
       window.__sceneHooks = { interactions, player, christian: hero, self: this };
       // per-room camera zones — tight per-room rectangles so the orbit clamp

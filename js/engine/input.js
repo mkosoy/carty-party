@@ -44,7 +44,7 @@ export class Input {
     document.addEventListener('touchstart', (e) => {
       for (const t of e.changedTouches) {
         if (t.clientX < window.innerWidth * 0.45) continue;
-        if (t.target.closest('button') || t.target.closest('.hud') || t.target.closest('#joystick-zone')) continue;
+        if (t.target.closest('button, #hud, #touch-controls')) continue;
         if (camTouchId !== null) continue;
         camTouchId = t.identifier; ctx0 = t.clientX; cty0 = t.clientY;
       }
@@ -57,15 +57,20 @@ export class Input {
         ctx0 = t.clientX; cty0 = t.clientY;
       }
     }, { passive: true });
-    document.addEventListener('touchend', (e) => {
+    const releaseCamera = (e) => {
       for (const t of e.changedTouches) {
         if (t.identifier === camTouchId) camTouchId = null;
       }
-    }, { passive: true });
+    };
+    document.addEventListener('touchend', releaseCamera, { passive: true });
+    document.addEventListener('touchcancel', releaseCamera, { passive: true });
 
     // tap-anywhere-to-advance: a quick tap outside controls while dialogue is
     // open advances it — phone users instinctively tap the screen, not the box
     const tapCands = new Map();
+    document.addEventListener('touchcancel', (e) => {
+      for (const t of e.changedTouches) tapCands.delete(t.identifier);
+    }, { passive: true });
     document.addEventListener('touchstart', (e) => {
       for (const t of e.changedTouches) {
         if (t.target.closest('button') || t.target.closest('.hud') || t.target.closest('#joystick-zone') || t.target.closest('#dialogue-box')) continue;
@@ -113,6 +118,7 @@ export class Input {
     const radius = 52;
 
     zone.addEventListener('touchstart', (e) => {
+      if (joyId !== null) return;
       const t = e.changedTouches[0];
       joyId = t.identifier;
       cx = t.clientX; cy = t.clientY;
@@ -137,18 +143,35 @@ export class Input {
       e.preventDefault();
     }, { passive: false });
 
+    const resetJoystick = () => {
+      joyId = null;
+      this.joyX = this.joyY = 0;
+      stick.style.transform = 'translate(-50%,-50%)';
+      base.style.display = 'none';
+      document.getElementById('joystick-ghost')?.classList.remove('dim');
+    };
     const joyEnd = (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier !== joyId) continue;
-        joyId = null;
-        this.joyX = 0; this.joyY = 0;
-        stick.style.transform = 'translate(-50%,-50%)';
-        base.style.display = 'none';
-        const gh2 = document.getElementById('joystick-ghost'); if (gh2) gh2.classList.remove('dim');
-      }
+      for (const t of e.changedTouches) if (t.identifier === joyId) resetJoystick();
     };
     zone.addEventListener('touchend', joyEnd);
     zone.addEventListener('touchcancel', joyEnd);
+
+    // Switching apps can swallow the final keyup, mouseup or touchend.
+    const resetControls = () => {
+      this.keys.clear();
+      this.clear();
+      this.escapeQueued = false;
+      this._frozenYaw = undefined;
+      this.camDX = this.camDY = 0;
+      dragging = false;
+      mouseCand = camTouchId = null;
+      tapCands.clear();
+      resetJoystick();
+    };
+    window.addEventListener('blur', resetControls);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) resetControls();
+    });
 
     const jumpBtn = document.getElementById('jump-button');
     if (jumpBtn) {

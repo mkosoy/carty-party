@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Canvas-generated procedural textures — wood, brick, concrete, carpet,
-// asphalt. Cheap, no assets, huge realism win over flat colors.
+import { surface } from './finish.js';
+
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -22,68 +22,12 @@ function noise(ctx, w, h, alpha, tones = [0, 40]) {
   }
 }
 
-export function woodFloor(base = '#8a6a42', rx = 4, ry = 4) {
-  const [c, x] = canvas(256, 256);
-  x.fillStyle = base;
-  x.fillRect(0, 0, 256, 256);
-  // planks
-  for (let row = 0; row < 8; row++) {
-    const y0 = row * 32;
-    const offset = (row % 2) * 64;
-    for (let px = -1; px < 3; px++) {
-      const x0 = px * 128 + offset;
-      const shade = 0.78 + Math.random() * 0.42;
-      x.fillStyle = `rgba(${140 * shade | 0},${100 * shade | 0},${60 * shade | 0},0.5)`;
-      x.fillRect(x0, y0, 126, 30);
-      // grain lines
-      x.strokeStyle = 'rgba(60,40,20,0.25)';
-      x.lineWidth = 1;
-      for (let gLine = 0; gLine < 4; gLine++) {
-        x.beginPath();
-        const gy = y0 + 4 + gLine * 7 + Math.random() * 3;
-        x.moveTo(x0, gy);
-        x.bezierCurveTo(x0 + 40, gy + 2, x0 + 80, gy - 2, x0 + 126, gy);
-        x.stroke();
-      }
-    }
-    x.fillStyle = 'rgba(40,26,14,0.8)';
-    x.fillRect(0, y0 + 30, 256, 2);
-  }
-  noise(x, 256, 256, 0.05);
-  return tex(c, rx, ry);
+export function woodFloor(base, rx = 4, ry = 4) {
+  return surface('wood_floor', rx, ry);
 }
 
-export function brickWall(base = '#7a4436', rx = 3, ry = 2) {
-  const [c, x] = canvas(256, 256);
-  x.fillStyle = '#5e4a40';
-  x.fillRect(0, 0, 256, 256);
-  const bh = 21, bw = 64;
-  for (let row = 0; row < 12; row++) {
-    const y0 = row * bh;
-    const offset = (row % 2) * (bw / 2);
-    for (let col = -1; col < 5; col++) {
-      const x0 = col * bw + offset;
-      const v = 0.85 + Math.random() * 0.3;
-      const r = 122 * v | 0, g = 68 * v | 0, b = 54 * v | 0;
-      x.fillStyle = `rgb(${r},${g},${b})`;
-      x.fillRect(x0 + 2, y0 + 2, bw - 4, bh - 4);
-      if (Math.random() < 0.12) {
-        x.fillStyle = 'rgba(0,0,0,0.15)';
-        x.fillRect(x0 + 2, y0 + 2, bw - 4, bh - 4);
-      }
-      // occasional whitewashed/brick-tone outliers — aged warehouse character
-      if (Math.random() < 0.07) {
-        x.fillStyle = 'rgba(232,222,208,0.55)';
-        x.fillRect(x0 + 2, y0 + 2, bw - 4, bh - 4);
-      }
-      if (Math.random() < 0.05) {
-        x.fillStyle = 'rgba(30,20,16,0.35)';
-        x.fillRect(x0 + 2, y0 + 2, bw - 4, bh - 4);
-      }
-    }
-  }
-  noise(x, 256, 256, 0.06);
-  return tex(c, rx, ry);
+export function brickWall(base, rx = 3, ry = 2) {
+  return surface('red_brick', rx, ry);
 }
 
 export function concrete(base = '#9a9a98', rx = 4, ry = 4) {
@@ -134,13 +78,8 @@ export function carpet(base = '#6a5a48', rx = 4, ry = 4) {
 }
 
 export function asphalt(rx = 2, ry = 20) {
-  const [c, x] = canvas(128, 128);
-  x.fillStyle = '#2e2e32';
-  x.fillRect(0, 0, 128, 128);
-  noise(x, 128, 128, 0.14, [10, 80]);
-  return tex(c, rx, ry);
+  return surface('asphalt_02', rx, ry);
 }
-
 
 export function paintedWall(base = '#3e7a7a', rx = 2, ry = 1) {
   const [c, x] = canvas(128, 128);
@@ -302,28 +241,12 @@ export function snowSprite() {
 }
 
 export function winterSky() {
-  const [c, x] = canvas(512, 256);
-  const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#6a8ab8');
-  g.addColorStop(0.45, '#93aec8');
-  g.addColorStop(0.75, '#c4d2de');
-  g.addColorStop(1, '#dde6ec');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 512, 256);
-  // soft drifting clouds
-  for (let i = 0; i < 26; i++) {
-    const cx = Math.random() * 512, cy = 20 + Math.random() * 130;
-    const r = 14 + Math.random() * 30;
-    const cg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    cg.addColorStop(0, 'rgba(255,255,255,0.5)');
-    cg.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = cg;
-    x.beginPath();
-    x.ellipse(cx, cy, r * 1.8, r * 0.55, 0, 0, Math.PI * 2);
-    x.fill();
-  }
-  const t = tex(c, 4, 1);
-  return t;
+  const sky = new THREE.TextureLoader().load('assets/sky.webp');
+  sky.colorSpace = THREE.SRGBColorSpace;
+  sky.wrapS = THREE.MirroredRepeatWrapping;
+  sky.repeat.set(3, 1.5);
+  sky.offset.set(-.25, -.25);
+  return sky;
 }
 
 // night sky — deep blue-black gradient, star field, faint horizon glow

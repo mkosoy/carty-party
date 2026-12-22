@@ -5,19 +5,19 @@
 const PLACES = [
 
   // id matches scene key; lng/lat real; emoji pin label
-  { id: 'swap',     name: 'The Swap — Baltimore',        lng: -76.61, lat: 39.29, emoji: '🧥', sub: 'swap season, more taste less waste', ox: -5, oy: 4 },
+  { id: 'swap',     name: 'The Swap — Baltimore',        lng: -76.61, lat: 39.29, emoji: '🧥', sub: 'swap season, more taste less waste' },
   { id: 'house',    name: "Olivia's — Columbia",         lng: -76.86, lat: 39.20, emoji: '🏠', sub: 'two olivias. somehow.' },
-  { id: 'runclub',  name: "Kylie's Run Club — Rockville",lng: -77.15, lat: 39.08, emoji: '🏃', sub: 'wootton track, marathon prep', ox: 3, oy: -3 },
+  { id: 'runclub',  name: "Kylie's Run Club — Rockville",lng: -77.15, lat: 39.08, emoji: '🏃', sub: 'wootton track, marathon prep' },
   { id: 'airport',  name: 'Dulles Airport',              lng: -77.45, lat: 38.95, emoji: '✈️', sub: 'chapter 1 — where it all starts' },
   { id: 'shopping', name: 'Montgomery Mall — Bethesda',  lng: -77.10, lat: 38.98, emoji: '🛍️', sub: "kylie's last-minute run" },
-  { id: 'dc',       name: 'National Mall — DC',          lng: -77.02, lat: 38.89, emoji: '⛸️', sub: 'the finale — tree, rink, monuments', ox: -7, oy: -4 },
+  { id: 'dc',       name: 'National Mall — DC',          lng: -77.02, lat: 38.89, emoji: '⛸️', sub: 'the finale — tree, rink, monuments' },
   { id: 'echostage',name: 'Echostage — NE DC',           lng: -76.96, lat: 38.92, emoji: '🎧', sub: 'work a shift behind the stick' },
-  { id: 'yogi',     name: 'Yo Yogi — Gaithersburg',      lng: -77.20, lat: 39.14, emoji: '🍣', sub: 'downtown crown — closes at 9. no exceptions.', ox: 8, oy: -2 },
-  { id: 'dentist',  name: "Dr. Fritz's Office",          lng: -77.12, lat: 39.11, emoji: '🦷', sub: 'every tooth, sparkling', ox: -4, oy: 7 },
-  { id: 'hopkins',  name: 'Johns Hopkins — Baltimore',   lng: -76.62, lat: 39.33, emoji: '🧪', sub: "stacy's environmental science lab", ox: 6, oy: -5 },
-  { id: 'museum',   name: 'Air & Space — the Mall',      lng: -77.02, lat: 38.888, emoji: '🚀', sub: "mark's cathedral of flight", ox: 7, oy: 7 },
-  { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is', ox: -8, oy: 5 },
-  { id: 'bendavid', name: 'Bensimon Casa — Potomac', lng: -77.21, lat: 39.02, emoji: '🎄', sub: 'the annual christmas party', ox: -10, oy: -6 },
+  { id: 'yogi',     name: 'Yo Yogi — Gaithersburg',      lng: -77.20, lat: 39.14, emoji: '🍣', sub: 'downtown crown — closes at 9. no exceptions.' },
+  { id: 'dentist',  name: "Dr. Fritz's Office",          lng: -77.12, lat: 39.11, emoji: '🦷', sub: 'every tooth, sparkling' },
+  { id: 'hopkins',  name: 'Johns Hopkins — Baltimore',   lng: -76.62, lat: 39.33, emoji: '🧪', sub: "stacy's environmental science lab" },
+  { id: 'museum',   name: 'Air & Space — the Mall',      lng: -77.02, lat: 38.888, emoji: '🚀', sub: "mark's cathedral of flight" },
+  { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is' },
+  { id: 'bendavid', name: 'Bensimon Casa — Potomac', lng: -77.21, lat: 39.02, emoji: '🎄', sub: 'the annual christmas party' },
   { id: 'miami',    name: 'E11EVEN Miami',             lng: -76.55, lat: 38.86, emoji: '🌴', sub: 'the reward — very much not local' },
 ];
 const CAST = [
@@ -41,8 +41,8 @@ export async function initMapScreen() {
         <div id="map-close" style="color:#fff;opacity:.75;cursor:pointer;font-size:14px;text-decoration:underline">close ✕</div>
       </div>
       <div id="map-cast" style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center"></div>
-      <div style="position:relative;flex:1;width:100%;max-width:980px;min-height:0">
-        <canvas id="map-canvas" style="width:100%;height:100%;border-radius:14px;box-shadow:0 10px 60px rgba(0,0,0,.6)"></canvas>
+      <div style="position:relative;flex:1;width:100%;max-width:980px;min-height:0;overflow:auto">
+        <canvas id="map-canvas" style="display:block;width:100%;height:100%;border-radius:14px;box-shadow:0 10px 60px rgba(0,0,0,.6)"></canvas>
         <div id="map-pins" style="position:absolute;inset:0"></div>
       </div>
       <div id="cp-map-collection" style="color:#e8b64c;font-size:13px;margin-top:6px"></div>
@@ -95,6 +95,12 @@ export async function initMapScreen() {
     return [nx * w, ny * h];
   }
   function draw() {
+    // Reserve disjoint tap areas even in landscape and when the cast wraps.
+    // Small screens can scroll the map vertically instead of losing a venue.
+    const width = pinsEl.parentElement.clientWidth;
+    const columns = Math.max(3, Math.floor(width / 106));
+    const minHeight = Math.ceil(PLACES.length / columns) * 52;
+    cv.style.minHeight = pinsEl.style.minHeight = minHeight + 'px';
     const r = cv.getBoundingClientRect();
     cv.width = r.width * 2; cv.height = r.height * 2;
     const x = cv.getContext('2d');
@@ -206,29 +212,41 @@ export async function initMapScreen() {
       x.fillStyle = 'rgba(212,175,105,0.9)';
       x.beginPath(); x.arc(dx, dy, W * 0.006, 0, 6.29); x.fill();
     }
-    // pin elements
-    pinsEl.innerHTML = '';
+    // Give each destination the nearest free slot to its map coordinates.
+    const rows = Math.max(Math.ceil(PLACES.length / columns), Math.floor(r.height / 52));
+    const slots = Array.from({ length: rows * columns }, (_, index) => ({
+      x: (index % columns + .5) * r.width / columns,
+      y: (Math.floor(index / columns) + .5) * r.height / rows,
+    }));
+    pinsEl.replaceChildren();
     for (const p of PLACES) {
-      let [dx, dy] = xy(p.lng, p.lat, 100, 100);
-      dx += p.ox || 0; dy += p.oy || 0; // declutter spread — true dot stays on the map
-      const pin = document.createElement('div');
-      const hx = dx > 80 ? -100 : dx < 20 ? 0 : -50;
-      pin.style.cssText = `position:absolute;left:${dx}%;top:${dy}%;transform:translate(${hx}%,-100%);cursor:pointer;text-align:center;z-index:5;transition:transform .15s`;
+      const [dx, dy] = xy(p.lng, p.lat, r.width, r.height);
+      const distance = slot => Math.hypot(slot.x - dx, slot.y - dy);
+      slots.sort((a, b) => distance(a) - distance(b));
+      const slot = slots.shift();
+      x.strokeStyle = 'rgba(255,225,156,.45)';
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(dx * 2, dy * 2);
+      x.lineTo(slot.x * 2, slot.y * 2);
+      x.stroke();
+      const pin = document.createElement('button');
+      pin.dataset.scene = p.id;
+      pin.style.cssText = `position:absolute;left:${slot.x}px;top:${slot.y}px;transform:translate(-50%,-50%);cursor:pointer;text-align:center;z-index:5;background:none;border:none;width:${r.width / columns - 4}px;height:48px`;
       const done = localStorage.getItem('cp-done-' + p.id);
-      pin.innerHTML = `<div style="filter:drop-shadow(0 2px 4px #000)">${twimg(p.emoji, 26)}</div><div style="font-size:10px;color:#ffe;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:8px;white-space:nowrap;margin-top:1px;max-width:110px;overflow:hidden;text-overflow:ellipsis">${p.name.split('—')[0]}${done ? ' <span style="color:#6f6">✓</span>' : ''}</div>`;
+      pin.innerHTML = `<div style="filter:drop-shadow(0 2px 4px #000)">${twimg(p.emoji, 26)}</div><div style="font-size:10px;color:#ffe;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:8px;white-space:nowrap;margin-top:1px;max-width:100%;margin-inline:auto;width:fit-content;overflow:hidden;text-overflow:ellipsis">${p.name.split('—')[0]}${done ? ' <span style="color:#6f6">✓</span>' : ''}</div>`;
       if (!done) {
-        pin.style.animation = 'cpPinPulse 2.2s ease-in-out infinite';
+        pin.firstElementChild.style.animation = 'cpPinPulse 2.2s ease-in-out infinite';
       }
       // you-are-here: the venue you're standing in gets a gold ring
       if (window.__currentScene === p.id) {
-        pin.style.animation = 'cpPinPulse 1.6s ease-in-out infinite';
+        pin.firstElementChild.style.animation = 'cpPinPulse 1.6s ease-in-out infinite';
         const ring = pin.querySelector('div');
         if (ring) ring.style.filter = 'drop-shadow(0 0 8px #ffd76a) drop-shadow(0 2px 4px #000)';
         const tag = pin.querySelectorAll('div')[1];
         if (tag) tag.innerHTML = '◈ you are here';
       }
-      pin.addEventListener('mouseenter', () => pin.style.transform = pin.style.transform.replace(/scale\([\d.]+\)/, '').trim() + ' scale(1.2)');
-      pin.addEventListener('mouseleave', () => pin.style.transform = pin.style.transform.replace(/ scale\([\d.]+\)/, ''));
+      pin.setAttribute('aria-label', p.name);
       pin.title = p.sub;
       pin.addEventListener('click', () => {
         hide();
@@ -245,19 +263,6 @@ export async function initMapScreen() {
       });
       pinsEl.appendChild(pin);
     }
-    // keep every label fully onscreen — runs each time the map opens (rects are zero while hidden)
-    window.__mapLabelFix = () => {
-      const cont = pinsEl.getBoundingClientRect();
-      if (!cont.width) return;
-      for (const pin of pinsEl.children) {
-        const r = pin.getBoundingClientRect();
-        const over = r.right - cont.right;
-        if (over > 0) {
-          const shiftPct = (over / cont.width) * 100 + 1.5;
-          pin.style.left = (parseFloat(pin.style.left) - shiftPct) + '%';
-        }
-      }
-    };
   }
   // gentle snow drifting across the map while it is open
   let snowRaf = null;
@@ -304,15 +309,15 @@ export async function initMapScreen() {
     } catch {}
     el.style.display = 'block';
     const mb = document.getElementById('menu-button'); if (mb) mb.style.visibility = 'hidden';
-    setTimeout(() => window.__mapLabelFix && window.__mapLabelFix(), 60);
+    cv._base = null;
     if (!snowRaf) snowRaf = requestAnimationFrame(snowLoop);
-    draw();
   }
   function hide() { el.style.display = 'none'; const mb = document.getElementById('menu-button'); if (mb) mb.style.visibility = ''; }
-  window.addEventListener('resize', () => { if (el.style.display !== 'none') draw(); });
+  window.addEventListener('resize', () => { cv._base = null; });
   // floating map button — always available
   const btn = document.createElement('div');
-  btn.textContent = '🗺 map';
+  btn.id = 'world-map';
+  btn.textContent = 'Map';
   btn.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:80;background:rgba(10,12,24,.8);color:#ffd;border:1px solid rgba(212,175,105,.5);border-radius:10px;padding:9px 14px;font:bold 14px Arial;cursor:pointer;backdrop-filter:blur(4px)';
   btn.addEventListener('click', show);
   document.body.appendChild(btn);

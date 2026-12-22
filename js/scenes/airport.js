@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { npcFacePlayer, Pickups, phoneText } from '../engine/core.js';
 import { inventory, makeCameraMesh, makeRecordMesh } from '../engine/collectibles.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
-import { concrete, snowSprite } from '../engine/textures.js';
+import { surface } from '../engine/finish.js';
+import { snowSprite } from '../engine/textures.js';
 import { FollowCam, PlayerController, Interactions, showObjective, setObjective, phoneOverlay, choice, GuideMarker } from '../engine/core.js';
 import { makeChatter } from '../engine/collectibles.js';
 
@@ -19,8 +20,10 @@ export async function airportScene(game) {
   // lighting: cool terminal light + warm spots
   scene.add(new THREE.HemisphereLight(0xdde8ff, 0x8a8078, 0.5));
   scene.add(new THREE.AmbientLight(0xc8d4e8, 0.55));
-  const sun = new THREE.DirectionalLight(0xfff2d8, 0.9);
-  sun.position.set(8, 14, -6);
+  const sun = new THREE.DirectionalLight(0xffca91, 1.12);
+  sun.position.set(-6, 6, -12);
+  Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 12, bottom: -12 });
+  sun.shadow.normalBias = .022;
   sun.castShadow = true;
   if (window.__keyLight) window.__keyLight.castShadow = false; // this scene lights its own shadows — the baseline key casting too would double the shadow pass
   sun.shadow.mapSize.set(1024, 1024);
@@ -44,7 +47,7 @@ export async function airportScene(game) {
     scene.add(pool);
   }
   // floor: polished terrazzo-ish
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(60, 0.2, 26), new THREE.MeshStandardMaterial({ map: concrete('#7d7a72', 8, 3.5), roughness: 0.35, metalness: 0.15 }));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(60, 0.2, 26), new THREE.MeshStandardMaterial({ map: surface('terrazzo_tiles', 15, 6.5), roughness: 0.52, metalness: 0.04 }));
   floor.position.y = -0.1;
   floor.receiveShadow = true;
   scene.add(floor);
@@ -126,15 +129,15 @@ export async function airportScene(game) {
   wf.fillStyle = '#0c0c10'; wf.fillRect(0, 0, 1024, 128);
   wf.font = 'bold 56px Arial'; wf.textAlign = 'center';
   wf.fillStyle = '#f0c828';
-  wf.fillText('← Gates B1–B20     Baggage Claim →     Ground Transport ↓', 512, 84);
+  wf.fillText('← Gates B1–B20     Baggage Claim →     Ground Transport ↓', 512, 84, 980);
   const wfT = new THREE.CanvasTexture(wfC);
   wfT.colorSpace = THREE.SRGBColorSpace;
   const wfSign = new THREE.Mesh(new THREE.BoxGeometry(8, 0.9, 0.12), new THREE.MeshBasicMaterial({ map: wfT }));
-  wfSign.position.set(0, 4.4, 2);
+  wfSign.position.set(0, 4.4, -4);
   scene.add(wfSign);
   for (const wx of [-3.6, 3.6]) {
     const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 4), new THREE.MeshLambertMaterial({ color: 0x222226 }));
-    wire.position.set(wx, 5.5, 2);
+    wire.position.set(wx, 5.5, -4);
     scene.add(wire);
   }
 
@@ -207,7 +210,7 @@ export async function airportScene(game) {
   const jtail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 1.4), mat(0x3a5a9a));
   jtail.position.set(-2.2, 0.6, 0);
   jet.add(jtail);
-  jet.scale.setScalar(1.6);
+  jet.scale.setScalar(.68);
   scene.add(jet);
 
 // curved-roof hint: a series of white arches overhead (Dulles' iconic curve)
@@ -285,7 +288,7 @@ export async function airportScene(game) {
   iadGateSign('D22', 12, -12.4);
 
   // window wall (north, -z): glass panels with snowy airfield beyond
-  const windowWall = new THREE.Mesh(new THREE.BoxGeometry(60, 7, 0.3), new THREE.MeshLambertMaterial({ color: 0x6f87a8, transparent: true, opacity: 0.35 }));
+  const windowWall = new THREE.Mesh(new THREE.BoxGeometry(60, 7, 0.3), new THREE.MeshLambertMaterial({ color: 0x789ec5, transparent: true, opacity: 0.1, depthWrite: false }));
   windowWall.position.set(0, 3.5, -12.8);
   scene.add(windowWall);
   solid(windowWall);
@@ -295,18 +298,22 @@ export async function airportScene(game) {
     mull.position.set(x, 3.5, -12.8);
     scene.add(mull);
   }
-  // snow field outside + a parked plane silhouette
-  const field = new THREE.Mesh(new THREE.BoxGeometry(90, 0.1, 30), mat(0xf2f5fa));
-  field.position.set(0, -0.05, -28);
-  scene.add(field);
-  const plane = new THREE.Group();
-  const fus = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 12, 12), mat(0xd7dbe2));
-  fus.rotation.z = Math.PI / 2;
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 0.3), mat(0x2f4d8f));
-  tail.position.set(-5.6, 1.8, 0);
-  plane.add(fus, tail);
-  plane.position.set(-12, 1.2, -24);
-  scene.add(plane);
+  // A continuous apron beyond the glazing. Mirror at the two ends to keep
+  // the runway horizon continuous when looking obliquely down the concourse.
+  const apron = new THREE.TextureLoader().load('assets/terminal.webp');
+  apron.colorSpace = THREE.SRGBColorSpace;
+  apron.wrapS = THREE.MirroredRepeatWrapping;
+  apron.repeat.x = 3;
+  apron.offset.x = -1;
+  const panorama = new THREE.Mesh(new THREE.PlaneGeometry(174, 38.67),
+    new THREE.MeshBasicMaterial({ map: apron, toneMapped: false, fog: false }));
+  panorama.position.set(0, 2.2, -32);
+  scene.add(panorama);
+  for (const height of [1, 5.7]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(60, .085, .42), mat(0x485264));
+    rail.position.set(0, height, -12.8);
+    scene.add(rail);
+  }
 
   // back wall (south) with signage
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(60, 7, 0.3), mat(0x3c4356));
@@ -1053,33 +1060,6 @@ export async function airportScene(game) {
     },
   });
 
-
-  // parked jet visible through the windows at the gate — big tail fin anchor
-  const parked = new THREE.Group();
-  const pfus = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 10, 6, 10), mat(0xd8dde4));
-  pfus.rotation.z = Math.PI / 2;
-  pfus.position.y = 2.2;
-  parked.add(pfus);
-  const ptail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.4, 1.8), mat(0x2a4a8a));
-  ptail.position.set(-5.2, 4.4, 0);
-  parked.add(ptail);
-  for (const pw of [-1, 1]) {
-    const pwing = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.18, 1.4), mat(0xc8ccd4));
-    pwing.position.set(0.5, 1.8, pw * 4);
-    pwing.rotation.x = pw * 0.12;
-    parked.add(pwing);
-  }
-  const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.2, 8), mat(0x9aa0a8));
-  engine.rotation.x = Math.PI / 2;
-  engine.position.set(0.8, 1.2, 2.8);
-  parked.add(engine);
-  parked.position.set(-6, 0, -22);
-  parked.rotation.y = 0.15;
-  scene.add(parked);
-  // jet bridge connecting to it
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2, 7), mat(0x8a8f96));
-  bridge.position.set(-3, 2.4, -15.5);
-  scene.add(bridge);
 
   return {
     update(dt) {

@@ -215,22 +215,30 @@ export function makePerson({
   function makeLeg(side) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.095 * u, 0.82 * u, 0);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.074 * u, 0.66 * u, 6, 16), mat(bottom));
-    leg.position.y = -0.4 * u;
-    pivot.add(leg);
+    const cloth = mat(bottom);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.081 * u, .305 * u, 5, 12), cloth);
+    thigh.position.y = -.207 * u;
+    pivot.add(thigh);
+    const knee = new THREE.Group();
+    knee.position.y = -.41 * u;
+    pivot.add(knee);
+    pivot.userData.knee = knee;
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(.067 * u, .225 * u, 5, 12), cloth);
+    calf.position.y = -.147 * u;
+    knee.add(calf);
     // boot: shaft + toe box
     const bootMat = mat(shoes, 0.6);
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * u, 0.075 * u, 0.12 * u, 10), bootMat);
-    shaft.position.y = -0.72 * u;
-    pivot.add(shaft);
+    shaft.position.y = -0.31 * u;
+    knee.add(shaft);
     const toe = new THREE.Mesh(new THREE.SphereGeometry(0.062 * u, 10, 8), bootMat);
     toe.scale.set(0.95, 0.55, 1.9);
-    toe.position.set(0, -0.79 * u, 0.055 * u);
-    pivot.add(toe);
+    toe.position.set(0, -0.38 * u, 0.055 * u);
+    knee.add(toe);
     // sole
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.11 * u, 0.022 * u, 0.21 * u), mat(0x1a1a1a, 0.5));
-    sole.position.set(0, -0.816 * u, 0.05 * u);
-    pivot.add(sole);
+    sole.position.set(0, -0.406 * u, 0.05 * u);
+    knee.add(sole);
     g.add(pivot);
     return pivot;
   }
@@ -394,11 +402,15 @@ export function makePerson({
     torso,
     walkPhase: 0,
     animateWalk(dt, speed) {
-      api.walkPhase += dt * speed * 3.4;
+      api.walkPhase += dt * (4 + speed * 6.4);
       const s = Math.min(speed, 1);
       const swing = Math.sin(api.walkPhase) * 0.5 * s;
-      legL.rotation.x = swing;
-      legR.rotation.x = -swing;
+      // Let the trailing foot clear the ground on the recovery stroke.
+      const bend = Math.cos(api.walkPhase) * .88 * s;
+      legL.userData.knee.rotation.x = Math.max(0, -bend);
+      legR.userData.knee.rotation.x = Math.max(0, bend);
+      legL.rotation.x = swing - legL.userData.knee.rotation.x * .48;
+      legR.rotation.x = -swing - legR.userData.knee.rotation.x * .48;
       armL.rotation.x = -swing * 0.75;
       armR.rotation.x = swing * 0.75;
       // fluidity pass: forward lean with speed, torso twist counter to stride,
@@ -411,6 +423,7 @@ export function makePerson({
     animateIdle(t) {
       const b = Math.sin(t * 1.6) * 0.012 * u;
       torso.position.y = baseTorsoY + b;
+      legL.userData.knee.rotation.x = legR.userData.knee.rotation.x = 0;
       legL.rotation.x = 0; legR.rotation.x = 0;
       armL.rotation.x = 0; armR.rotation.x = 0;
       // gentle sway keeps the resting posture alive
@@ -424,6 +437,7 @@ export function makePerson({
       headGroup.rotation.z = Math.sin(t * 0.7 + 1.3) * 0.03;
     },
     sit(seatTop) {
+      legL.userData.knee.rotation.x = legR.userData.knee.rotation.x = Math.PI / 2;
       legL.rotation.x = -Math.PI / 2;
       legR.rotation.x = -Math.PI / 2;
       blob.visible = false; // shadow lives on the floor, not inside the chair

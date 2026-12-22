@@ -7,7 +7,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { Input } from './engine/input.js';
 import { clearObjective, Dialogue } from './engine/core.js';
-import { cropPhotoSquare } from './engine/character.js';
+import { contactPass, finishMaterials } from './engine/finish.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { airportScene } from './scenes/airport.js';
 import { Music } from './engine/music.js';
 import { initTitle } from './title.js';
@@ -18,7 +19,6 @@ const container = document.getElementById('game-container');
 
 window.__lowPower = (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 820) || (navigator.hardwareConcurrency || 8) <= 4;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -28,8 +28,20 @@ renderer.shadowMap.type = window.__lowPower ? THREE.PCFShadowMap : THREE.PCFSoft
 container.appendChild(renderer.domElement);
 
 // cinematic post pipeline: bloom for emissive/neon, vignette for focus
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 400);
 const composer = new EffectComposer(renderer);
-let renderPass = null;
+const contacts = renderer.capabilities.isWebGL2 && !window.__lowPower ? contactPass(camera) : null;
+if (contacts) {
+  for (const target of [composer.readBuffer, composer.writeBuffer]) {
+    target.depthTexture = new THREE.DepthTexture(target.width, target.height);
+  }
+}
+const antialias = new ShaderPass(FXAAShader);
+function updateResolution() {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  antialias.uniforms.resolution.value.set(1 / size.x, 1 / size.y);
+}
+updateResolution();
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.__lowPower ? window.innerWidth / 2 : window.innerWidth, window.__lowPower ? window.innerHeight / 2 : window.innerHeight), 0.32, 0.55, 0.88);
 const vignettePass = new ShaderPass(VignetteShader);
 vignettePass.uniforms.offset.value = 0.92;
@@ -37,23 +49,24 @@ vignettePass.uniforms.darkness.value = 0.85;
 const outputPass = new OutputPass();
 function rebuildComposer() {
   composer.passes = [];
-  if (game && game.scene) {
-    renderPass = new RenderPass(game.scene, camera);
-    composer.addPass(renderPass);
+  if (game.scene && window.__currentScene !== 'backyard') {
+    composer.addPass(new RenderPass(game.scene, camera));
+    if (contacts) composer.addPass(contacts);
     composer.addPass(bloomPass);
     composer.addPass(vignettePass);
     composer.addPass(outputPass);
+    composer.addPass(antialias);
   }
 }
 window.addEventListener('resize', () => composer.setSize(window.innerWidth, window.innerHeight));
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 400);
 window.__gameCamera = camera;
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  updateResolution();
 });
 
 const input = new Input();
@@ -63,11 +76,12 @@ window.__music = music;
 
 // persistent sound toggle — mobile players have no M key
 (function() {
-  const sb = document.createElement('div');
+  const sb = document.createElement('button');
   sb.id = 'sound-toggle';
   let muted = localStorage.getItem('cp-muted') === '1';
-  const paint = () => { sb.textContent = muted ? '\uD83D\uDD07' : '\uD83D\uDD0A'; };
-  sb.style.cssText = 'position:fixed;top:10px;left:12px;z-index:70;width:38px;height:38px;border-radius:50%;background:rgba(15,20,35,.55);border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation';
+  const paint = () => { sb.textContent = muted ? '♫ ×' : '♫'; sb.title = muted ? 'Turn music on' : 'Mute music'; };
+  sb.setAttribute('aria-label', 'Toggle music');
+  sb.style.cssText = 'position:fixed;top:10px;left:12px;z-index:70;width:38px;height:38px;border-radius:50%;background:rgba(15,20,35,.55);border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font:600 18px Arial;color:white;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation';
   paint();
   const applyMute = () => {
     if (music.master) music.master.gain.value = muted ? 0 : 0.11;
@@ -139,7 +153,9 @@ const game = {
     veil.style.opacity = '1';
     await new Promise((r) => setTimeout(r, 400));
     setTimeout(() => { veil.style.opacity = '0'; }, 900);
-    try { localStorage.setItem('cp-checkpoint', factory.name.replace('Scene','')); } catch {}
+    if (factory.name !== 'backyardScene') {
+      try { localStorage.setItem('cp-checkpoint', factory.name.replace('Scene','')); } catch {}
+    }
     try { const { saveInventory } = await import('./engine/collectibles.js'); saveInventory(); } catch {}
     window.__sparkles = [];
     try { window.__radioStop?.(); } catch {}
@@ -158,6 +174,8 @@ const game = {
     // resources: three.js transparently re-uploads them on next use.
     if (this.scene) {
       this.scene.traverse((o) => {
+        o.shadow?.dispose();
+        if (o.isInstancedMesh) o.dispose();
         if (o.geometry) o.geometry.dispose();
         if (o.material) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -190,8 +208,13 @@ const game = {
     window.__keyLight = key;
     window.__sceneName = factory.name;
     window.__currentScene = factory.name.replace('Scene','');
-    this.sceneApi = await factory(this);
+    // Some chapters await dialogue before returning their update function.
+    // Render the new set during that intro and retire the previous simulation.
+    this.sceneApi = null;
     rebuildComposer();
+    const pending = factory(this);
+    finishMaterials(this.scene);
+    this.sceneApi = await pending;
     // chapter title card: scene name fades in/out on entry
     const titles = { airport: 'chapter 1 — dulles', drive: 'chapter 2 — the yo yogi run', house: "chapter 3 — olivia's", swap: 'chapter 4 — the baltimore swap', dc: 'chapter 5 — dc at night', dentist: "dr. fritz's office", miami: 'e11even miami', runclub: "kylie's run club", echostage: 'echostage — bar shift', shopping: "kylie's shopping run", museum: 'air & space museum', hopkins: 'hopkins field lab', yogi: 'yo yogi — closes at 9' };
     const sName = factory.name ? factory.name.replace('Scene', '') : '';
@@ -247,10 +270,7 @@ const game = {
 
 // M toggles music mute
 window.addEventListener('keydown', (e) => {
-  if ((e.key === 'm' || e.key === 'M') && window.__music?.master) {
-    window.__muteToggle = !window.__muteToggle;
-    window.__music.master.gain.value = window.__muteToggle ? 0 : 0.11;
-  }
+  if (e.code === 'KeyM' && !e.repeat) document.getElementById('sound-toggle').click();
 });
 
 const clock = new THREE.Clock();
@@ -280,7 +300,7 @@ function tick() {
   const hintEl = document.getElementById('controls-hint');
   if (hintEl) hintEl.style.visibility = inDialogue ? 'hidden' : '';
   fovTarget += (fovGoal - fovTarget) * Math.min(1, dt * 5);
-  if (Math.abs(camera.fov - fovTarget) > 0.05) {
+  if (window.__currentScene !== 'backyard' && Math.abs(camera.fov - fovTarget) > 0.05) {
     camera.fov += (fovTarget - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
   }
@@ -320,9 +340,7 @@ const titleFx = initTitle();
   const chips = [...document.querySelectorAll('.cast-chip')];
   const paint = (sel) => chips.forEach((c) => {
     const active = c.dataset.cid === sel;
-    c.style.outline = active ? '2px solid #e8b64c' : '';
-    c.style.borderRadius = '14px';
-    c.style.background = active ? 'rgba(232,182,76,.18)' : '';
+    c.setAttribute('aria-pressed', String(active));
   });
   chips.forEach((chip) => {
     const img = chip.querySelector('img');
@@ -345,6 +363,7 @@ async function startGame(sceneName) {
   document.getElementById('title-screen').style.display = 'none';
   game.faces = await loadFaces();
   const factories = {
+    backyard: (await import('./scenes/backyard.js')).backyardScene,
     airport: airportScene,
     drive: (await import('./scenes/drive.js')).driveScene,
     house: (await import('./scenes/house.js')).houseScene,
@@ -374,13 +393,13 @@ if (cp && cp !== 'airport') {
   fresh.textContent = 'start over from the airport';
   fresh.style.cssText = 'cursor:pointer;opacity:.7;font-size:14px;margin-top:10px;text-decoration:underline';
   fresh.addEventListener('click', () => { ['cp-checkpoint','cp-collected','cp-inventory'].forEach(k => localStorage.removeItem(k)); window.__inventory = null; startGame(); }, { once: true });
-  sb.parentElement.appendChild(fresh);
+  sb.after(fresh);
 }
 window.__startGame = startGame;
 initMapScreen();
 document.getElementById('home-map-btn')?.addEventListener('click', () => window.__showMap?.());
 sb.addEventListener('click', () => startGame(cp && cp !== 'airport' ? cp : undefined), { once: true });
-for (const btn of document.querySelectorAll('.mg-btn')) {
+for (const btn of document.querySelectorAll('.mg-btn[data-scene]')) {
   btn.addEventListener('click', () => startGame(btn.dataset.scene));
 }
 // dev/test shortcut: ?scene=drive jumps straight in, skipping the title

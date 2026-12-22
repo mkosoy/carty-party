@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Carty Party: A MoCo Holiday</title>
 <link rel="stylesheet" href="css/style.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,900&amp;family=DM+Sans:wght@600&amp;display=swap" />
 <script type="importmap">
 {
   "imports": {
@@ -46,22 +47,31 @@
 <div id="title-screen">
   <canvas id="title-snow"></canvas>
   <div id="title-inner">
-    <div id="title-lights"></div>
-    <p class="title-kicker">a game for the county</p>
-    <h1><span>Carty</span> <span>Party</span></h1>
-    <h2>~ A MoCo Holiday ~</h2>
+    <header>
+      <h1>Carty Party</h1>
+      <h2>A MoCo Holiday</h2>
+    </header>
+    <div class="play-menu">
+    <p class="cast-label">Play as</p>
     <div id="title-cast">
-      <div class="cast-chip"><img src="assets/portraits/christian.png" alt="Christian"><span>Christian</span></div>
-      <div class="cast-chip"><img id="cast-stacy" src="assets/portraits/stacy.png" alt="Stacy"><span>Stacy</span></div>
-      <div class="cast-chip"><img id="cast-olivia" src="assets/portraits/olivia.png" alt="Olivia"><span>Olivia ×2</span></div>
-      <div class="cast-chip"><img id="cast-kylie" src="assets/portraits/kylie.png" alt="Kylie"><span>Kylie ❤️</span></div>
-      <div class="cast-chip"><img id="cast-mark" src="assets/portraits/mark.png" alt="Mark"><span>Mark</span></div>
+      <button class="cast-chip"><img src="assets/portraits/christian.png" alt="Christian"><span>Christian</span></button>
+      <button class="cast-chip"><img id="cast-stacy" src="assets/portraits/stacy.png" alt="Stacy"><span>Stacy</span></button>
+      <button class="cast-chip"><img id="cast-olivia" src="assets/portraits/olivia.png" alt="Olivia"><span>Olivia ×2</span></button>
+      <button class="cast-chip"><img id="cast-kylie" src="assets/portraits/kylie.png" alt="Kylie"><span>Kylie</span></button>
+      <button class="cast-chip"><img id="cast-mark" src="assets/portraits/mark.png" alt="Mark"><span>Mark</span></button>
     </div>
-    <button id="start-button">✈ Land at Dulles</button>
-    <a href="/trailer.html" style="display:inline-block;margin-top:10px;color:#e8b64c;font-family:Georgia;font-size:14px;text-decoration:none;border:1px solid rgba(232,182,76,.5);border-radius:16px;padding:5px 16px">▶ watch the trailer</a>
-    
+    <button id="start-button">Land at Dulles</button>
+    <button class="mg-btn" id="shootout" data-scene="backyard"><span>Santa Shootout</span></button>
+    <nav>
+      <button id="home-map-btn">World map</button>
+      <button id="browse-games">Chapters &amp; games</button>
+      <a href="/trailer.html">Trailer</a>
+    </nav>
+    </div>
+    <dialog id="browse">
+      <form method="dialog"><button aria-label="Close">×</button></form>
     <div id="levels-section">
-      <p class="mg-title">— jump to a chapter <span class="skip-warn">(skips the story!)</span> —</p>
+      <p class="mg-title">Jump to a chapter</p>
       <div id="levels-row">
         <button class="mg-btn lvl" data-scene="airport"><span>1 · Dulles</span></button>
         <button class="mg-btn lvl" data-scene="drive"><span>2 · The Drive</span></button>
@@ -70,9 +80,8 @@
         <button class="mg-btn lvl" data-scene="dc"><span>5 · DC Finale</span></button>
       </div>
     </div>
-    <div style="margin:10px 0 2px"><button class="mg-btn" id="home-map-btn" style="padding:10px 22px"><span>🗺 open the world map — find every place</span></button></div>
     <div id="minigames-section">
-      <p class="mg-title">— minigames —</p>
+      <p class="mg-title">Minigames</p>
       <div id="minigames-row">
         <button class="mg-btn" data-scene="dentist"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f9b7.png" alt="tooth"><span>Dr. Fritz's Office</span></button>
         <button class="mg-btn" data-scene="runclub"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f3c3.png" alt="run"><span>Kylie's Run Club</span></button>
@@ -85,8 +94,9 @@
         <button class="mg-btn" data-scene="yogi"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f363.png" alt="sushi"><span>Yo Yogi Sushi</span></button>
       </div>
     </div>
-    <p class="title-sub">Dulles → MoCo → Yo Yogi → the swap → DC<br>
+    <p class="title-sub">
     <span class="title-small" id="controls-line">WASD / joystick to move · E to interact · 🗺 the world map travels everywhere · best with sound on</span></p>
+    </dialog>
   </div>
 </div>
 
@@ -98,17 +108,6 @@ if (('ontouchstart' in window || navigator.maxTouchPoints > 0)) {
   if (sk) sk.textContent = 'skip »';
   const adv = document.getElementById('dialogue-advance');
   if (adv) adv.textContent = '▼ tap';
-}
-// completion checkmarks on minigame buttons
-for (const btn of document.querySelectorAll('.mg-btn[data-scene]')) {
-  try {
-    if (localStorage.getItem('cp-done-' + btn.dataset.scene)) {
-      const b = document.createElement('span');
-      b.textContent = ' ✓';
-      b.style.color = '#6f6';
-      btn.querySelector('span').appendChild(b);
-    }
-  } catch {}
 }
 </script>
 <script type="module" src="js/main.js"></script>

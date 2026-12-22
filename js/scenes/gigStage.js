@@ -229,20 +229,24 @@ export function gigStage({ scene, camera, faces }) {
     const jumping = phase === 'jump';
     const studio = phase === 'call' || jumping;
     const run = jumping ? clamp((t - 1.45) / 1.15, 0, 1) : 0;
-    const land = phase === 'arrival' ? clamp(t / .8, 0, 1) : 1;
+    const arriving = phase === 'arrival';
+    const land = arriving ? clamp(t / .8, 0, 1) : 1;
     const zoom = jumping ? clamp((t - 2.5) * 1.8, 0, 1) : 0;
     const shaking = phase === 'raid' && t < .65;
     const shake = shaking ? Math.sin(t * 47) * .045 : 0;
     const z = jumping ? 4.7 - zoom * 4.6 : studio ? 3.55 + .12 * Math.cos(clock) : 4.7 - .45 * land;
-    frame(studio ? 'studio' : 'palace', dt, shake, .73 + shake, z, 42);
+    // Leave the right half of the landing shot for the palace host.
+    const landingHeight = camera.aspect > 1 ? .46 : .63;
+    frame(studio ? 'studio' : 'palace', dt, shake, arriving ? landingHeight : .73 + shake, z, 42);
     act(dt, studio ? (!jumping || t < 1 ? 'call' : 'run') : 'sing');
     if (jumping) {
       portal(clock, clamp((t - 1) * 2, 0, 1) + zoom * .65);
       actor.rotation.y = -Math.PI * clamp((t - 1.1) * 2, 0, 1);
       actor.position.set(0, Math.sin(run * Math.PI) * .4, -2.35 * run);
-    } else if (phase === 'arrival') {
+    } else if (arriving) {
       portal(clock, 1 - land);
-      actor.position.set(0, .8 * (1 - land), -1.5 * (1 - land));
+      actor.position.set(-Math.min(.39, camera.aspect * .78), .8 * (1 - land), -1.5 * (1 - land));
+      actor.rotation.y = .4 * land;
       hero.legL.rotation.x = -.7 * (1 - land);
       hero.legR.rotation.x = .55 * (1 - land);
     } else if (phase === 'raid' || phase === 'ready') {

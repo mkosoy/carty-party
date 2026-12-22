@@ -4,6 +4,41 @@ import { gigConcert } from './gigConcert.js';
 
 const track = 'https://music.apple.com/us/album/the-undertow/1747249159?i=1747249164';
 
+function fitGameViewport(signal) {
+  // WebKit can treat simultaneous dodge and fire touches as a pinch even
+  // with a fixed viewport. Keep the pointer events for both controls.
+  const preventPinch = event => {
+    if (event.cancelable && (!event.touches || event.touches.length > 1)) event.preventDefault();
+  };
+  for (const type of ['gesturestart', 'gesturechange', 'touchmove']) {
+    document.addEventListener(type, preventPinch, { signal, passive: false, capture: true });
+  }
+
+  // If Safari already magnified or panned the page, fit the canvas, HUD
+  // and fixed exit button together inside the actual visible rectangle.
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const style = document.body.style;
+  function fit() {
+    if (viewport.scale <= 1 || !viewport.width || !viewport.height) {
+      style.removeProperty('transform');
+      return;
+    }
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    const scale = Math.min(viewport.width / width, viewport.height / height);
+    const x = viewport.offsetLeft + (viewport.width - width * scale) / 2;
+    const y = viewport.offsetTop + (viewport.height - height * scale) / 2;
+    style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+  }
+  viewport.addEventListener('resize', fit, { signal });
+  viewport.addEventListener('scroll', fit, { signal });
+  window.addEventListener('pageshow', fit, { signal });
+  window.addEventListener('resize', fit, { signal });
+  signal.addEventListener('abort', () => style.removeProperty('transform'));
+  fit();
+}
+
 export function gigScene(game) {
   const { input } = game;
   const music = window.__music;
@@ -12,10 +47,18 @@ export function gigScene(game) {
   root.className = 'scene-dom-extra gig';
   document.body.classList.add('playing-gig');
   root.innerHTML = `
+    <img class="gig-guest" src="assets/gig-guest.webp" alt="Kim Jong Un" draggable="false" fetchpriority="high">
     <div class="gig-flash"></div>
     <div class="gig-fight" hidden>
-      <div class="gig-stats"><div class="gig-count"></div>
-        <label>Shield <meter min="0" max="100" low="35" high="65" optimum="100"></meter></label>
+      <div class="gig-stats">
+        <div class="gig-ally">
+          <img class="gig-portrait" src="assets/gig-guest.webp" alt="">
+          <div>Kim Jong Un<div class="gig-support"></div></div>
+        </div>
+        <div>
+          <div class="gig-count"></div>
+          <label>Shield <meter min="0" max="100" low="35" high="65" optimum="100"></meter></label>
+        </div>
       </div>
       <div class="gig-warning" hidden>Incoming spell · Sidestep!</div>
       <div class="gig-reticle" hidden></div>
@@ -26,6 +69,7 @@ export function gigScene(game) {
       <button class="gig-fire" data-control="fire">Hold<br>fire</button>
     </div>
     <section class="gig-panel">
+      <img class="gig-portrait" src="assets/gig-guest.webp" alt="" hidden>
       <div aria-live="polite">
         <h2></h2>
         <p></p>
@@ -42,6 +86,7 @@ export function gigScene(game) {
   document.body.appendChild(root);
   const find = selector => root.querySelector(selector);
   const panel = find('.gig-panel');
+  const portrait = find('.gig-panel .gig-portrait');
   const heading = find('h2');
   const line = find('p');
   const action = find('.gig-action');
@@ -51,6 +96,7 @@ export function gigScene(game) {
   const battle = gigBattle(game, stage, find('.gig-fight'), sound);
   const controller = new AbortController();
   const options = { signal: controller.signal };
+  fitGameViewport(controller.signal);
   let phase, time, wave = 0;
   let cue = 0, concert, showTime = 0;
 
@@ -71,6 +117,7 @@ export function gigScene(game) {
   }
   function card(title, text, label, next) {
     panel.hidden = false;
+    portrait.hidden = !title.startsWith('Kim Jong Un');
     heading.textContent = title;
     line.textContent = text;
     action.hidden = !label;
@@ -99,7 +146,7 @@ export function gigScene(game) {
   }
   function ready() {
     change('ready');
-    card('Defend the stage', 'Hold fire or Space to lock on. Drag across a wizard to aim. Dodge spells with ‹ › or A / D.', 'Start wave 1', startWave);
+    card('Defend the stage', 'Kim covers you. Hold fire or Space to lock on. Drag to aim. Dodge with ‹ › or A / D.', 'Start wave 1', startWave);
   }
   function result(outcome) {
     battle.stop();
@@ -207,7 +254,7 @@ export function gigScene(game) {
       if (cue === 1 && time >= 6 && action.hidden) {
         card('Christian', '“I was told this was a solo gig.”', 'Cue the duet', nextCue);
       } else if (cue === 2 && time > 2 && time < 4) {
-        card('Kim Jong Un · offstage', '“I’ve been rehearsing all year. One, two…”');
+        card('Kim Jong Un', '“I’ve been rehearsing all year. One, two…”');
       } else if (cue === 2 && time >= 4 && action.hidden) {
         card('Christian & Kim Jong Un', '“Oh-oh, let the winter lights shine!”', 'Launch fireworks', nextCue);
       } else if (cue === 3 && time >= 4 && action.hidden) {
@@ -238,7 +285,7 @@ export function gigScene(game) {
         change('raid');
         flash.style.background = '#ce7aff';
         sound(165,29,.85);
-        card('Kim Jong Un · inside the palace', '“Not again.”');
+        card('Kim Jong Un', '“Not again. You take the mic. I’ll cover you.”');
       }
     } else if (phase === 'raid') {
       flash.style.opacity = Math.max(0,.8-time);

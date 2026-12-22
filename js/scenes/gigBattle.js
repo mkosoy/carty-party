@@ -86,6 +86,10 @@ export function gigBattle(game, stage, hud, sound) {
   const enemies = [wizard(world,0,0x7136a2),wizard(world,-1,0x14676c),wizard(world,1,0x992554)];
   const { gun, fins, flare } = microphone(world);
   const beam = mesh(world,new THREE.CylinderGeometry(.014,.024,1,8),luminous(0x87fff7));
+  const coverBeam = mesh(world,new THREE.CylinderGeometry(.028,.046,1,8),luminous(0xffcd5e));
+  const coverOrigin = new THREE.Vector3();
+  const support = hud.querySelector('.gig-support');
+  let nextCover, coverUntil;
   const muzzle = new THREE.Vector3();
   const axis = new THREE.Vector3(0,1,0);
   const ray = new THREE.Vector3();
@@ -108,7 +112,9 @@ export function gigBattle(game, stage, hud, sound) {
   }
 
   function point(event) {
-    aim.set(2 * event.clientX / innerWidth - 1, 1 - 2 * event.clientY / innerHeight);
+    const bounds = hud.getBoundingClientRect();
+    aim.set(2 * (event.clientX - bounds.left) / bounds.width - 1,
+      1 - 2 * (event.clientY - bounds.top) / bounds.height);
   }
   hud.onpointerdown = event => {
     if (event.button !== 0) return;
@@ -141,7 +147,7 @@ export function gigBattle(game, stage, hud, sound) {
   }
   function raid(t) {
     world.visible = true;
-    gun.visible = beam.visible = false;
+    gun.visible = beam.visible = coverBeam.visible = false;
     for (const {body, hp, orb, impact, seal, lane} of enemies) {
       hp.visible = orb.visible = impact.visible = false;
       body.position.set(lane * Math.min(2.9, camera.aspect * 2.25), .32 + .22 * Math.cos(t * 3 + lane), -3);
@@ -160,8 +166,11 @@ export function gigBattle(game, stage, hud, sound) {
     lastHit = -10;
     aim.set(0,0);
     shield.value = health;
+    nextCover = .9;
+    coverUntil = 0;
+    support.textContent = 'On guard';
     warning.hidden = true;
-    beam.visible = false;
+    beam.visible = coverBeam.visible = false;
     for (const enemy of enemies) spawn(enemy);
     updateCount();
   }
@@ -223,24 +232,45 @@ export function gigBattle(game, stage, hud, sound) {
     return age > .12;
   }
 
-  function fire(enemy) {
-    cooldown = .205 + Math.max(-.05, cooldown);
-    sound(480,78,.105);
+  function hit(enemy, damage, shot, origin) {
     enemy.hitAt = elapsed;
     enemy.impact.position.copy(enemy.target);
     enemy.impact.position.z += .38;
-    gun.localToWorld(muzzle.set(0,.04,-.3));
-    ray.subVectors(enemy.target, muzzle);
-    beam.scale.y = ray.length();
-    beam.quaternion.setFromUnitVectors(axis, ray.normalize());
-    beam.position.lerpVectors(muzzle,enemy.target,.5);
-    enemy.life--;
+    ray.subVectors(enemy.target, origin);
+    shot.scale.y = ray.length();
+    shot.quaternion.setFromUnitVectors(axis, ray.normalize());
+    shot.position.lerpVectors(origin,enemy.target,.5);
+    enemy.life = Math.max(0, enemy.life - damage);
     if (!enemy.life) {
       sound(420,1310,.32);
       enemy.body.visible = enemy.orb.visible = false;
       defeated++;
       health = Math.min(100, health + 10);
       updateCount();
+    }
+  }
+
+  function coverFire(halfWidth) {
+    if (elapsed >= nextCover) {
+      // Cover the player by hitting the wizard closest to casting.
+      let caster;
+      for (const enemy of enemies) {
+        if (!enemy.body.visible || elapsed - enemy.spawnedAt <= .12) continue;
+        if (!caster || enemy.castAt < caster.castAt) caster = enemy;
+      }
+      if (caster) {
+        coverOrigin.set(playerX - halfWidth * 2.2, 1.95, camera.position.z - 2);
+        hit(caster, 2, coverBeam, coverOrigin);
+        sound(220,880,.23);
+        nextCover = elapsed + 3.6;
+        coverUntil = elapsed + .24;
+        support.textContent = 'Covering fire';
+      }
+    }
+    coverBeam.visible = elapsed < coverUntil;
+    if (coverUntil && elapsed > coverUntil + .85) {
+      support.textContent = 'On guard';
+      coverUntil = 0;
     }
   }
 
@@ -295,9 +325,13 @@ export function gigBattle(game, stage, hud, sound) {
     }
     fins.forEach((fin,i) => { fin.rotation.y = (i ? 1 : -1) * unfold * .22; });
     if (target && cooldown <= 0 && (firing || held.includes('fire') || held.includes('aim') || keys.has('Space'))) {
-      fire(target);
+      cooldown = .205 + Math.max(-.05, cooldown);
+      sound(480,78,.105);
+      gun.localToWorld(muzzle.set(0,.04,-.3));
+      hit(target, 1, beam, muzzle);
       firing = false;
     }
+    coverFire(halfWidth);
     flare.visible = beam.visible = cooldown > .105;
     reticle.classList.toggle('firing', beam.visible);
     if (defeated === waves[wave]) return wave === waves.length - 1 ? 'won' : 'clear';

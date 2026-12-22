@@ -21,12 +21,26 @@ export async function dentistScene(game) {
   const matLight = new THREE.MeshBasicMaterial({ color: 0xfff9df });
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
 
-  // room: teal walls (like Fritz's photo backdrop), floor, cabinets
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 10), new THREE.MeshStandardMaterial({ map: surface('terrazzo_tiles', 4.2, 3), roughness: 0.41 }));
+  // Flecked carpet, maple and a narrow tiled threshold at reception.
+  const carpet = document.createElement('canvas');
+  carpet.width = carpet.height = 256;
+  const weave = carpet.getContext('2d');
+  weave.fillStyle = '#6d675e';
+  weave.fillRect(0,0,256,256);
+  for (let i=0;i<23000;i++) {
+    weave.fillStyle = ['#d7c9ab85','#342d2699','#938575aa','#453d35ab'][i%4];
+    weave.fillRect(Math.random()*256,Math.random()*256,1,2);
+  }
+  const pile = new THREE.CanvasTexture(carpet);
+  pile.wrapS = pile.wrapT = THREE.RepeatWrapping;
+  pile.repeat.set(7,5);
+  pile.colorSpace = THREE.SRGBColorSpace;
+  pile.name = 'weave';
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 10), new THREE.MeshStandardMaterial({ map:pile, roughness:.95 }));
   floor.position.y = -0.1;
   floor.receiveShadow = true;
   scene.add(floor);
-  const wallMat = new THREE.MeshStandardMaterial({ map: paintedWall('#a7caca', 3, 1.4), roughness: 0.85 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: paintedWall('#dbd8c8', 3, 1.4), roughness: 0.85 });
   // white baseboard trim — the detail that kills the minecraft look
   function baseboard(w, x, z, ry) {
     const bb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, 0.06), mat(0xe8e4da));
@@ -227,6 +241,20 @@ export async function dentistScene(game) {
   }
   bounds.push({ minX: -6.75, maxX: -5.2, minZ: 2.9, maxZ: 3.53 });
   bounds.push({ minX: -4.7, maxX: -3.76, minZ: 3.22, maxZ: 3.84 });
+  for (let row=0;row<3;row++) {
+    for (let col=0;col<6;col++) {
+      box(.47,.009,.47,(col+row)%2 ? 0x263b89 : 0xe7bc6f, 2.05+col*.48,.005,4.56-row*.48);
+    }
+  }
+  for (const x of [-3.12,-2.38,1.45]) {
+    box(.58,.12,.6,0x70848a,x,.48,4.36);
+    box(.58,.57,.1,0x7e9997,x,.83,4.61).rotation.x=.1;
+    for(const dx of [-.32,.32]) {
+      for (const z of [4.15,4.56]) box(.05,.69,.05,0xd5ae79,x+dx,.35,z);
+      box(.07,.047,.61,0xe1bd87,x+dx,.71,4.35);
+    }
+    bounds.push({minX:x-.35,maxX:x+.35,minZ:4.06,maxZ:4.72});
+  }
 
   // ---- cast ----
   // playing as Olivia
@@ -237,8 +265,8 @@ export async function dentistScene(game) {
 
   // dr fritz — photo face, bald + glasses look, black polo
   const fritz = makePerson({ photo: 'assets/faces2/fritz-real.png', top: 0x222222, bottom: 0x3a3a44, hair: 0x4a3524, hairStyle: 'receding', skin: 0xe8c0a0, name: 'Dr. Fritz', });
-  fritz.group.position.set(1.8, 0, -1.2);
-  fritz.group.rotation.y = -0.98;
+  fritz.group.position.set(1.32, 0, -2.45);
+  fritz.group.rotation.y = -.74;
   scene.add(fritz.group);
 
   const followCam = new FollowCam(camera);
@@ -352,8 +380,9 @@ export async function dentistScene(game) {
   // signature feature: huge IN-WALL coral reef aquariums glowing blue
   function reefCanvas() {
     const c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
+    c.width = 1024; c.height = 512;
     const x = c.getContext('2d');
+    x.scale(4,4);
     const g = x.createLinearGradient(0, 0, 0, 128);
     g.addColorStop(0, '#1a5a9a'); g.addColorStop(0.55, '#0d3a6e'); g.addColorStop(1, '#082448');
     x.fillStyle = g; x.fillRect(0, 0, 256, 128);
@@ -364,7 +393,28 @@ export async function dentistScene(game) {
       x.moveTo(30 + r * 60, 0); x.lineTo(52 + r * 60, 0); x.lineTo(90 + r * 55, 128); x.lineTo(60 + r * 55, 128);
       x.fill();
     }
-    // coral heads — pink/purple branching like the real tank
+    // Build layered porous rock shelves, anemones and fan coral.
+    for(let i=0;i<4100;i++) {
+      const px=Math.random()*256;
+      const bed=113-14*Math.sin(px*.08)-20*Math.cos(px*.035);
+      const py=bed+Math.random()*49;
+      x.fillStyle=['#394999','#473168','#272b57','#ad65b2','#6264ac','#273b71'][i%6];
+      x.beginPath();
+      x.ellipse(px,py,.3+Math.random()*2,.3+Math.random()*1.65,px,0,Math.PI*2);
+      x.fill();
+    }
+    for(let i=0;i<40;i++) {
+      const px=i*6.4, py=106-14*Math.sin(px*.08)-20*Math.cos(px*.035);
+      x.strokeStyle=['#b65293','#5ac3ce','#cf9437','#916bc0'][i%4];
+      x.lineWidth=.38;
+      for(let j=0;j<26;j++) {
+        const dx=Math.random()*14-7;
+        x.beginPath();
+        x.moveTo(px,py+9);
+        x.quadraticCurveTo(px+dx*.32,py+2,px+dx,py-Math.random()*8);
+        x.stroke();
+      }
+    }
     const corals = [[40, 108, '#c86a9a'], [95, 112, '#9a5ab8'], [150, 106, '#d8788a'], [205, 110, '#8a4a9a'], [230, 100, '#c86a9a']];
     for (const [cx, cy, col] of corals) {
       x.strokeStyle = col; x.lineWidth = 3; x.lineCap = 'round';
@@ -420,11 +470,18 @@ export async function dentistScene(game) {
   // animated reef fish swimming across the east reef
   const reefFish = [];
   for (let rf = 0; rf < 4; rf++) {
-    const fm = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 6), mat([0xffd23a, 0x4ac8d8, 0xff8a5a, 0xd8d8e8][rf]));
-    fm.rotation.z = Math.PI / 2;
+    const fm = new THREE.Group();
+    const scales = mat([0xffd23a, 0x4ac8d8, 0xff8a5a, 0xd8d8e8][rf]);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1,12,8),scales);
+    body.scale.set(.032,.074,.123);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(.065,.091,7),scales);
+    fin.scale.z = .2;
+    fin.rotation.x = Math.PI/2;
+    fin.position.z = -.13;
+    fm.add(body,fin);
     fm.position.set(6.7, 1.75, -0.8);
     scene.add(fm);
-    reefFish.push({ m: fm, ph: rf * 1.7, sp: 0.35 + rf * 0.12 });
+    reefFish.push({ m: fm, fin, ph: rf * 1.7, sp: 0.35 + rf * 0.12 });
   }
 
 
@@ -477,21 +534,29 @@ export async function dentistScene(game) {
   // curved serpentine maple reception counter — the signature curved desk
   const maple = new THREE.MeshStandardMaterial({ map: surface('wood_floor', 1, 1), roughness: 0.42 });
   const recepGrp = new THREE.Group();
-  const segDefs = [
-    [1.3, 0.0, 0.0, 0], [1.3, 1.05, -0.28, -0.35], [1.3, 1.95, -0.85, -0.7], [1.3, 2.5, -1.7, -1.05],
-  ];
-  for (const [len, sx, sz, srot] of segDefs) {
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(len, 1.02, 0.62), maple);
-    seg.position.set(sx, 0.51, sz);
-    seg.rotation.y = -srot;
-    recepGrp.add(seg);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.05, 0.7), mat(0x5a7086));
-    top.position.set(sx, 1.05, sz);
-    top.rotation.y = -srot;
-    recepGrp.add(top);
+  function arcDesk(width,y,height,material) {
+    const profile = new THREE.Shape();
+    profile.absarc(0,0,2.6+width/2,-1.82,-.14,false);
+    profile.absarc(0,0,2.6-width/2,-.14,-1.82,true);
+    profile.closePath();
+    const part = new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{
+      depth:height,bevelThickness:.012,bevelSize:.012,bevelSegments:2,curveSegments:24,
+    }),material);
+    part.rotation.x=-Math.PI/2;
+    part.position.y=y;
+    recepGrp.add(part);
   }
-  recepGrp.position.set(3.4, 0, 3.1);
+  arcDesk(.56,.02,.14,mat(0x37373a));
+  arcDesk(.62,.17,.82,new THREE.MeshStandardMaterial({
+    color:0x167da7,emissive:0x00578e,roughness:.21,metalness:.32,
+  }));
+  arcDesk(.84,1,.062,new THREE.MeshStandardMaterial({color:0xb5ac9d,map:surface('terrazzo_tiles',.4,.4),roughness:.24}));
+  recepGrp.position.set(3.4, 0, .5);
   scene.add(recepGrp);
+  for (let i=0;i<=46;i++) {
+    const angle=i*.0365-.25;
+    box(.009,.82,.013,i%8 ? 0x478ca2 : 0xe5dec9,3.4+2.93*Math.sin(angle),.58,.5+2.93*Math.cos(angle));
+  }
   bounds.push({ minX: 2.74, maxX: 6.6, minZ: 2.52, maxZ: 3.46 });
   bounds.push({ minX: 4.7, maxX: 6.6, minZ: 1.89, maxZ: 2.52 });
   bounds.push({ minX: 5.38, maxX: 6.6, minZ: 0.68, maxZ: 1.89 });
@@ -543,7 +608,7 @@ export async function dentistScene(game) {
   scene.add(nicole.group);
   // cynthia — orthodontic assistant, long dark hair, by the bay chairs
   const cynthia = makePerson({ photo: 'assets/faces2/cynthia.png', top: 0x1a1a1e, bottom: 0x1a1a1e, hair: 0x3a2418, hairStyle: 'long', skin: 0xe8c8a8, name: 'Cynthia' });
-  cynthia.group.position.set(3.7, 0, -2.1);
+  cynthia.group.position.set(3.7, 0, -1.55);
   cynthia.group.rotation.y = -Math.PI / 2;
   scene.add(cynthia.group);
   // joanne — patient liaison, short gray hair + glasses, greets near the door
@@ -1048,7 +1113,7 @@ export async function dentistScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(3.7, 0, -2.1), radius: 2.0, label: 'Cynthia — orthodontic assistant',
+    pos: cynthia.group.position.clone(), radius: 2.0, label: 'Cynthia — orthodontic assistant',
     action: async () => {
       player.frozen = true;
       await dialogue.play([
@@ -1198,6 +1263,11 @@ export async function dentistScene(game) {
       if (leaveChair) return;
       pickups.update(dt, olivia.group.position);
       player.update(dt);
+      const now = performance.now()/1000;
+      fritz.animateIdle(now,dt);
+      nicole.animateIdle(now+1.3,dt);
+      joanne.animateIdle(now+2.6,dt);
+      cynthia.animateIdle(now+3.9,dt);
       // ambient waiting room hush
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 240, x: 0, z: 0, maxDist: 20, gain: 0.02, rate: 5 }); } catch {} }
       if (this._amb) this._amb.update(player.person.group.position.x, player.person.group.position.z);
@@ -1213,13 +1283,14 @@ export async function dentistScene(game) {
         f.ph += dt * f.sp;
         const a = f.ph;
         f.m.position.set(6.67 - Math.abs(Math.sin(a * 0.5)) * 0.12, 1.75 + Math.sin(a * 1.3) * 0.42, -0.8 + Math.sin(a) * 1.1);
-        f.m.rotation.y = Math.cos(a) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        f.m.rotation.y = Math.atan2(-.16*Math.sin(a),Math.cos(a));
+        f.fin.rotation.z = Math.sin(a*21)*.32;
       }
       followCam.update(dt, olivia.group.position);
       const near = interactions.nearest(olivia.group.position);
       const prompt = document.getElementById('interact-prompt');
       if (near && !player.frozen && !dialogue.active) {
-        if (this.lastNear !== near) prompt.textContent = 'E — ' + near.label;
+        if (this.lastNear !== near) prompt.textContent = input.actionKey + ' — ' + near.label;
         this.lastNear = near;
         prompt.classList.remove('hidden');
       } else {

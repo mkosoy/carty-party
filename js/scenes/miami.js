@@ -151,6 +151,14 @@ export async function miamiScene(game) {
   const ledWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), new THREE.MeshBasicMaterial({ map: wallMap }));
   ledWall.position.set(0, 3.15, -10.7);
   scene.add(ledWall);
+  // The two video walls wrap the sides of the performance area.
+  for (const side of [-1,1]) {
+    const wing = ledWall.clone();
+    wing.scale.set(.39,.88,1);
+    wing.rotation.y = -side*.71;
+    wing.position.set(side*10.39,3.15,-8.62);
+    scene.add(wing);
+  }
   const reflected = document.createElement('canvas');
   reflected.width = 256; reflected.height = 128;
   const reflection = reflected.getContext('2d');
@@ -305,10 +313,13 @@ export async function miamiScene(game) {
     { top: 0xc0c0c8, bottom: 0x222230, skin: 0xd0a080, hair: 0x3a2a1a, hairStyle: 'short' },
   ];
   const dancers = looks.map((look, i) => clubDancer({ ...look, outfit: 'tee' }, i % 3));
-  for (let i = 0; i < 12; i++) {
+  const dancersOnFloor = window.__lowPower ? 22 : 38;
+  for (let i = 0; i < dancersOnFloor; i++) {
     const group = dancers[i % dancers.length].clone();
-    const a = (i / 12) * Math.PI * 2;
-    const rx = Math.cos(a) * (4.5 + (i % 3)), rz = Math.sin(a) * 3.5 + 1;
+    const a = i*2.4;
+    const row = i%3;
+    const rx = Math.cos(a)*(4.7+row*1.52), rz = Math.sin(a)*(2.9+row*1.2)+1.4;
+    if (Math.abs(rx)<1.7 || Math.hypot(rx,rz+4.5)<3.15) continue;
     group.position.set(rx, 0, rz);
     group.rotation.y = Math.atan2(rx - 0, rz - (-4.5)) + Math.PI + (Math.random() - 0.5) * 0.4;
     scene.add(group);
@@ -452,6 +463,37 @@ export async function miamiScene(game) {
   }
   bounds.push({ minX: 0.84, maxX: 0.96, minZ: -4.56, maxZ: -4.44, tall: true });
   scene.add(stage);
+
+  // The Halo installation has radial blades suspended over the round stage.
+  // Instance the LED slats so the traveling wave costs one draw per pass.
+  const halo = new THREE.InstancedMesh(new THREE.BoxGeometry(.103,.083,2.63),
+    new THREE.MeshBasicMaterial(),64);
+  halo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  halo.position.set(0,5.65,-4.5);
+  halo.frustumCulled=false;
+  scene.add(halo);
+  const slat = new THREE.Object3D();
+  const hue = new THREE.Color();
+  for(const radius of [1.41,2.55,4.15]) {
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(radius,.08,6,80),mat(0x443748));
+    frame.rotation.x = Math.PI/2;
+    frame.position.set(0,6.08,-4.5);
+    fittings.add(frame);
+  }
+  function lightHalo(t) {
+    for(let i=0;i<halo.count;i++) {
+      const angle = i*Math.PI/32;
+      const wave = Math.sin(4*angle-t*3.6);
+      slat.rotation.set(wave*.29,angle,0,'YXZ');
+      slat.position.set(2.8*Math.sin(angle),wave*.14,2.8*Math.cos(angle));
+      slat.updateMatrix();
+      halo.setMatrixAt(i,slat.matrix);
+      hue.setHSL(.79+wave*.17,.92,.51).multiplyScalar(1.9+.84*Math.sin(angle*7+t*4));
+      halo.setColorAt(i,hue);
+    }
+    halo.instanceMatrix.needsUpdate = halo.instanceColor.needsUpdate = true;
+  }
+  lightHalo(0);
 
   // --- realism pass: ceiling, truss rigs, VIP booths, bottle service, DJ booth ---
   const ceiling = new THREE.Mesh(new THREE.BoxGeometry(30.5, 0.3, 22.5), mat(0x060510));
@@ -891,6 +933,7 @@ export async function miamiScene(game) {
       if (window.__sceneHooks?.self !== this) window.__sceneHooks = { interactions, player, christian: olivia, self: this };
       if (paused()) return;
       t += dt;
+      lightHalo(t);
       // aerial hoops sway + rotate slowly like real circus rigging
       aerialHoop.rotation.y += dt * 0.35;
       aerialHoop.rotation.z = Math.sin(t * 0.5) * 0.09;
@@ -929,7 +972,7 @@ export async function miamiScene(game) {
       const nearI = available && !doff.active ? interactions.nearest(pos) : null;
       if (lastPrompt !== nearI) {
         lastPrompt = nearI;
-        if (nearI) promptEl.textContent = 'E — ' + nearI.label;
+        if (nearI) promptEl.textContent = input.actionKey + ' — ' + nearI.label;
         promptEl.classList.toggle('hidden', !nearI);
       }
       if (!dialogue.active && input.consumeInteract() && nearI) nearI.action();
@@ -1003,6 +1046,7 @@ export async function miamiScene(game) {
       for (const c of crowd) {
         c.group.position.y = Math.abs(Math.sin(t * c.rate * 2 + c.phase)) * 0.12;
         c.group.rotation.y += Math.sin(t * c.rate + c.phase) * dt * 0.8;
+        c.group.scale.y = .96+.04*Math.cos(t*6.3+c.phase);
         c.group.rotation.z = Math.sin(t * c.rate + c.phase) * 0.085;
       }
 

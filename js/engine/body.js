@@ -237,6 +237,29 @@ function plantFoot(leg, drop, forward, pitch, roll) {
   ankle.rotation.z = -roll;
 }
 
+export function skatePose(rig, height, phase, push, edge, brake, jump) {
+  const { pelvis, torso, armL, armR, legL, legR } = rig;
+  const weight = Math.sin(phase) * push;
+  const drop = hipHeight - ankleHeight - .056 - .048*Math.abs(weight) - .07*brake;
+  pelvis.position.set((weight*.093 + edge*.058)*height, (drop + ankleHeight + .083)*height, 0);
+  // The loaded blade runs under the hips while the free leg sweeps
+  // outward, then folds back under the body for the next transfer.
+  function blade(leg, side) {
+    const extension = Math.max(0, -side*weight);
+    const recovery = Math.max(0, side*Math.cos(phase)) * extension;
+    const roll = side*(.32*extension + .14*brake) - .1*edge;
+    plantFoot(leg, drop - .15*recovery - .16*jump, .055 - .29*extension + side*.14*jump,
+      .42*recovery, roll);
+    leg.rotation.y = side*(.32*extension + .58*brake);
+  }
+  blade(legL,-1);
+  blade(legR,1);
+  torso.rotation.set(.22 + .12*push, -.18*weight, -.32*edge - .1*weight);
+  armL.rotation.set(.17 + .73*weight,0,-.44 - .44*Math.abs(edge));
+  armR.rotation.set(.17 - .73*weight,0,.44 + .44*Math.abs(edge));
+  armL.userData.elbow.rotation.x = armR.userData.elbow.rotation.x = -.46;
+}
+
 export function dance(rig, height, beat) {
   const { pelvis, torso, armL, armR, legL, legR } = rig;
   const sway = Math.sin(beat);
@@ -279,7 +302,9 @@ export function animateBody(rig, height) {
     const weight = Math.min(1, speed*2.5);
     const run = THREE.MathUtils.smoothstep(speed,.42,1.4);
     const frequency = (.78 + .86*speed) * Math.min(1, Math.sqrt(weight*2));
-    const strideLength = speed ? speed*4.1/(frequency*height) : 0;
+    // The controller has already eased velocity. Use actual travel to
+    // place the stance shoe, keeping the smoother cadence for the torso.
+    const strideLength = frequency ? Math.min(1.6,target)*4.1/(frequency*height) : 0;
     const stance = Math.min(.5 - .25*run, .696 / Math.max(.01,strideLength));
     const reach = strideLength*stance/2;
     phase += dt * frequency * 2*Math.PI;

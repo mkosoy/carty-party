@@ -12,6 +12,7 @@ export class FollowCam {
     this.shake = 0;
     this.yaw = 0;
     this.pitch = 0;
+    this.autoAlign = true;
   }
   setRoom(minX, maxX, minZ, maxZ, maxY = 0) {
     this.room = { minX, maxX, minZ, maxZ, maxY };
@@ -28,14 +29,15 @@ export class FollowCam {
         this.lastDragT = performance.now() / 1000;
       }
       inp.camDX = 0; inp.camDY = 0;
-      // auto-align: if the player is walking and hasn't dragged for 2s, ease behind them
+      // Allow a manual orbit even when a scene needs stable steering axes.
       const nowT = performance.now() / 1000;
-      const inputActive = inp.axes && (Math.abs(inp.axes().x) > 0.1 || Math.abs(inp.axes().z) > 0.1);
+      const axes = inp.axes?.();
+      const inputActive = axes && (Math.abs(axes.x) > 0.1 || Math.abs(axes.z) > 0.1);
       // three regimes: input held — normal deadzone re-centering; idle or
       // frozen — only correct BAD misalignment (face-on), so deliberate camera
       // inspection while standing still is not fought
       const moving = inputActive || alignAtRest;
-      if (moving && (!this.lastDragT || nowT - this.lastDragT > 0.9) && window.__playerFacing !== undefined) {
+      if (this.autoAlign && moving && (!this.lastDragT || nowT - this.lastDragT > 0.9) && window.__playerFacing !== undefined) {
         // correct alignment target is pi - facing, NOT facing: facing uses
         // atan2(x,z) where forward-away-from-camera = pi, while camera yaw 0
         // already means "behind looking forward". aligning to raw facing puts
@@ -54,7 +56,9 @@ export class FollowCam {
         if (ad > engageAt) this._recentering = true;
         if (ad < 0.06) this._recentering = false;
         if (this._recentering) {
-          this.yaw += d * Math.min(1, dt * (7.5 + Math.min(4.5, ad * 3.0)));
+          // Cap the angular speed on reversals, then ease into alignment.
+          const step = d * (1 - Math.exp(-8 * dt));
+          this.yaw += THREE.MathUtils.clamp(step, -6.8 * dt, 6.8 * dt);
         }
       }
     }
@@ -440,6 +444,7 @@ export class PlayerController {
     this.vy = 0;
     this.grounded = true;
     this.jumpQueued = false;
+    this.turnLean = 0;
   }
   jump() {
     if (this.grounded && !this.frozen) {
@@ -483,7 +488,14 @@ export class PlayerController {
     for (const m of this._fadeMats) m.opacity = op;
     this.person.group.visible = op > 0.02;
   }
-  update(dt) {
+  move(dt) {
+    const p = this.person.group.position;
+    const nx = p.x + this.vel.x * dt;
+    const nz = p.z + this.vel.z * dt;
+    if (!this.collides(nx, p.z)) p.x = nx; else this.vel.x = 0;
+    if (!this.collides(p.x, nz)) p.z = nz; else this.vel.z = 0;
+  }
+  update(dt, direction = null, skate = null) {
     this.updateVisibility();
     window.__playerFrozen = this.frozen;
     if (this.input.consumeJump && this.input.consumeJump()) this.jump();
@@ -498,31 +510,38 @@ export class PlayerController {
       }
     }
     if (this.frozen) {
+      this.turnLean = 0;
+      this.vel.set(0,0,0);
       this.person.animateIdle(performance.now() / 1000, dt);
       return;
     }
-    const { x, z } = this.input.axes();
+    const { x, z } = direction ?? this.input.axes();
+    if (skate) return skate(dt, x, z);
     const g = this.person.group;
-    const moving = Math.hypot(x, z) > 0.05;
-    const len = Math.min(1, Math.hypot(x, z));
+    const magnitude = Math.min(1, Math.hypot(x, z));
+    const moving = magnitude > .05;
+    // Give the first half of a stick throw more room for precise steps.
+    const len = direction ? magnitude : magnitude * (.65 + .35 * magnitude);
+    let lean = 0;
     // velocity smoothing: accelerate toward input direction, glide to stop
     let tvx = 0, tvz = 0;
     if (moving) {
       const targetAngle = Math.atan2(x, z);
       const joyMag = Math.hypot(this.input.joyX || 0, this.input.joyY || 0);
       const shift = this.input.keys.has('ShiftLeft') || this.input.keys.has('ShiftRight');
-      const sprint = shift ? 1.55 : 1 + .55 * THREE.MathUtils.smoothstep(joyMag,.72,1);
+      const sprint = direction ? 1 : shift ? 1.55 : 1 + .55 * THREE.MathUtils.smoothstep(joyMag,.72,1);
       tvx = Math.sin(targetAngle) * this.speed * len * sprint;
       tvz = Math.cos(targetAngle) * this.speed * len * sprint;
       // face movement direction with shortest-arc easing
       let diff = targetAngle - g.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      g.rotation.y += diff * Math.min(1, dt * 10);
+      g.rotation.y += diff * (1 - Math.exp(-16 * dt));
+      lean = -Math.sin(diff) * len * .19;
       window.__playerFacing = targetAngle;
     }
-    // sprint dust: little puffs at your heels when going fast
-    const sprinting = moving && (this.input.keys.has('ShiftLeft') || this.input.keys.has('ShiftRight') || Math.hypot(this.input.joyX || 0, this.input.joyY || 0) > 0.82);
+    this.turnLean = THREE.MathUtils.damp(this.turnLean,lean,12,dt);
+    const sprinting = this.vel.lengthSq() > 25 && moving;
     if (sprinting && this.grounded) {
       this.puffT = (this.puffT || 0) - dt;
       if (this.puffT <= 0) {
@@ -556,14 +575,10 @@ export class PlayerController {
     this.vel.z += (tvz - this.vel.z) * response;
     const spd = Math.hypot(this.vel.x, this.vel.z);
     if (spd > 0.12 || !this.grounded) {
-      const nx = g.position.x + this.vel.x * dt;
-      const nz = g.position.z + this.vel.z * dt;
-      // axis-separated collision: try x, then z
-      if (!this.collides(nx, g.position.z)) g.position.x = nx; else this.vel.x = 0;
-      if (!this.collides(g.position.x, nz)) g.position.z = nz; else this.vel.z = 0;
+      this.move(dt);
       const travel = Math.hypot(this.vel.x, this.vel.z);
       const lift = this.grounded ? 0 : THREE.MathUtils.smoothstep(g.position.y, 0, .46);
-      this.person.animateWalk(dt, travel / 4.1, lift);
+      this.person.animateWalk(dt, travel / 4.1, lift, this.turnLean);
       // footsteps on each stride half-cycle
       const phase = this.person.walkPhase || 0;
       if (this.grounded && travel > .12 && this.__lastStepPhase !== undefined && Math.floor(phase / Math.PI) !== Math.floor(this.__lastStepPhase / Math.PI)) {
@@ -598,6 +613,14 @@ function getSparkleTex() {
   grad.addColorStop(1, 'rgba(255,210,110,0)');
   x.fillStyle = grad;
   x.fillRect(0, 0, 64, 64);
+  x.fillStyle = '#fff2c0';
+  x.beginPath();
+  x.moveTo(32, 2);
+  x.quadraticCurveTo(35, 29, 58, 32);
+  x.quadraticCurveTo(35, 35, 32, 62);
+  x.quadraticCurveTo(29, 35, 6, 32);
+  x.quadraticCurveTo(29, 29, 32, 2);
+  x.fill();
   sparkleTex = new THREE.CanvasTexture(cv);
   return sparkleTex;
 }

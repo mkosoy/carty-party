@@ -244,6 +244,25 @@ export async function yogiScene(game) {
     const table = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.35 }));
     table.position.set(tx, 0.85, tz);
     scene.add(table);
+    const porcelain = new THREE.MeshStandardMaterial({color:0xebe6dc,roughness:.23});
+    for (const side of [-1,1]) {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(.17,.13,.032,24),porcelain);
+      plate.position.set(tx+side*.38,.906,tz);
+      scene.add(plate);
+      const tea = new THREE.Mesh(new THREE.CylinderGeometry(.055,.043,.119,16),porcelain);
+      tea.position.set(tx+.28*side,.95,tz+.295*side);
+      scene.add(tea);
+      const surfaceTea = new THREE.Mesh(new THREE.CircleGeometry(.047,16),mat(0x697227));
+      surfaceTea.rotation.x = -Math.PI/2;
+      surfaceTea.position.set(tea.position.x,1.011,tea.position.z);
+      scene.add(surfaceTea);
+      for (const dz of [.212,.238]) {
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(.007,.003,.29,6),mat(0xc69a67));
+        stick.rotation.z = Math.PI/2;
+        stick.position.set(plate.position.x,.9,tz-side*dz);
+        scene.add(stick);
+      }
+    }
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.85, 8), mat(0x909098));
     leg.position.set(tx, 0.42, tz);
     scene.add(leg);

@@ -326,8 +326,8 @@ function tick() {
     for (const sp of window.__sparkles) {
       // hidden or consumed interactions don't glint — a sparkle you can't use is a lie
       if (sp.item) sp.spr.visible = !sp.item.hidden && !(sp.item.once && sp.item.done);
-      sp.spr.position.y = sp.base + Math.sin(tt * 2.2 + sp.phase) * 0.12;
-      const s = 0.4 + Math.sin(tt * 3.1 + sp.phase) * 0.1;
+      sp.spr.position.y = sp.base + .36 + Math.sin(tt * 2.2 + sp.phase) * .055;
+      const s = .23 + Math.sin(tt * 3.1 + sp.phase) * .027;
       sp.spr.scale.set(s, s, 1);
       // additive glow blows out into a huge orb when you walk up close — fade instead
       const dCam = camera.position.distanceTo(sp.spr.position);

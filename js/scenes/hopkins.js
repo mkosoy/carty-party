@@ -54,6 +54,17 @@ export async function hopkinsScene(game) {
     shapes.get(material).push({ matrix: fixture.matrix.clone(), color: new THREE.Color(color) });
   }
   part(box, solid, 0xc7d6d5, 0, 6, 0, 34, 0.1, 22);
+  // Overhead extraction ducts, collars and color-coded service runs.
+  for (const z of [-3,3]) {
+    part(tube,metal,0xb7bfc6,0,5.34,z,.52,33.7,.52,Math.PI/2);
+    for(let x=-16;x<=16;x+=2) {
+      part(tube,metal,0x6e7a86,x,5.34,z,.56,.066,.56,Math.PI/2);
+      part(box,metal,0x536475,x,5.75,z,.055,.43,.08);
+    }
+    for (const [i,color] of [0x9c4842,0x2b6679,0xc39742].entries()) {
+      part(tube,metal,color,0,5.7,z+.55+i*.16,.083,33.7,.083,Math.PI/2);
+    }
+  }
   for (const z of [-10.72, 10.72]) {
     part(box, metal, 0x184457, 0, 0.18, z, 34, 0.36, 0.16);
     part(box, solid, 0x215271, 0, 1.16, z, 34, 0.12, 0.14);
@@ -509,7 +520,7 @@ export async function hopkinsScene(game) {
       if (nearI !== this.lastNear) {
         this.lastNear = nearI;
         const prompt = document.getElementById('interact-prompt');
-        if (nearI) prompt.textContent = 'E — ' + nearI.label;
+        if (nearI) prompt.textContent = input.actionKey + ' — ' + nearI.label;
         prompt.classList.toggle('hidden', !nearI);
       }
       if (input.consumeInteract() && nearI) nearI.action();

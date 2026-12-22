@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { animateBody, dance, makeBody } from './body.js';
+import { animateBody, dance, makeBody, skatePose } from './body.js';
 import { fabricWeave } from './textures.js';
 import { npcFace } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -421,9 +421,11 @@ export function makePerson({
     legR,
     torso,
     walkPhase: 0,
-    animateWalk(dt, speed, airborne = 0) {
+    animateWalk(dt, speed, airborne = 0, turnLean = 0) {
       elapsed += dt;
       api.walkPhase = pose(headGroup, elapsed, dt, speed, airborne);
+      torso.rotation.z += turnLean;
+      headGroup.rotation.y -= turnLean * 1.5;
     },
     animateIdle(t, dt = 1/60) {
       elapsed = t;
@@ -433,6 +435,10 @@ export function makePerson({
         torso.rotation.x = .095 + .015*Math.sin(t*1.8);
         headGroup.rotation.y = .17*Math.sin(t*.52);
       }
+    },
+    animateSkate(phase, push, edge, brake = 0, jump = 0) {
+      skatePose(rig,u,phase,push,edge,brake,jump);
+      headGroup.rotation.set(-torso.rotation.x*.77,.26*edge,.18*edge);
     },
     animateDance(beat) {
       dance(rig,u,beat);

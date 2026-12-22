@@ -7,6 +7,7 @@ import { makeChatter } from '../engine/collectibles.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { FollowCam, PlayerController, Interactions, showObjective, setObjective, GuideMarker } from '../engine/core.js';
 import { nightSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
+import { iceMotion, lapSkater, onRink, rinkX, rinkZ, skateBlades } from './skating.js';
 
 // Scene 5 — DC at night. Washington Monument, the big Christmas tree,
 // snow everywhere, and the ice-skating finale with Mark, Kylie and Olivia.
@@ -35,9 +36,9 @@ export async function dcScene(game) {
   function primitive(geometry, material = solid) {
     const parts = [];
     batches.push({ geometry, material, parts });
-    return (color, x, y, z, width, height, depth, yaw = 0) => {
+    return (color, x, y, z, width, height, depth, yaw = 0, pitch = 0) => {
       transform.position.set(x, y, z);
-      transform.rotation.y = yaw;
+      transform.rotation.set(pitch,yaw,0,'YXZ');
       transform.scale.set(width, height, depth);
       transform.updateMatrix();
       parts.push({ matrix: transform.matrix.clone(), color: new THREE.Color(color) });
@@ -201,27 +202,58 @@ export async function dcScene(game) {
   treeGlow.position.set(6, 4, -10.9);
   scene.add(treeGlow);
 
-  // Two wide gates through the boards line up with the story marker and tree.
-  function boards(x, z, w, d) {
-    box(0xe8ecf0, x, 0.35, z, w, 0.7, d);
-    box(0xb42b43, x, 0.1, z, w + 0.02, 0.16, d + 0.02);
-    box(0x215548, x, 0.72, z, w + 0.06, 0.08, d + 0.06);
-    // Keep low rails wide enough to be classified as furniture by FollowCam.
-    const hw = Math.max(0.31, w / 2), hd = Math.max(0.31, d / 2);
-    dcBounds.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
-    const steps = Math.ceil(Math.max(w, d) * 2);
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps - 0.5;
-      const bx = x + (w > d ? t * w : 0), bz = z + (w > d ? 0 : t * d);
-      bulb(i % 3 ? 0xffdc8a : 0xff5462, bx, 0.79, bz, 0.048, 0.048, 0.048);
+  // The Sculpture Garden pool freezes into an oval. Leave a gate facing
+  // the tree and another by Mark and Kylie.
+  const opening = Math.asin(2/rinkX);
+  for (const side of [-1,1]) {
+    const arc = (Math.PI - 2*opening)/40;
+    for (let i=0;i<40;i++) {
+      const a = opening+(i+.5)*arc;
+      const x = side*rinkX*Math.sin(a), z = 6+rinkZ*Math.cos(a);
+      const dx = side*rinkX*Math.cos(a)*arc, dz = -rinkZ*Math.sin(a)*arc;
+      const w = Math.hypot(dx,dz)+.03, yaw = Math.atan2(-dz,dx);
+      box(0x244539,x,.36,z,w,.71,.16,yaw);
+      box(0x9a7641,x,.12,z,w,.09,.18,yaw);
+      box(0xe0e4ec,x,.73,z,w,.05,.22,yaw);
+      bulb(0xffd391,x,.79,z,.046,.046,.046);
+      const hw = .09+Math.abs(dx)/2, hd = .09+Math.abs(dz)/2;
+      dcBounds.push({minX:x-hw,maxX:x+hw,minZ:z-hd,maxZ:z+hd});
+    }
+    for (const z of [.47,11.53]) {
+      box(0x193830,side*2,.53,z,.22,1.06,.36);
+      bulb(0xffda8c,side*2,1.18,z,.14,.14,.14);
     }
   }
-  for (const side of [-1, 1]) {
-    boards(side * 8.2, 6, 0.4, 11);
-    for (const z of [0.3, 11.7]) {
-      boards(side * 5.2, z, 6.4, 0.4);
-      box(0x193830, side * 2, 0.53, z, 0.22, 1.06, 0.48);
-      bulb(0xffda8c, side * 2, 1.18, z, 0.14, 0.14, 0.14);
+
+  // Glass-fronted pavilion, copper roof and winter tree line.
+  const pavilion = 0x25483e;
+  box(pavilion,-9,1.71,-7,10,3.42,4.5);
+  dcBounds.push({minX:-14,maxX:-4,minZ:-9.25,maxZ:-4.75,tall:true});
+  for (let i=0;i<14;i++) {
+    const x=-13.55+i*.7;
+    glowBox(i%3 ? 0xffd393 : 0xedd9b7,x,1.83,-4.72,.61,2.46,.06);
+    box(pavilion,x,2.59,-4.65,.7,.067,.06);
+    box(pavilion,x,1.14,-4.65,.7,.054,.06);
+    bulb(0xffc45d,x,3.24,-4.33,.052,.063,.052);
+  }
+  for(let i=0;i<15;i++) {
+    box(i===14 ? 0xdce7ec : 0x35645d,-9,3.4+i*.08,-7,11-i*.29,.086,5.46-i*.31);
+  }
+  for (let i=0;i<26;i++) {
+    const x = i<16 ? -28+i*3.5 : (i%2 ? 17 : -17);
+    const z = i<16 ? -24 : (i-16)*3-7;
+    const h=4+Math.sin(i*4.7);
+    column(0x362d30,x,h/2,z,.14,h,.22);
+    dcBounds.push({minX:x-.2,maxX:x+.2,minZ:z-.2,maxZ:z+.2});
+    for(let j=0;j<7;j++) {
+      const a=j*2.4+i, y=h-.94+j*.15;
+      const length=2+j%3*.68;
+      const dx=Math.sin(a), dz=Math.cos(a);
+      column(0x43373b,x+dx*length*.295,y+length*.405,z+dz*length*.295,.031,length,.108,a,.63);
+      for(const sign of [-1,1]) {
+        column(0x43373b,x+dx*length*.59+.42*Math.sin(a+sign),y+length*.81+.77,
+          z+dz*length*.59+.42*Math.cos(a+sign),.014,1.78,.054,a+sign,.49);
+      }
     }
   }
 
@@ -271,7 +303,7 @@ export async function dcScene(game) {
   const iceTex = new THREE.CanvasTexture(iceCanvas);
   iceTex.colorSpace = THREE.SRGBColorSpace;
   iceTex.name = 'frost';
-  const rink = new THREE.Mesh(new THREE.BoxGeometry(16, 0.06, 11),
+  const rink = new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,96).scale(rinkX,1,rinkZ),
     new THREE.MeshPhysicalMaterial({ map: iceTex, roughness: .23, ior: 1.31 }));
   rink.position.set(0, 0, 6);
   reflectWater(rink, .03);
@@ -388,7 +420,7 @@ export async function dcScene(game) {
     dcBounds.push({ minX: bx - 0.32, maxX: bx + 0.32, minZ: bz - 0.9, maxZ: bz + 0.9 });
   }
 
-  // a few spectator NPCs watching the rink + one shuffling skater
+  // Spectators and a skater making laps.
   const spectators = [];
   const specLooks = [
     { top: 0xa04040, bottom: 0x2c2c34, skin: 0xe8c098, hair: 0x3a2a1a, hairStyle: 'long' },
@@ -403,15 +435,25 @@ export async function dcScene(game) {
     spectators.push(sp);
   });
   const skater = makePerson({ top: 0xd07ac0, bottom: 0x2c2c34, skin: 0xe8c098, hair: 0x2a1a12, hairStyle: 'bun' });
-  skater.group.position.set(3, 0.12, 6);
   scene.add(skater.group);
+  skateBlades(skater);
+  const skaters = [skater];
+  for (const top of (window.__lowPower ? [0xc64933] : [0xc64933,0x2a6389,0xe7bc58])) {
+    const guest = makePerson({top,bottom:0x212537,hair:0x522e1d,hairStyle:'short',jacket:true});
+    skateBlades(guest);
+    scene.add(guest.group);
+    skaters.push(guest);
+  }
+  const laps = skaters.map((guest,i) => lapSkater(guest,i,skaters.length));
   const chatter = makeChatter(scene, [...spectators, skater], ['⛸','❄','🎄','🧣','📸']);
 
   // Festive wreaths flank each gate, clear of the skating path.
-  for (const z of [0.3, 11.7]) {
+  for (const side of [-1,1]) {
     for (const x of [-7, -4, 4, 7]) {
+      const z = 6+side*rinkZ*Math.sqrt(1-(x/rinkX)**2);
       const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.07, 6, 14), mat(0x21633d));
-      const front = z < 6 ? z - 0.22 : z + 0.22;
+      const front = z + side*.24;
+      wreath.rotation.y=Math.atan2(x/rinkX**2,(z-6)/rinkZ**2);
       wreath.position.set(x, 0.44, front);
       scene.add(wreath);
       box(0xb52238, x, 0.59, front, 0.19, 0.12, 0.19);
@@ -421,7 +463,8 @@ export async function dcScene(game) {
   // characters
   const christian = makePerson({ photo: faces.christian, top: 0x5a6b42, bottom: 0x3a3a44, hair: 0x6a4a2e, hairStyle: 'short', jacket: true, skin: 0xe0b088, ...playerIdentity(faces) });
   christian.group.position.set(0, 0, 16);
-  christian.group.rotation.y = 2.78;
+  // The first straight push should carry through the opening between the lamps.
+  christian.group.rotation.y = Math.PI;
   window.__playerFacing = christian.group.rotation.y;
   scene.add(christian.group);
 
@@ -437,6 +480,7 @@ export async function dcScene(game) {
   scene.add(kylie.group);
   const olivia = makePerson({ outfit: 'dress', photo: faces.olivia, top: 0x222226, bottom: 0x222226, hair: 0x16100e, hairStyle: 'long', skin: 0xe8c098, name: 'Olivia', });
   olivia.group.position.set(-4, 0, 5);
+  skateBlades(olivia);
   scene.add(olivia.group);
 
   const followCam = new FollowCam(camera);
@@ -448,6 +492,8 @@ export async function dcScene(game) {
     { minX: -5.96, maxX: -5.04, minZ: 14.04, maxZ: 14.96 },
   );
   const player = new PlayerController(christian, input, dcBounds);
+  const blades = skateBlades(christian);
+  const skate = iceMotion(player,scene,blades);
   const interactions = new Interactions(scene);
   const guide = new GuideMarker(scene);
 
@@ -525,7 +571,7 @@ export async function dcScene(game) {
         { speaker: 'Olivia', text: 'Christian! You made it! — yes, THAT Olivia. The real one. Probably.' },
       ]);
       if (disposed) return;
-      setObjective('Skate to the center for the finale · Leave through either gate');
+      setObjective('Release to glide · Steer back to brake · Meet in the center or leave through either gate');
       centerInt.hidden = false;
       player.frozen = false;
     },
@@ -895,20 +941,10 @@ export async function dcScene(game) {
       }
 
       const pp = christian.group.position;
-      const onIce = Math.abs(pp.x) < 8 && pp.z > 0.5 && pp.z < 11.5;
-      const skating = phase === 'skating' && onIce && !player.frozen;
-      player.speed = skating ? 6.2 : 4.1;
-      if (player.frozen) player.vel.set(0, 0, 0);
-      const vx = player.vel.x, vz = player.vel.z;
-      player.update(dt);
-      // Retain a little momentum after release. Let PlayerController resolve all
-      // movement, including gliding straight north/south and hitting the boards.
-      if (skating && !input.keys.size && Math.hypot(input.joyX, input.joyY) < 0.05) {
-        const decay = Math.exp(-4 * dt);
-        if (player.vel.x * vx > 0) player.vel.x = vx * decay;
-        if (player.vel.z * vz > 0) player.vel.z = vz * decay;
-      }
-      christian.group.rotation.x = skating ? Math.min(0.12, player.vel.length() * 0.016) : 0;
+      const onIce = onRink(pp);
+      for (const blade of blades) blade.visible = onIce;
+      player.update(dt,null,onIce ? skate : null);
+      if (onIce && player.frozen) christian.animateSkate(0,0,0);
       trainTheta += dt * 0.5;
       for (let ci = 0; ci < 4; ci++) {
         const a = trainTheta - ci * 0.24;
@@ -948,19 +984,14 @@ export async function dcScene(game) {
         }
       }
       pickups.update(dt, christian.group.position);
-      // skater glides around the rink
-      if (typeof skater !== 'undefined') {
-        const t = performance.now() * 0.0004;
-        skater.group.position.x = Math.cos(t) * 5;
-        skater.group.position.z = 6 + Math.sin(t) * 3.5;
-        skater.group.rotation.y = -t - Math.PI / 2;
-        skater.animateWalk(dt, 2.2);
-      }
+      for (const skateLap of laps) skateLap(dt,player);
       if (typeof guide !== 'undefined') guide.update(dt, christian.group.position);
       if (phase === 'finale') {
         camera.position.copy(finaleCamera);
         camera.lookAt(finaleTarget);
       } else {
+        // Keep reverse steering predictable while gliding through either gate.
+        followCam.autoAlign = !onIce && (Math.abs(pp.x)>2.5 || Math.abs(pp.z-6)>7.4);
         followCam.update(dt, pp);
       }
 
@@ -980,7 +1011,7 @@ export async function dcScene(game) {
       stacy.animateIdle(t);
       mark.animateIdle(t * 0.93);
       kylie.animateIdle(t * 0.97);
-      olivia.animateIdle(t * 1.04);
+      olivia.animateSkate(t, .07, 0);
 
       let best = null, bestD = Infinity;
       for (const it of interactions.items) {

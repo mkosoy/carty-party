@@ -220,22 +220,31 @@ export async function airportScene(game) {
   jet.scale.setScalar(.68);
   scene.add(jet);
 
-// curved-roof hint: a series of white arches overhead (Dulles' iconic curve)
-  for (let i = -3; i <= 3; i++) {
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(13, 0.35, 8, 24, Math.PI), mat(0xe8ecf2));
-    arch.position.set(i * 8, 0, 0);
-    arch.rotation.y = Math.PI / 2;
-    arch.scale.y = 0.5;
-    scene.add(arch);
+  // The suspended roof dips in the middle and lifts at the glazing.
+  const roofHeight = z => 6.55 + 16 * (Math.cosh(z / 23) - 1);
+  const canopy = new THREE.PlaneGeometry(60,26,1,36).rotateX(Math.PI/2);
+  const vertices = canopy.attributes.position;
+  for (let i=0;i<vertices.count;i++) vertices.setY(i,roofHeight(vertices.getZ(i)));
+  canopy.computeVertexNormals();
+  scene.add(new THREE.Mesh(canopy,mat(0xe3ddcf)));
+  for (const side of [-1,1]) {
+    detail(steelParts,0,7,side*12.8,60,.15,.25);
+    detail(steelParts,0,8.98,side*12.8,60,.24,.44);
+    for(let x=-30;x<=30;x+=2) detail(steelParts,x,8,side*12.8,.08,2,.13);
+    const clerestory = new THREE.Mesh(new THREE.PlaneGeometry(60,2),
+      new THREE.MeshBasicMaterial({color:0xbad3ed,side:THREE.DoubleSide}));
+    clerestory.position.set(0,8,side*12.93);
+    scene.add(clerestory);
   }
-
-  const ceilSlab = new THREE.Mesh(new THREE.BoxGeometry(60, .3, 26), mat(0x919ba7));
-  ceilSlab.position.y = 7;
-  scene.add(ceilSlab);
+  for (let i=0;i<26;i++) {
+    const z = i-12.5;
+    detail(steelParts,0,roofHeight(z)-.055,z,60,.1,.064);
+  }
   for (const z of [-9, -5, 0, 5, 9]) {
     for (let x = -26; x <= 26; x += 4) {
-      detail(steelParts, x, 6.77, z, 3.55, .14, .65);
-      detail(lamps, x, 6.69, z, 3.38, .035, .48);
+      const y = roofHeight(z)-.21;
+      detail(steelParts, x, y, z, 3.55, .14, .65);
+      detail(lamps, x, y-.08, z, 3.38, .035, .48);
     }
   }
   const hallGlow = new THREE.PointLight(0xfff0d8, 30, 40, 1.2);

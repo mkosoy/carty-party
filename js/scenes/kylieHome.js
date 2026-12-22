@@ -6,6 +6,7 @@ import { kitchen } from './kylieKitchen.js';
 
 const fir = 0x174534, cranberry = 0x932332, honey = 0x98522e, ink = 0x202334;
 const steel = new THREE.MeshStandardMaterial({color:0xa9b4c2, roughness:.3, metalness:.73});
+export const stairs = {left:-2.77,right:-.78,foot:-2.35,head:-6.51,rise:3.64,steps:16};
 
 function mapped(name, x, y, tint = 0xffffff, roughness = .78) {
   return new THREE.MeshStandardMaterial({map:surface(name,x,y),color:tint,roughness});
@@ -19,14 +20,15 @@ function yardWindow() {
 
 // Looking north from the walk, the two dormers sit over the living room
 // and den. The connector runs east to the smaller gable and long low wing.
-function grounds(group, bounds) {
+function grounds(group, roofGroup, bounds) {
   const kit = interior(group,bounds);
+  const attic = interior(roofGroup,bounds);
   const {box,cyl,oval,rail,ivory,block,glow,wood} = kit;
   const brick = mapped('painted_brick',6,1.2);
   const shingles = mapped('slate',6,2.5);
   const roofEdge = 0x343449;
   const pane = new THREE.MeshStandardMaterial({color:0x293748,roughness:.14,metalness:.48});
-  function windows(x,y,z,w=1.55,h=1.85) {
+  function windows(x,y,z,w=1.55,h=1.85,box=kit.box) {
     box(x,y,z,w+.13,h+.16,.14,ivory);
     box(x,y,z+.08,w,h,.06,pane);
     for (let i=-1;i<=1;i++) box(x+i*w/4,y,z+.12,.035,h,.03,ivory);
@@ -39,6 +41,7 @@ function grounds(group, bounds) {
     box(x,y-h/2-.08,z+.12,w+.28,.12,.32,ivory);
   }
   function roof(x,z,w,d,y,rise,frontGable=false) {
+    const {box,rail}=attic;
     const run = (frontGable ? w : d)/2 + .28;
     const length = (frontGable ? d : w) + .55;
     const angle = Math.atan2(rise,run);
@@ -78,14 +81,16 @@ function grounds(group, bounds) {
     box(side*1.61,2.12,.4,.23,.43,.23,glow);
     box(side*1.61,2.38,.4,.34,.1,.34,ink);
   }
+  box(-10.9,1.72,.09,3.8,3.44,.1,brick);
+  roof(-10.9,-3.5,3.8,7,3.45,2.22);
   roof(0,-6.5,18,13,3.45,4.4);
   for (const x of [-5.1,5.1]) {
-    box(x,4.95,-2.7,2.18,2.24,3.5,ivory);
+    attic.box(x,4.95,-2.7,2.18,2.24,3.5,ivory);
     roof(x,-2.7,2.18,3.5,6,.98,true);
-    windows(x,5.26,-.9,1.25,1.42);
+    windows(x,5.26,-.9,1.25,1.42,attic.box);
   }
-  box(-7,5.34,-6,1.05,5.2,.96,brick);
-  box(-7,8,-6,1.23,.22,1.12,roofEdge);
+  attic.box(-7,5.34,-6,1.05,5.2,.96,brick);
+  attic.box(-7,8,-6,1.23,.22,1.12,roofEdge);
   box(18,1.65,-4.4,18,3.3,7.6,brick);
   roof(18,-4.4,18,7.6,3.28,2.1);
   box(14,1.73,-3.72,6,3.46,8.8,ivory);
@@ -147,6 +152,7 @@ function grounds(group, bounds) {
   block(-12,0,6,.3,true,true);
   block(28,0,2,.3,true,true);
   kit.bake();
+  attic.bake();
 }
 
 function windowFrame(kit,x,z,glass,side=false) {
@@ -194,19 +200,23 @@ function keepsake(name,cutout=false) {
 
 function lounge(k,glass) {
   const {box,oval,rail,cyl,wood,ivory,glow,block,brass,linen}=k;
-  box(-5.95,.01,-3.5,6,.04,6.8,k.pile);
-  windowFrame(k,-8.84,-2.7,glass,true);
+  box(-7.82,.01,-3.5,9.8,.04,6.8,k.pile);
+  for(const z of [-1.36,-5.64]) windowFrame(k,-12.64,z,glass,true);
   windowFrame(k,-5.6,-.16,glass);
-  tree(k,-8,-1.26);
+  tree(k,-6.22,-.99);
   // Television and low media cabinet.
-  box(-8.54,.4,-5.99,.62,.8,1.72,wood,.05);
-  box(-8.49,1.36,-5.99,.11,1.04,1.72,ink,.04);
-  box(-8.43,1.36,-5.99,.03,.94,1.62,0x253746);
-  block(-8.53,-5.99,.65,1.72);
+  box(-3.29,.44,-3.91,.67,.72,2.55,wood,.05);
+  for(const z of [-4.72,-3.91,-3.1]) {
+    box(-3.64,.44,z,.04,.56,.74,ink,.02);
+    box(-3.68,.57,z,.05,.035,.23,brass);
+  }
+  box(-3.33,1.52,-3.91,.11,1.31,2.29,ink,.04);
+  box(-3.4,1.52,-3.91,.03,1.22,2.2,0x253746);
+  block(-3.29,-3.91,.71,2.55,true);
   const sofa=0x77727b;
-  {
-    const x=-5.74,z=-.98;
-    const cushion=(dx,y,dz,w,h,d,m,r)=>box(x+dx,y,z-dz,w,h,d,m,r);
+  for(const side of [1,-1]) {
+    const x=-9.25,z=side>0?-1.64:-5.34;
+    const cushion=(dx,y,dz,w,h,d,m,r)=>box(x+dx,y,z-side*dz,w,h,d,m,r);
     cushion(0,.31,0,2.96,.48,1.05,sofa,.16);
     for(const i of [-1,0,1]) {
       cushion(i*.85,.89,-.34,.85,1,.34,sofa,.16);
@@ -214,28 +224,28 @@ function lounge(k,glass) {
       if(i) cushion(i*.92,.92,.01,.6,.62,.32,i>0?linen:fir,.14).rotation.z=i*.19;
     }
     for(const dx of [-1.36,1.36]) cushion(dx,.57,0,.28,.76,1.08,sofa,.13);
-    k.panel(x-.92,.92,z-.18,.59,.57,keepsake('kittens')).rotation.y=Math.PI;
+    if(side>0) k.panel(x-.92,.92,z-.18,.59,.57,keepsake('kittens')).rotation.y=Math.PI;
     cushion(.42,.81,.22,.88,.23,.79,0xbfdac4,.11);
     block(x,z,3,1.08);
   }
-  k.panel(-8.87,1.89,-4.44,1.49,2.02,keepsake('tapestry')).rotation.y=Math.PI/2;
+  k.panel(-12.67,1.89,-3.5,1.64,2.02,keepsake('tapestry')).rotation.y=Math.PI/2;
   const leather=new THREE.MeshStandardMaterial({color:0x642636,roughness:.4});
-  for (const [x,z,h] of [[-8.02,-4.34,.53],[-8.14,-3.11,.41]]) {
+  for (const [x,z,h] of [[-11.91,-3.5,.53],[-10.86,-3.46,.41]]) {
     cyl(x,.07,z,.39,.07,ink);
     cyl(x,.22,z,.058,.34,ink);
     box(x,h,z,.85,.26,.89,leather,.13);
     block(x,z,.91,.9);
   }
-  box(-8.38,1.01,-4.34,.26,1.24,.91,leather,.12).rotation.z=.17;
-  box(-8.03,.7,-4.34,.49,.13,.64,cranberry,.06);
-  for(const z of [-4.83,-3.85]) box(-8,.79,z,.83,.17,.18,leather,.08);
-  box(-6.39,.36,-3.06,1.57,.56,1.28,wood,.07);
-  box(-6.39,.67,-3.06,1.7,.072,1.41,0x217754,.03);
-  for (let i=0;i<6;i++) box(-7.14+i*.3,.71,-3.06,.035,.01,1.4,cranberry);
-  box(-6.18,.74,-2.9,.55,.054,.37,steel);
-  box(-6.18,.926,-3.1,.55,.38,.04,ink).rotation.x=-.18;
-  cyl(-6.83,.8,-3.32,.086,.18,ivory);
-  block(-6.39,-3.06,1.7,1.41);
+  box(-12.27,1.01,-3.5,.26,1.24,.91,leather,.12).rotation.z=.17;
+  box(-11.91,.7,-3.5,.49,.13,.64,cranberry,.06);
+  for(const z of [-3.99,-3.01]) box(-11.91,.79,z,.83,.17,.18,leather,.08);
+  box(-9,.36,-3.5,1.57,.56,.88,wood,.07);
+  box(-9,.67,-3.5,1.7,.072,1,0x217754,.03);
+  for (let i=0;i<6;i++) box(-9.75+i*.3,.71,-3.5,.035,.01,1,cranberry);
+  box(-8.79,.74,-3.4,.55,.054,.37,steel);
+  box(-8.79,.926,-3.6,.55,.38,.04,ink).rotation.x=-.18;
+  cyl(-9.44,.8,-3.76,.086,.18,ivory);
+  block(-9,-3.5,1.7,1);
   // A recessed firebox, stone hearth, garland and a pair of knit stockings.
   const tile=keepsake('tile');
   tile.map.name='hearth';
@@ -277,11 +287,13 @@ function lounge(k,glass) {
 function foyer(k) {
   const {box,oval,rail,cyl,block,brass,linen}=k;
   const plush=[linen,ink,0xb27747];
-  for(let i=0;i<13;i++) {
-    const z=-2.52-i*.32,y=(i+1)*.24;
-    box(-1.73,y/2,z,1.86,y,.325,k.pile);
-    cyl(-.79,y+.48,z,.033,.96,ink);
-    oval(-.79,y+1,z,.19,.23,.31,fir);
+  const {left,right,foot,head,rise,steps}=stairs;
+  const tread=(foot-head)/steps;
+  for(let i=0;i<steps;i++) {
+    const z=foot-(i+.5)*tread,y=(i+1)*rise/steps;
+    box((left+right)/2,y/2,z,right-left,y,tread,k.pile);
+    cyl(right,y+.48,z,.033,.96,ink);
+    oval(right,y+1,z,.19,.23,.31,fir);
     if (i%2) continue;
     const fur=plush[i/2%3];
     oval(-1.11,y+.18,z,.38,.4,.31,fur);
@@ -294,15 +306,16 @@ function foyer(k) {
     }
     oval(-1.11,y+.43,z+.16,.086,.065,.08,brass);
   }
-  rail([-.79,1.22,-2.52],[-.79,4.1,-6.36],.067,k.wood);
-  block(-1.74,-4.47,1.96,4.2,true,true);
+  rail([right,1.22,foot-tread/2],[right,rise+1,head+tread/2],.067,k.wood);
+  block((left+right)/2,head,right-left,.12,true,true);
+  block(right-.09,(foot+head)/2,.43,foot-head,true,true);
   box(.32,.016,-3.81,1.53,.03,5.3,mapped('kilim',1,2));
   for (let i=0;i<3;i++) {
     box(1.45,1.68,-4.01-i*.83,.08,.67,.55,brass);
     box(1.4,1.68,-4.01-i*.83,.03,.54,.42,[fir,ink,cranberry][i]);
   }
   k.fixture(.11,-1.79);
-  k.fixture(.26,-5.91);
+  k.fixture(.53,-5.91);
 }
 
 function dining(k,glass) {
@@ -380,50 +393,73 @@ function den(k,glass) {
 function upperFloor(group, bounds, glass) {
   const k=interior(group,bounds);
   const {partition,box,wall,block,wood,ivory}=k;
-  box(0,-.09,-6.5,17,.18,12,k.pile);
+  group.position.y=stairs.rise;
+  const {left,right,foot,head}=stairs;
+  const slab=(l,r,n,s)=>box((l+r)/2,-.095,(n+s)/2,r-l,.19,s-n,k.pile);
+  slab(-8.5,left,-12.5,-.5);
+  slab(right,8.5,-12.5,-.5);
+  slab(left,right,-12.5,head);
+  slab(left,right,foot,-.5);
+  // Guard the open stairwell on the landing. The north edge is the top step.
+  for(const z of [foot,head]) {
+    k.cyl(right,.51,z,.069,1.02,wood);
+    k.oval(right,1.05,z,.19,.19,.19,k.brass);
+  }
+  k.rail([right,.99,foot],[right,.99,head],.063,wood);
+  for(let i=1;i<16;i++) k.cyl(right,.49,foot+(head-foot)*i/16,.024,.98,ink);
+  block(right-.09,(foot+head)/2,.43,foot-head,true,true);
+  wall((left+right)/2,foot,right-left,.14);
   box(0,3.54,-6.5,17,.18,12,ivory);
   wall(0,-12.5,17,.16);
   wall(0,-.5,17,.16);
   for(const sign of [-1,1]) {
     wall(sign*8.5,-6.5,.16,12);
-    partition('z',sign*1.94,-12.5,-.5,[[-6.61,-4.51]]);
+    partition('z',sign<0 ? -2.85 : 1.94,-12.5,-.5,[[-8.88,-6.97]]);
     box(sign*6.97,2.73,-6.5,3.57,.19,11.94,ivory).rotation.z=-sign*.49;
     windowFrame(k,sign*4.67,-12.34,glass);
-    k.bed(sign*4.58,-2.43,sign>0?0x526185:0x63545a,-1);
+    k.bed(sign>0?4.58:-5.43,-2.43,sign>0?0x526185:0x63545a,-1);
     box(sign*6.33,.56,-11.59,2.69,1.12,.85,wood);
     block(sign*6.33,-11.59,2.69,.85);
     k.lamp(sign*6.61,-11.59,1.12);
     k.fixture(sign*4.61,-6.5);
   }
-  partition('x',-8,-1.94,1.94,[[-.85,.85]],0x94caba);
-  partition('x',-3.57,-1.94,1.94,[[-.85,.85]],0x878d98);
-  k.bath(-.6,-12,1,false);
-  k.bath(-.6,-1,-1,false);
-  windowFrame(k,0,-12.34,glass);
-  windowFrame(k,0,-.66,glass);
-  box(0,.02,-5.77,1.63,.04,3.58,mapped('kilim',1,1));
-  k.fixture(0,-5.62);
+  partition('x',-9.36,-2.85,1.94,[[-2.59,-.94]],0x94caba);
+  partition('x',-3.84,right,1.94,[[-.23,1.41]],0x878d98);
+  wall(right,-2.17,.14,3.34);
+  k.bath(-1.72,-12,1,false);
+  k.bath(-.012,-1,-1,false);
+  windowFrame(k,-1.72,-12.34,glass);
+  windowFrame(k,.59,-.66,glass);
+  box(-.48,.02,-7.89,4.21,.04,1.7,mapped('kilim',2,1));
+  k.fixture(.42,-7.92);
   k.bake();
 }
 
 export function buildHome(scene) {
   const outside = new THREE.Group(), downstairs = new THREE.Group(), upstairs = new THREE.Group();
+  const roof = new THREE.Group();
   const bounds=[], upperBounds=[];
-  scene.add(outside,downstairs,upstairs);
+  scene.add(outside,roof,downstairs,upstairs);
   upstairs.visible=false;
-  grounds(outside,bounds);
+  grounds(outside,roof,bounds);
   const k=interior(downstairs,bounds);
   const glass=yardWindow();
   const {box,wall,partition,ivory}=k;
   box(0,-.09,-6.5,18,.18,13,mapped('wood_floor',7,5,0xbb8059,.41));
-  box(0,3.55,-6.5,18,.2,13,ivory);
+  // Narrow perimeter strips close the gap around the upper floor.
+  for(const side of [-1,1]) {
+    box(side*8.75,3.545,-6.5,.5,.19,13,ivory);
+    box(0,3.545,-6.5+side*6.25,17,.19,.5,ivory);
+  }
   wall(-3.7,-13,10.6,.16);
-  wall(-9,-6.5,.16,13);
+  wall(-9,-10,.16,6);
+  wall(-12.8,-3.5,.16,7);
+  box(-10.9,3.545,-3.5,3.8,.19,7,ivory);
   wall(9,-3.5,.16,7);
-  partition('x',0,-9,9,[[-1.1,1.1]]);
+  partition('x',0,-12.8,9,[[-1.1,1.1]]);
   partition('z',-2.85,-7,0,[[-2.21,-.31]]);
   partition('z',1.6,-13,0,[[-10.92,-8.35],[-3.51,-1.36]]);
-  partition('x',-7,-9,9,[[-8.25,-6.68],[-.66,1.37]]);
+  partition('x',-7,-12.8,9,[[-8.25,-6.68],[-.66,1.37]]);
   lounge(k,glass);
   foyer(k);
   dining(k,glass);
@@ -431,5 +467,5 @@ export function buildHome(scene) {
   den(k,glass);
   k.bake();
   upperFloor(upstairs,upperBounds,glass);
-  return {outside,downstairs,upstairs,bounds,upperBounds};
+  return {outside,roof,downstairs,upstairs,bounds,upperBounds};
 }

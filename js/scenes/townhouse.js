@@ -178,6 +178,25 @@ function facade(kit,brick) {
   block(-4.87,1.19,.8,.8,true);
   for (let j=0;j<15;j++) oval(-4.87+.24*Math.cos(j),.66+j*.097,1.19+.24*Math.sin(j),.43,.45,.29,spruce);
   box(-3.45,-.06,14.5,2.3,.12,9,0x978983);
+  for (let i=0;i<10;i++) {
+    const z = 10.6+i*.67;
+    box(-3.45,.002,z,2.3,.006,.016,0x726461);
+    for (const side of [-1,1]) {
+      box(-3.45+side*1.21,.005,z,.12,.054,.65,brick);
+      oval(-3.45+side*1.37,.015,z,.48,.14,.78,snow);
+    }
+  }
+  // Paired urns outside the jambs leave the whole entry path clear.
+  for (const x of [-5.08,-1.82]) {
+    cyl(x,.32,10.79,.34,.64,iron,.22);
+    cyl(x,.63,10.79,.36,.08,brass);
+    for (let i=0;i<5;i++) {
+      const size = .84-i*.142;
+      oval(x,.76+i*.18,10.79,size,.45,size,spruce);
+      oval(x,.87+i*.18,10.79,size*.86,.27,size*.86,snow);
+    }
+    block(x,10.79,.64,.64);
+  }
   box(0,-.09,18,33,.2,1.65,0xaaa5a0);
   for(const x of [-5.5,5.5]) block(x,14.5,.16,9);
   block(0,19,11,.1);

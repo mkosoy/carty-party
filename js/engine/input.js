@@ -21,6 +21,7 @@ export class Input {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
 
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    this.actionKey = isTouch ? 'Tap' : 'E';
     if (isTouch) document.body.classList.add('touch');
 
     // camera orbit input: mouse drag anywhere, or right-half touch drag on mobile.
@@ -190,16 +191,18 @@ export class Input {
       jumpBtn.addEventListener('click', () => { this.jumpQueued = true; });
     }
 
-    const actionBtn = document.getElementById('action-button');
-    actionBtn.addEventListener('touchstart', (e) => {
+    const interact = () => {
       this.interactQueued = true;
       this.advanceQueued = true;
-      e.preventDefault();
-    }, { passive: false });
-    actionBtn.addEventListener('click', () => {
-      this.interactQueued = true;
-      this.advanceQueued = true;
-    });
+    };
+    for (const id of ['action-button','interact-prompt']) {
+      const button = document.getElementById(id);
+      button.addEventListener('touchstart', (event) => {
+        interact();
+        event.preventDefault();
+      }, { passive: false });
+      button.addEventListener('click', interact);
+    }
 
     // Taps anywhere advance dialogue too.
     document.getElementById('dialogue-box').addEventListener('click', () => {

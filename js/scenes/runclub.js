@@ -242,11 +242,16 @@ export async function runclubScene(game) {
   ];
   for (const cfg of window.__lowPower ? specCfg.slice(0, 2) : specCfg) {
     const spec = makePerson({ ...cfg, party: true });
-    spec.group.rotation.y = 0;
     spec.group.scale.setScalar(0.9);
-    spec.group.position.set(cfg.x, 0, -14.6 - cfg.r * 0.88 + 0.12);
     spec.sit(0.45 + cfg.r * 0.5);
+    spec.group.position.z = -14.6 - cfg.r * 0.88 + 0.12;
+    spec.group.position.x = cfg.x;
     scene.add(spec.group);
+    const opposite = spec.group.clone();
+    opposite.rotation.y = Math.PI;
+    opposite.position.z *= -1;
+    opposite.position.x = -cfg.x+.48;
+    scene.add(opposite);
   }
   // water station near the finish — folding table, cups, cooler
   const wt = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.7), mat(0xd8d8d8));

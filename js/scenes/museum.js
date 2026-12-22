@@ -409,14 +409,30 @@ export async function museumScene(game) {
   const prop = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.1, 0.12), mat(0x5a4a2a));
   prop.position.set(1.35, 0, 0);
   spirit.add(prop);
-  // N-X-211 on the wing
+  // Radial engine, cockpit side windows, wing struts and undercarriage.
+  const fittings = [];
+  for(let i=0;i<9;i++) {
+    const a = i*2*Math.PI/9;
+    fittings.push({geometry:new THREE.CylinderGeometry(.057,.049,.17,8),
+      x:1.18,y:.26*Math.cos(a),z:.26*Math.sin(a),rx:a,color:0x39404a});
+  }
+  for (const side of [-1,1]) {
+    fittings.push(
+      {geometry:new THREE.BoxGeometry(.31,.16,.035),x:.43,y:.078,z:side*.223,color:0x263747},
+      {geometry:new THREE.CylinderGeometry(.018,.018,1.6,6),x:.3,y:.005,z:side*.8,rx:side*1.27,color:0x737c80},
+      {geometry:new THREE.CylinderGeometry(.036,.024,.58,6),x:.51,y:-.41,z:side*.245,rx:-side*.63,color:0x949fad},
+      {geometry:new THREE.CylinderGeometry(.147,.147,.075,16),x:.51,y:-.64,z:side*.413,rx:Math.PI/2,color:0x29282b},
+      {geometry:new THREE.CylinderGeometry(.074,.074,.08,16),x:.51,y:-.64,z:side*.413,rx:Math.PI/2,color:0x99a2a8}
+    );
+  }
+  spirit.add(assemble(fittings,enamel));
   spirit.position.set(3.5, 5.2, 1.5);
   spirit.rotation.y = 0.6;
   scene.add(spirit);
-  for (const wx of [[2.2, 1.5], [4.8, 1.5]]) {
-    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 3.4), mat(0x2a2a2a));
-    wire.position.set(wx[0], 7.5, wx[1]);
-    scene.add(wire);
+  for (const z of [-1.55,1.55]) {
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,2.54,6),mat(0x2a2a2a));
+    wire.position.set(.3,1.52,z);
+    spirit.add(wire);
   }
   // Wright Flyer — wood and muslin biplane on a low platform, the other marquee piece
   const flyer = new THREE.Group();
@@ -837,7 +853,7 @@ export async function museumScene(game) {
         const prompt = document.getElementById('interact-prompt');
         if (near !== this.lastNear) {
           this.lastNear = near;
-          if (near) prompt.textContent = 'E — ' + near.label;
+          if (near) prompt.textContent = input.actionKey + ' — ' + near.label;
           prompt.classList.toggle('hidden', !near);
         }
         if (input.consumeInteract() && near) {

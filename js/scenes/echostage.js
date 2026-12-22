@@ -241,6 +241,24 @@ export async function echostageScene(game) {
   const led = new THREE.Mesh(new THREE.PlaneGeometry(18, 5.5), new THREE.MeshBasicMaterial({ map: ledT }));
   led.position.set(0, 4.6, -11.7);
   scene.add(led);
+  // Long overhead video ribbons converge at the proscenium.
+  for(const side of [-1,1]) {
+    for(let i=0;i<5;i++) {
+      const strip = led.clone();
+      strip.scale.set(.87,.057,1);
+      strip.position.set(side*(2.2+i*2.14),7.66,.7);
+      strip.rotation.set(-Math.PI/2,side*Math.PI/2,0,'YXZ');
+      fixtures.add(strip);
+    }
+    // Flown line arrays splay progressively toward the front row.
+    for(let i=0;i<8;i++) {
+      const x=side*8.43,y=7.53-i*.4,z=-8.71-.009*i*i;
+      const tilt=-i*.075;
+      fitting(1.27,.375,.71,x,y,z,steel).rotation.x=tilt;
+      fitting(1.18,.31,.033,x,y-.367*Math.sin(tilt),z+.367*Math.cos(tilt),mat(0x080815)).rotation.x=tilt;
+      fitting(.048,.034,.027,x+.48,y-.405*Math.sin(tilt),z+.405*Math.cos(tilt),ice);
+    }
+  }
   // ECHOSTAGE letters over the wall
   const sgC = document.createElement('canvas');
   sgC.width = 1024; sgC.height = 128;
@@ -331,11 +349,30 @@ export async function echostageScene(game) {
   }
   // cryo jets flanking the stage — white smoke columns that burst on a timer
   const cryos = [];
-  for (const cx of [-6.5, 6.5]) {
-    const cryo = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 2.8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }));
-    cryo.position.set(cx, 1.4, -7.6);
+  const mist = document.createElement('canvas');
+  mist.width = mist.height = 128;
+  const vapor = mist.getContext('2d');
+  const cloud = vapor.createRadialGradient(64,64,0,64,64,64);
+  cloud.addColorStop(0,'#f8fbff');
+  cloud.addColorStop(.47,'#d9e9fa78');
+  cloud.addColorStop(1,'#cfe2ff00');
+  vapor.fillStyle=cloud;
+  vapor.fillRect(0,0,128,128);
+  const mistMap = new THREE.CanvasTexture(mist);
+  const plume = new THREE.BufferGeometry();
+  const droplets = new Float32Array(54*3);
+  for (let i=0;i<54;i++) {
+    const height = i/54;
+    droplets.set([height*Math.sin(i*2.4)*.53,height,height*Math.cos(i*1.73)*.39],i*3);
+  }
+  plume.setAttribute('position',new THREE.BufferAttribute(droplets,3));
+  for (const cx of [-6.5,-3.3,3.3,6.5]) {
+    const cryo = new THREE.Points(plume,new THREE.PointsMaterial({
+      map:mistMap,size:1.52,transparent:true,depthWrite:false,opacity:0,
+    }));
+    cryo.position.set(cx, 1, -7.6);
     scene.add(cryo);
-    cryos.push({ mesh: cryo, phase: Math.random() * 6 });
+    cryos.push({ mesh: cryo, phase: 2 - Math.abs(cx)*.052 });
   }
   window.__cryoJets = cryos;
 
@@ -421,11 +458,12 @@ export async function echostageScene(game) {
       skin: [0xd0a080, 0xc89878, 0x8a5a3a, 0xe0b090][i % 4],
       hairStyle: i % 4 === 2 ? 'long' : 'short',
     }, i % 3));
-  const crowdSize = window.__lowPower ? 18 : 24;
+  const crowdSize = window.__lowPower ? 38 : 78;
   for (let i = 0; i < crowdSize; i++) {
     const group = dancers[i % dancers.length].clone();
-    const cx = -9 + (i % 6) * 3.4 + (Math.random() - 0.5) * 1.6;
-    const cz = -4.5 + Math.floor(i / 6) * 2.6 + (Math.random() - 0.5) * 1.4;
+    const row = Math.floor(i/13);
+    const cx = (i%13-6)*1.58 + (Math.random()-.5)*.74;
+    const cz = -5.05 + row*1.12 + (Math.random()-.5)*.57;
     group.position.set(cx, 0, cz);
     group.rotation.y = Math.PI + (Math.random() - 0.5) * 0.8;
     if (i % dancers.length % 3 === 0) {
@@ -962,14 +1000,17 @@ export async function echostageScene(game) {
       const nearI = !state.active && !dialogue.active && !player.frozen ? interactions.nearest(christian.group.position) : null;
       if (lastPrompt !== nearI) {
         lastPrompt = nearI;
-        if (nearI) promptEl.textContent = 'E — ' + nearI.label;
+        if (nearI) promptEl.textContent = input.actionKey + ' — ' + nearI.label;
         promptEl.classList.toggle('hidden', !nearI);
       }
       if (!dialogue.active && input.consumeInteract() && nearI) nearI.action();
       clearClubView(crowd, camera.position, christian.group.position);
       // crowd bounces to the beat
       for (const c of crowd) {
-        c.group.position.y = Math.abs(Math.sin(t * 2.6 + c.off)) * 0.14;
+        const pulse = Math.sin(t*6.6+c.off*.41);
+        c.group.scale.y = .97+.035*pulse;
+        c.group.rotation.z = .086*Math.sin(t*3.3+c.off);
+        c.group.position.y = c.off>4 ? Math.max(0,pulse)*.135 : 0;
         c.group.rotation.y += Math.sin(t * 1.3 + c.off) * dt * 0.4;
       }
       performer.group.position.y = 1;
@@ -990,11 +1031,12 @@ export async function echostageScene(game) {
       const ct = performance.now() / 1000;
       for (const cy of cryos) {
         const cyc = (ct + cy.phase) % 7;
-        if (cyc < 1.1) {
-          cy.mesh.material.opacity = 0.55 * (1 - cyc / 1.1);
-          cy.mesh.scale.y = 1 + cyc * 1.6;
-        } else {
-          cy.mesh.material.opacity = 0;
+        cy.mesh.visible = cyc < 1.55;
+        if (cy.mesh.visible) {
+          cy.mesh.material.opacity = .38*(1-cyc/1.55);
+          cy.mesh.scale.set(1+cyc, .3+5.4*(1-Math.exp(-4*cyc)), 1+cyc);
+          cy.mesh.position.y = 1+Math.max(0,cyc-.55)*1.8;
+          cy.mesh.rotation.y = cyc*2;
         }
       }
       // confetti storms — fire right after each cryo wave on the same 7s cycle

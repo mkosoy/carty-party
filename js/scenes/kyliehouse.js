@@ -3,14 +3,17 @@ import { makePerson, playerIdentity } from '../engine/character.js';
 import { PlayerController, GuideMarker, Interactions, setObjective, showObjective } from '../engine/core.js';
 import { sfxChime } from '../engine/sfx.js';
 import { CasaCamera } from './casaCamera.js';
-import { buildHome } from './kylieHome.js';
+import { buildHome, stairs } from './kylieHome.js';
 import { dinnerActivities } from './kylieGames.js';
 import { range } from './kylieKitchen.js';
+
+const stairX=-1.89;
+const inFlight=(x,z)=>x>stairs.left && x<stairs.right && z<stairs.foot && z>stairs.head;
 
 // Route gold arrows through the openings instead of pointing through walls.
 function route(player, target) {
   const points = [
-    [0,2.25],[0,-1.25],[-3.65,-1.25],[-3.84,-4.84],[-7.41,-4.77],
+    [0,2.25],[0,-1.25],[-3.45,-1.25],[-3.48,-2.23],[-4.46,-2.32],[-7.15,-4.77],
     [-7.4,-7.69],[-2.26,-7.68],[-2.29,-10],[.33,-6.39],[.31,-9.74],
     [3,-9.76],[5.59,-10.37],[2.67,-2.36],[4.09,-2.97],[4.11,-4.5],
     [7,-4.25],[4.46,2.65],[9,8],[0,9],[7.66,-11.89],[7.55,-15.94],[4.34,-15.83],
@@ -18,7 +21,8 @@ function route(player, target) {
   function clear(a,b) {
     const steps = Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.25);
     for(let i=1;i<steps;i++) {
-      if (player.collides(a.x+(b.x-a.x)*i/steps,a.z+(b.z-a.z)*i/steps)) return false;
+      const x=a.x+(b.x-a.x)*i/steps, z=a.z+(b.z-a.z)*i/steps;
+      if (inFlight(x,z) || player.collides(x,z)) return false;
     }
     return true;
   }
@@ -62,13 +66,13 @@ export function kyliehouseScene(game) {
     home.downstairs.add(light);
   }
   warm(-5,2.45,-10,10);
-  warm(-7.35,1.86,-1.73,6);
+  warm(-9.35,2.36,-2.73,9);
   warm(-5.2,2.56,-4,6);
   warm(0,2.45,1.7,5);
   const hero=makePerson({photo:faces.christian,...playerIdentity(faces)});
   scene.add(hero.group);
   const player=new PlayerController(hero,input,home.bounds);
-  const rooms=[{l:-9,r:9,n:-13,s:0},{l:1.6,r:9,n:-16.9,s:-13}];
+  const rooms=[{l:-9,r:9,n:-13,s:0},{l:-12.8,r:-9,n:-7,s:0},{l:1.6,r:9,n:-16.9,s:-13}];
   const followCam=new CasaCamera(camera,home.bounds,rooms);
   const prompt=document.getElementById('interact-prompt');
   const guide=new GuideMarker(scene);
@@ -122,7 +126,7 @@ export function kyliehouseScene(game) {
       player.vel.set(0,0,0);
       hero.group.visible=wasVisible;
       gavin.group.visible=true;
-      for(const item of interactions.items) item.sparkle.material.visible=true;
+      for(const item of interactions.items) if(item.sparkle) item.sparkle.material.visible=true;
       followCam.place(pos,1);
       mission();
     },
@@ -132,8 +136,8 @@ export function kyliehouseScene(game) {
     {id:'kitchen',x:range.x,z:range.z-1.53,label:'Cook with Susan',goal:'Help Susan finish three dishes in the kitchen.'},
     {id:'arcade',x:4.47,z:-4.6,label:'Play Gavin’s game',goal:'Beat Gavin’s sled score in the den.'},
   ];
-  function station(x,z,radius,label,action,upper=false) {
-    return interactions.add({pos:new THREE.Vector3(x,0,z),radius,label,action,upper});
+  function station(x,z,radius,label,action,upper=false,noSparkle=false) {
+    return interactions.add({pos:new THREE.Vector3(x,upper?stairs.rise:0,z),radius,label,action,upper,noSparkle});
   }
   const wood=station(2.7,1.9,2.28,'Pick up firewood',()=>{
     logs=true;
@@ -151,7 +155,7 @@ export function kyliehouseScene(game) {
     wasVisible=hero.group.visible;
     hero.group.visible=false;
     gavin.group.visible=name!=='arcade';
-    for(const item of interactions.items) item.sparkle.material.visible=false;
+    for(const item of interactions.items) if(item.sparkle) item.sparkle.material.visible=false;
     games.open(name);
   }
   for(const task of tasks) {
@@ -167,19 +171,77 @@ export function kyliehouseScene(game) {
     setTable();
     play('dinner');
   });
-  function changeFloor(upper) {
-    upstairs=upper;
-    home.upstairs.visible=upstairs;
-    home.downstairs.visible=!upstairs;
-    home.outside.visible=!upstairs;
-    player.bounds=followCam.bounds=upstairs?home.upperBounds:home.bounds;
-    window.__playerBounds=player.bounds;
-    if (upstairs) arrive(0,-4.55,Math.PI);
-    else arrive(-1.53,-1.53,0);
-    mission();
+  let floor=0, destination=null;
+  function takeStairs(up) {
+    input.reset();
+    player.vel.set(0,0,0);
+    destination=up ? stairs.head-1.13 : stairs.foot+1.01;
+    followCam.snap(pos,up ? Math.PI : 0);
   }
-  station(-1.62,-1.94,1.18,'Go upstairs',()=>changeFloor(true));
-  station(0,-4.45,1.24,'Go downstairs',()=>changeFloor(false),true);
+  station(stairX,stairs.foot+.62,1.19,'Go upstairs',()=>takeStairs(true),false,true);
+  station(stairX,stairs.head-.65,1.18,'Go downstairs',()=>takeStairs(false),true,true);
+
+  // Tapping follows the same collision and footstep path as walking. Center
+  // on the carpet before moving forward, and yield to the stick immediately.
+  function assistedWalk() {
+    if(destination===null) return null;
+    const axes=input.axes();
+    if(Math.hypot(axes.x,axes.z)>.05 || input.consumeEscape()) {
+      destination=null;
+      return null;
+    }
+    const dx=stairX-pos.x, dz=destination-pos.z;
+    if(Math.abs(dx)>.07) return {x:THREE.MathUtils.clamp(dx*4,-1,1),z:0};
+    if(Math.abs(dz)<.095) {
+      destination=null;
+      player.vel.set(0,0,0);
+      return null;
+    }
+    return {x:0,z:THREE.MathUtils.clamp(dz*3,-1,1)};
+  }
+
+  function walk(dt) {
+    // The common controller simulates jumping relative to its current floor.
+    pos.y-=floor;
+    const direction=assistedWalk();
+    const onSteps=direction!==null || inFlight(pos.x,pos.z);
+    player.speed=onSteps ? 2.45 : 4.1;
+    if(onSteps) input.consumeJump();
+    player.update(dt,direction);
+    const climbing=inFlight(pos.x,pos.z);
+    const fraction=climbing ? (stairs.foot-pos.z)/(stairs.foot-stairs.head) : Number(upstairs);
+    floor=stairs.rise*fraction;
+    // Switch collision sets within the shared stretch of the two railings.
+    if(upstairs!==(fraction>=.65)) {
+      upstairs=!upstairs;
+      player.bounds=followCam.bounds=upstairs?home.upperBounds:home.bounds;
+      window.__playerBounds=player.bounds;
+      mission();
+    }
+    followCam.update(dt,pos);
+    pos.y+=floor;
+    camera.position.y+=floor;
+    followCam.aim.y+=floor;
+    // Move to eye level in the stairwell so the boom cannot cut through
+    // either floor slab. Look up or down with the direction of the steps.
+    if(climbing) {
+      const blend=THREE.MathUtils.smoothstep(Math.min(fraction,1-fraction),0,.23);
+      const dx=-Math.sin(followCam.yaw),dz=Math.cos(followCam.yaw);
+      camera.position.x+=(pos.x+dx*.19-camera.position.x)*blend;
+      camera.position.z+=(pos.z+dz*.19-camera.position.z)*blend;
+      camera.position.y+=(pos.y+1.68-camera.position.y)*blend;
+      followCam.aim.x+=(pos.x-dx*2-followCam.aim.x)*blend;
+      followCam.aim.z+=(pos.z-dz*2-followCam.aim.z)*blend;
+      followCam.aim.y+=(pos.y+1.54+dz*1.09-followCam.aim.y)*blend;
+      camera.lookAt(followCam.aim);
+      window.__camDistXZ=Math.hypot(pos.x-camera.position.x,pos.z-camera.position.z);
+    }
+    player.updateVisibility(false);
+    home.roof.visible=!upstairs&&(pos.z>-.2||camera.position.z>-.2);
+    home.outside.visible=home.roof.visible || (Math.abs(pos.x)<3 && pos.z>-6.6);
+    home.upstairs.visible=!home.roof.visible;
+    return climbing || destination!==null;
+  }
 
   function mission() {
     for(const item of interactions.items) item.hidden=item.upper!==upstairs;
@@ -188,7 +250,7 @@ export function kyliehouseScene(game) {
     const next=tasks.find(task=>!cleared.has(task.id));
     guide.clear();
     path=null;
-    if(upstairs) return setObjective('Upstairs · Return to the landing to go downstairs.');
+    if(upstairs) return setObjective('Upstairs · Walk down the stairs to return to dinner.');
     if(served) {
       dinner.label='Join the table';
       return setObjective('Dinner is served! Explore the house or replay any game.');
@@ -210,15 +272,15 @@ export function kyliehouseScene(game) {
       }
       games.update(dt);
       if(games.active) return;
-      player.update(dt);
-      followCam.update(dt,pos);
-      player.updateVisibility(false);
-      home.outside.visible=!upstairs&&(pos.z>-.2||camera.position.z>-.2);
-      const near=interactions.nearest(pos,canReach);
+      const onStairs=walk(dt);
+      const near=onStairs?null:interactions.nearest(pos,canReach);
       prompt.classList.toggle('hidden',!near);
-      if(near) prompt.textContent=('ontouchstart' in window?'Tap · ':'E · ')+near.label;
+      if(near) prompt.textContent=input.actionKey+' · '+near.label;
       reroute-=dt;
-      if(path && reroute<=0) {
+      if(onStairs) {
+        guide.clear();
+        reroute=0;
+      } else if(path && reroute<=0) {
         const p=path(pos);
         guide.setTarget(p.x,p.z);
         reroute=.18;

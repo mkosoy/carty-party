@@ -181,13 +181,29 @@ export async function stacyhouseScene(game) {
 
   // young tree in the front yard — the photo's leafless-ish sapling
   {
-    cyl(0.09, 0.13, 2.6, 0x4a3828, 4.2, 1.3, 7.5, ex, 8);
-    for (const [fx, fy, fz, s] of [[4.2, 3.1, 7.5, 1.15], [3.7, 2.7, 7.2, 0.8], [4.7, 2.8, 7.8, 0.75]]) {
-      const fol = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), mat(0x3a6a2e));
-      fol.position.set(fx, fy, fz);
-      fol.scale.y = 0.75;
-      ex.add(fol);
+    cyl(0.043, 0.13, 3.2, 0x4a3828, 4.2, 1.6, 7.5, ex, 8);
+    const branches = new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,1,1,6),mat(0x48392f),84);
+    const twig = new THREE.Object3D();
+    function branch(start,angle,tilt,length,width) {
+      twig.rotation.set(tilt,angle,0,'YXZ');
+      const offset = new THREE.Vector3(0,length,0).applyQuaternion(twig.quaternion);
+      twig.position.copy(start).addScaledVector(offset,.5);
+      twig.scale.set(width,length,width);
+      twig.updateMatrix();
+      branches.setMatrixAt(branches.count++,twig.matrix);
+      return start.clone().add(offset);
     }
+    branches.count = 0;
+    for(let i=0;i<12;i++) {
+      const angle=i*2.4;
+      const fork=branch(new THREE.Vector3(4.2,1.56+i*.145,7.5),angle,.94-i*.05,1.42,.052);
+      for(const side of [-1,1]) {
+        const tip=branch(fork,angle+side*.65,.58,.84,.025);
+        branch(tip,angle+side,.65,.49,.011);
+        branch(tip,angle,.27,.58,.012);
+      }
+    }
+    ex.add(branches);
     wall(3.9, 4.5, 7.2, 7.8);
   }
   // foundation shrubs along the facade

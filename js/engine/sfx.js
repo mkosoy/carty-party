@@ -82,6 +82,28 @@ export function sfxStep(running = false) {
   src.start(t);
 }
 
+export function sfxBlade(braking, speed) {
+  if (!window.AudioContext && !window.webkitAudioContext) return;
+  const audio = ac();
+  const now = audio.currentTime;
+  const duration = braking ? .32 : .17;
+  const noise = audio.createBuffer(1, audio.sampleRate*duration, audio.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i=0;i<samples.length;i++) samples[i] = 2*Math.random()-1;
+  const source = audio.createBufferSource();
+  source.buffer = noise;
+  const filter = audio.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(braking ? 3400 : 1800, now);
+  filter.frequency.exponentialRampToValueAtTime(720, now+duration);
+  const volume = audio.createGain();
+  volume.gain.setValueAtTime(0, now);
+  volume.gain.linearRampToValueAtTime((braking ? .11 : .042)*Math.min(speed/4,1), now+.025);
+  volume.gain.exponentialRampToValueAtTime(.0001, now+duration);
+  source.connect(filter).connect(volume).connect(audio.destination);
+  source.start(now);
+}
+
 export function sfxCrash() {
   const AC = ac();
   const t = AC.currentTime;

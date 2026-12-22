@@ -44,6 +44,18 @@ export async function shoppingScene(game) {
   scene.add(floor);
   const brass = 0xd4a662, walnut = 0x633829, pine = 0x15473f, ivory = 0xffead0;
   box(0, 5.6, 0, 34, 0.2, 22, 0xd3c7ae);
+  // Frosted atrium lights with recessed frames over the aisles.
+  for (const x of [-10.5,-3.5,3.5,10.5]) {
+    box(x,5.45,0,5.68,.09,16.4,ivory);
+    for(let i=0;i<8;i++) {
+      const z = 2*i-7;
+      for(const side of [-1,1]) {
+        box(x+side*1.3,5.38,z,2.51,.06,1.88,0xbad6e1,0,lights);
+      }
+      box(x,5.32,z,5.27,.12,.046,brass);
+    }
+    for (const dx of [-2.62,0,2.62]) box(x+dx,5.31,0,.1,.21,16.16,ivory);
+  }
   for (const side of [-1, 1]) {
     box(0, 2.75, side * 11, 34, 5.5, 0.4, 0x8c3940);
     box(side * 17, 2.75, 0, 0.4, 5.5, 22, 0x8c3940);

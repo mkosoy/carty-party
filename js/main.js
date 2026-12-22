@@ -9,7 +9,7 @@ import { Input } from './engine/input.js';
 import { clearObjective, Dialogue } from './engine/core.js';
 import { contactPass, finishMaterials } from './engine/finish.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { localLighting, renderScale } from './engine/performance.js';
+import { localLighting, renderScale, gpuTier } from './engine/performance.js';
 import { saveInventory } from './engine/collectibles.js';
 import { Music } from './engine/music.js';
 import { initTitle } from './title.js';
@@ -21,6 +21,11 @@ const bonusLevels = new Set(['backyard','gig','reunion']);
 
 window.__lowPower = (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 820) || (navigator.hardwareConcurrency || 8) <= 4;
 const renderer = new THREE.WebGLRenderer({ antialias: !window.__lowPower || devicePixelRatio <= 1 });
+window.__gpuTier = gpuTier(renderer);
+// manual override for testing or forced-correct setups: ?quality=high|low
+window.__qualityOverride = new URLSearchParams(location.search).get('quality');
+if (window.__qualityOverride === 'high') window.__gpuTier = 'high';
+window.__highEnd = window.__gpuTier === 'high' && !window.__lowPower;
 const resolution = renderScale(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -218,7 +223,8 @@ const game = {
     const key = new THREE.DirectionalLight(0xfff0d8, 0.65);
     key.position.set(6, 10, 4);
     key.castShadow = true;
-    key.shadow.mapSize.set(window.__lowPower ? 1024 : 2048, window.__lowPower ? 1024 : 2048);
+    const shadowRes = window.__lowPower ? 1024 : (window.__highEnd ? 4096 : 2048);
+    key.shadow.mapSize.set(shadowRes, shadowRes);
     // tight shadow box that follows the camera — a fixed venue-wide box renders
     // every caster in the venue into the shadow map every frame (10x draw calls).
     // ±9m around the view keeps shadows where the player actually is.

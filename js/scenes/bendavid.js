@@ -152,7 +152,7 @@ export async function bendavidScene(game) {
   car(8.7, 25.5, 0.2, 0x3a3a3e);
 
   // snow falling — exterior volumes only (front yard + backyard)
-  const snowCount = 900;
+  const snowCount = window.__highEnd ? 2600 : 900;
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(snowCount * 3);
   for (let i = 0; i < snowCount; i++) {

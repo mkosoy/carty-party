@@ -481,7 +481,7 @@ export async function airportScene(game) {
 
   // snow particles outside
   const snowGeo = new THREE.BufferGeometry();
-  const snowCount = 600;
+  const snowCount = window.__highEnd ? 1600 : 600;
   const snowPos = new Float32Array(snowCount * 3);
   for (let i = 0; i < snowCount; i++) {
     snowPos[i * 3] = (Math.random() - 0.5) * 80;

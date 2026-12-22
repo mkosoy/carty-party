@@ -7,13 +7,13 @@ export function renderScale(renderer) {
   let elapsed = 0, frames = 0, fastWindows = 0;
   function resize() {
     const pixels = innerWidth * innerHeight;
-    const ceiling = window.__lowPower ? 890000 : 3200000;
-    const ratio = Math.min(devicePixelRatio || 1, window.__lowPower ? 1.4 : 1.75, Math.sqrt(ceiling / pixels));
+    const ceiling = window.__lowPower ? 890000 : (window.__highEnd ? 6400000 : 3200000);
+    const ratio = Math.min(devicePixelRatio || 1, window.__lowPower ? 1.4 : (window.__highEnd ? 2.6 : 1.75), Math.sqrt(ceiling / pixels));
     renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio * scale);
     elapsed = frames = 0;
   }
   function sample(dt) {
-    if ((!window.__lowPower && window.__currentScene !== 'gig' && window.__currentScene !== 'reunion') || dt <= 0) return;
+    if ((!window.__lowPower && !window.__highEnd && window.__currentScene !== 'gig' && window.__currentScene !== 'reunion') || dt <= 0) return;
     // A single tab resume shouldn't trigger a resize, but a sustained
     // series of very slow frames still needs a lower resolution.
     elapsed += Math.min(dt, .25);
@@ -35,10 +35,29 @@ export function renderScale(renderer) {
   return { resize, sample };
 }
 
+// Detect the actual GPU through WebGL debug info. Discrete/datacenter
+// silicon (NVIDIA T4/RTX/GTX/Quadro/Tesla, AMD Radeon) unlocks the high-end
+// tier; software rasterizers (swiftshader/llvmpipe) stay at the floor.
+export function gpuTier(renderer) {
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '') || '';
+    const n = name.toLowerCase();
+    window.__gpuName = name;
+    if (/swiftshader|llvmpipe|software/.test(n)) return 'low';
+    if (/nvidia|geforce|rtx|gtx|quadro|tesla|\bt4\b|radeon(?!.*vega [36]?)|amd(?!.*apu)/.test(n)) return 'high';
+    if (/apple|m1|m2|m3|m4/.test(n)) return 'high';
+    return 'standard';
+  } catch (e) {
+    return 'standard';
+  }
+}
+
 // The shader cost of every point light is paid at every lit pixel. Keep
 // a fixed number of slots across rooms to avoid recompiling on stairs.
 export function localLighting(scene) {
-  const budget = window.__lowPower ? 4 : 8;
+  const budget = window.__lowPower ? 4 : (window.__highEnd ? 14 : 8);
   const sources = [];
   scene.traverse(light => {
     if (light.isPointLight && light.layers.isEnabled(0)) sources.push({light, pos:new THREE.Vector3(), score:0});

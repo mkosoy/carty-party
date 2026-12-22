@@ -60,14 +60,23 @@ export function gigScene(game) {
           <div class="gig-count"></div>
           <label>Shield <meter min="0" max="100" low="35" high="65" optimum="100"></meter></label>
         </div>
+        <div class="gig-score"></div>
       </div>
-      <div class="gig-warning" hidden>Incoming spell · Sidestep!</div>
+      <div class="gig-warning" hidden></div>
+      <div class="gig-feedback" hidden></div>
       <div class="gig-reticle" hidden></div>
       <div class="gig-dodge">
         <button data-control="left" aria-label="Step left">‹</button>
         <button data-control="right" aria-label="Step right">›</button>
       </div>
       <button class="gig-fire" data-control="fire">Hold<br>fire</button>
+    </div>
+    <div class="gig-chorus" hidden>
+      <div>Follow the gold beat · <span></span></div>
+      <div class="gig-pads">
+        <button data-side="0">Left · A</button>
+        <button data-side="1">Right · D</button>
+      </div>
     </div>
     <div class="gig-subtitles" aria-live="polite" hidden><strong></strong><span></span></div>
     <section class="gig-panel">
@@ -95,8 +104,8 @@ export function gigScene(game) {
   const flash = find('.gig-flash');
   const listen = find('.gig-track');
   const player = find('.gig-player');
-  const battle = gigBattle(game, stage, find('.gig-fight'), sound);
   const controller = new AbortController();
+  const battle = gigBattle(game, stage, find('.gig-fight'), sound, controller.signal);
   const options = { signal: controller.signal };
   fitGameViewport(controller.signal);
   // WebKit can interrupt the context independently of a visibility change.
@@ -108,6 +117,10 @@ export function gigScene(game) {
   let phase, time, wave = 0;
   let outcome;
   let cue = 0, concert, showTime = 0;
+  const chorus = find('.gig-chorus');
+  const pads = [...chorus.querySelectorAll('button')];
+  const notes = [0,1,0,0,1,0,1,1];
+  let note, hits, due, played, cheer;
 
   function sound(from, to, duration) {
     const context = music.ctx;
@@ -158,16 +171,18 @@ export function gigScene(game) {
   }
   function ready() {
     change('ready');
-    card('Defend the stage', 'Kim covers you. Hold fire or Space to lock on. Drag to aim. Dodge with ‹ › or A / D.', 'Start wave 1', startWave);
+    card('Defend the stage', 'Hold fire or Space. Release when the ring turns gold to reflect spells. Dodge with ‹ › or A / D.', 'Start wave 1', startWave);
   }
   function result(outcome) {
     battle.stop();
     change(outcome === 'won' ? 'finale' : outcome);
     if (outcome === 'lost') {
-      card('Shield down', 'Dodge when the spell leaves the staff. Your shield recharges between hits.', 'Retry wave ' + (wave + 1), startWave);
+      card('Shield down', 'Move off the pink circle. Slide behind a speaker for a moment of cover.', 'Retry wave ' + (wave + 1), startWave);
     } else if (outcome === 'clear') {
       wave++;
-      card('Wave ' + wave + ' clear', 'Shield recharged. The next rift is opening.', 'Start wave ' + (wave + 1), startWave);
+      const hint = wave === 1 ? 'Drag to aim at the balconies. Chain three gold releases to hit every wizard.'
+        : 'Reflect a spell for triple damage. Move off the red floor before the Conductor drops the beat.';
+      card('Wave ' + wave + ' clear · ' + battle.points + ' pts',hint,wave === 1 ? 'Start wave 2' : 'Face the Conductor',startWave);
     } else {
       music.stop();
     }
@@ -184,6 +199,59 @@ export function gigScene(game) {
     find('.gig-music').hidden = false;
     card('Pyongyang · May Day Stadium', 'Christian: “MoCo, how did you get front row?”', 'Bring in the crowd', nextCue);
   }
+  function startChorus() {
+    change('chorus');
+    find('.gig-music').hidden = true;
+    chorus.hidden = false;
+    if (!player.hidden) find('.gig-close').click();
+    music.ensure();
+    note = hits = 0;
+    cheer = -10;
+    played = false;
+    due = 1.5 - music.gigBeat(0);
+  }
+  function sing(side) {
+    if (phase !== 'chorus' || played || Math.abs(time-due) > .19) return;
+    played = true;
+    if (side === notes[note]) {
+      hits++;
+      cheer = time;
+      sound(440,side ? 880 : 660,.32);
+      music.bell(side ? 880 : 659,music.ctx.currentTime,.8);
+    } else sound(160,90,.15);
+  }
+  pads.forEach((pad,i) => {
+    pad.onpointerdown = () => sing(i);
+    pad.onclick = event => { if (!event.detail) sing(i); };
+  });
+  function updateChorus(dt) {
+    if (time > due+.27) {
+      note++;
+      if (note === notes.length) {
+        chorus.hidden = true;
+        find('.gig-music').hidden = false;
+        change('encore');
+        nextCue();
+        return;
+      }
+      played = false;
+      // Snap the next cue to the nearest backing-track beat after a pause.
+      const beat = time - music.gigBeat(time);
+      const steps = Math.round((due+1-beat)/music.gigPeriod);
+      due = beat + steps*music.gigPeriod;
+    }
+    const remaining = due-time;
+    const side = notes[note];
+    pads.forEach((pad,i) => {
+      pad.classList.toggle('next',i === side);
+      pad.classList.toggle('now',i === side && Math.abs(remaining) <= .19);
+      pad.classList.toggle('sung',i === side && time-cheer < .28);
+    });
+    chorus.style.setProperty('--wait',Math.max(0,remaining));
+    chorus.querySelector('span').textContent = hits + ' / ' + notes.length;
+    showTime += dt;
+    concert.update(dt,cue,time,showTime,{ side, cheer:time-cheer, hits });
+  }
   function nextCue() {
     cue++;
     time = 0;
@@ -193,7 +261,7 @@ export function gigScene(game) {
     } else if (cue === 2) {
       card('Christian', '“I’ll take the high part. You ready?”');
     } else {
-      card('Satin Rabbit · Holiday Gig', 'The stadium sings the last chorus.');
+      card('Satin Rabbit · Holiday Gig',hits + ' / ' + notes.length + ' crowd cues on beat. The stadium sings the last chorus.');
       localStorage.setItem('cp-done-gig','1');
     }
   }
@@ -217,15 +285,17 @@ export function gigScene(game) {
   function leave() { location.assign(location.pathname); }
   function interrupt() {
     battle.release();
-    if (phase === 'fight' || phase === 'finale' || phase === 'party') {
+    if (phase === 'fight' || phase === 'finale' || phase === 'party' || phase === 'chorus') {
       const resumePhase = phase;
       const resumeTime = time;
       if (phase === 'fight') music.stop();
       change('paused');
+      chorus.hidden = true;
       find('.gig-fight').hidden = true;
       card('Paused', 'Pick up where you left off.', 'Resume', () => {
         change(resumePhase, resumeTime);
-        find('.gig-fight').hidden = phase !== 'fight';
+        find('.gig-fight').hidden = phase !== 'fight' || Boolean(outcome);
+        chorus.hidden = phase !== 'chorus';
         if (phase === 'fight') music.play('gigBattle');
         else music.ensure();
       });
@@ -243,6 +313,9 @@ export function gigScene(game) {
     if (event.code === 'Escape') {
       if (!player.hidden) find('.gig-close').click();
       else leave();
+    } else if (phase === 'chorus' && ['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code)) {
+      event.preventDefault();
+      sing(Number(event.code === 'ArrowRight' || event.code === 'KeyD'));
     } else if (event.code === 'Space' && phase === 'fight') {
       event.preventDefault();
     } else if ((event.code === 'Enter' || event.code === 'KeyE') && !panel.hidden && !action.hidden
@@ -260,12 +333,17 @@ export function gigScene(game) {
     time += dt;
     if (phase === 'fight') {
       const spoken = dialogue.play(fightTracks[wave],time);
+      if (outcome && !spoken) {
+        stage.story(dt,'victory',time);
+        return;
+      }
       while (dt > 0 && !outcome) {
         const step = Math.min(.05, dt);
         outcome = battle.update(step);
         dt -= step;
       }
       if (outcome && (outcome === 'lost' || spoken)) result(outcome);
+      else if (outcome) battle.stop();
       return;
     }
     if (phase === 'paused') return;
@@ -278,7 +356,7 @@ export function gigScene(game) {
         battle.stop();
         change('won');
         music.play('gig');
-        card('Stage secured', 'Christian: “Wait. That was just the soundcheck?”', 'Play the stadium', encore);
+        card('Stage secured · ' + battle.points + ' pts', 'Christian: “Wait. That was just the soundcheck?”', 'Play the stadium', encore);
       }
       return;
     }
@@ -288,22 +366,26 @@ export function gigScene(game) {
       if (ready) downbeat();
       return;
     }
+    if (phase === 'chorus') {
+      updateChorus(dt);
+      return;
+    }
     if (phase === 'encore') {
       showTime += dt;
-      concert.update(dt, cue, time, showTime);
+      concert.update(dt, cue, time, showTime, null, hits);
       if (cue === 1 && time >= 6 && action.hidden) {
         card('Christian', '“I was told this was a solo gig.”', 'Cue the duet', nextCue);
       } else if (cue === 2 && time > 2 && time < 4) {
         card('Kim Jong Un', '“I’ve been rehearsing all year. One, two…”');
       } else if (cue === 2 && time >= 4 && action.hidden) {
-        card('Christian & Kim Jong Un', '“Oh-oh, let the winter lights shine!”', 'Launch fireworks', nextCue);
+        card('Cue the crowd', 'Tap the highlighted side or press A / D when the ring turns gold. Each hit adds to the fireworks.', 'Play the chorus', startChorus);
       } else if (cue === 3 && time >= 4 && action.hidden) {
-        card('Gig complete · Agent calling', '“Next time, let me finish.”', 'Replay gig', () => location.replace('?scene=gig'));
+        card('Gig complete · ' + hits + ' / ' + notes.length + ' on beat', 'Agent: “Next time, let me finish.”', 'Replay gig', () => location.replace('?scene=gig'));
       }
       return;
     }
     if (phase === 'clear' || phase === 'lost' || phase === 'won') {
-      stage.frame('palace',dt,0,1.55,4.6,48);
+      stage.story(dt,phase,time);
       return;
     }
     if (phase === 'call') dialogue.play('call',0);

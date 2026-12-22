@@ -43,10 +43,19 @@ export class Music {
     }
   }
   stop() {
+    this.gigBeatAt = null;
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
     for (const n of this.nodes) { try { n.disconnect(); } catch {} }
     this.nodes = [];
     this.scene = null;
+  }
+  // Signed distance in seconds to the nearest quarter note. The visual
+  // pulse continues on the game clock when Web Audio is suspended.
+  gigBeat(elapsed) {
+    const period = this.gigPeriod;
+    const time = this.gigBeatAt != null && this.ctx.state === 'running'
+      ? this.ctx.currentTime - this.gigBeatAt : elapsed;
+    return time - Math.round(time / period) * period;
   }
   bell(freq, t, vol = 0.5, dur = 1.6) {
     const c = this.ctx;
@@ -321,11 +330,15 @@ export class Music {
     };
     const pat = patterns[sceneName] || patterns.airport;
     stepDur = pat.stepDur || stepDur;
+    if (sceneName === 'gigBattle' || sceneName === 'gigEncore') this.gigPeriod = stepDur * 4;
     let bar = 0;
     const tick = () => {
       // Do not queue a burst of notes while the audio clock is frozen.
       if (this.ctx.state !== 'running') return;
       const t = this.ctx.currentTime + 0.06;
+      if ((sceneName === 'gigBattle' || sceneName === 'gigEncore') && step % 4 === 0) {
+        this.gigBeatAt = t;
+      }
       if ((sceneName === 'gigEncore' || sceneName === 'sunset') && step % 4 === 0) {
         this.kick(t, .8);
         if (sceneName === 'sunset' && step % 8 === 0) this.beatTime = t;

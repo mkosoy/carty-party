@@ -324,7 +324,13 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
 .gig-ally { display: flex; align-items: center; gap: 6px; text-align: left; font-size: 12px; }
 .gig-support { color: #ffd698; }
 .gig-ally > div { min-width: 77px; }
+.gig-score { color: #ffd698; font-variant-numeric: tabular-nums; }
 .gig-warning { top: 80px; background: #711f69ef; }
+.gig-feedback {
+  position: absolute; left: 50%; top: 63%; transform: translateX(-50%);
+  color: #fff3a4; font-weight: 900; text-shadow: 0 2px 5px #120421, 0 0 9px #240420;
+  font-size: clamp(16px,2.8vh,28px); white-space: nowrap; pointer-events: none;
+}
 .gig-reticle {
   position: absolute; width: 40px; height: 40px; transform: translate(-50%,-50%);
   border: 2px solid #b4fff6; border-radius: 50%; box-shadow: 0 0 8px #001332;
@@ -342,6 +348,28 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
   border-radius: 50%; text-transform: uppercase; line-height: 1.15; letter-spacing: .08em;
   background: #105568de; box-shadow: 0 0 25px #00faff4d; font-size: 14px;
 }
+.gig-fire::before, .gig-reticle::after {
+  content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid #93ffff;
+  transform: scale(calc(1.23 - var(--pulse,0)*.23)); pointer-events: none;
+}
+.on-beat :is(.gig-fire,.gig-reticle), .on-beat .gig-fire::before, .on-beat .gig-reticle::after {
+  border-color: #ffd05f; box-shadow: 0 0 18px #ffb632b0;
+}
+.gig .on-beat .gig-fire { color: #22102c; background: #ffdb76; }
+.gig-chorus {
+  width: min(560px,92vw); text-align: center; color: #ffdc87;
+  text-shadow: 0 1px 3px #000; font-weight: 800;
+}
+.gig-pads { display: flex; justify-content: space-between; margin: 20px 12px 0; }
+.gig-pads button { width: 105px; height: 56px; position: relative; }
+.gig-pads .next { border-color: #71f5ff; background: #114860; }
+.gig-pads .next::after {
+  content: ''; position: absolute; inset: -5px; border: 3px solid #7effff;
+  border-radius: 30px; transform: scale(calc(1 + min(.4,var(--wait)*.48)));
+}
+.gig-pads .now { color: #251734; background: #ffd370; }
+.gig-pads .now::after { border-color: #ffe08c; }
+.gig-pads .sung { background: #84ffbc; color: #061126; }
 .gig-music { top: 15px; }
 .gig-track { padding: 6px 18px; white-space: nowrap; }
 .gig-player { width: min(430px,94vw); background: #171320f2; border-radius: 14px; overflow: hidden; }
@@ -349,6 +377,9 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
 .gig-player a { line-height: 44px; color: #ffddd1; font-size: 14px; }
 .gig-player .gig-close { float: right; font: 24px Arial; width: 44px; border: none; }
 @media(max-width:640px) {
+  .gig-stats { padding-inline: 7px; gap: 7px; font-size: 12px; }
+  .gig-stats meter { width: 66px; }
+  .gig-score { white-space: normal; max-width: 60px; }
   .gig-stats,.gig-music { top: 64px; }
   .gig-warning { top: auto; bottom: calc(6vh + 87px); }
   .gig[data-phase="fight"] .gig-subtitles { top: 120px; }
@@ -370,7 +401,7 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
 }
 @media (max-width:360px), (max-height:540px) and (max-width:620px) {
   .gig-stats { gap: 6px; padding-inline: 6px; font-size: 12px; }
-  .gig-stats meter { width: 84px; }
+  .gig-stats meter { width: 55px; }
   .gig-ally .gig-portrait { width: 34px; height: 34px; }
 }
 #penalties {

@@ -66,11 +66,12 @@ function fireworks(parent) {
     parent.add(burst);
     return burst;
   });
-  return (t, aspect) => bursts.forEach((burst,i) => {
+  return (t, aspect, hits) => bursts.forEach((burst,i) => {
     const beat = (t * .55 + i/3) % 1;
     burst.position.x = (i-1) * Math.min(4, aspect * 3.1);
     burst.position.y = 4 + .45 * (i%2) - beat * beat * 1.5;
-    burst.scale.setScalar(.08 + Math.sqrt(beat) * 1.58);
+    burst.scale.setScalar(.08 + Math.sqrt(beat) * (1.1 + hits*.17));
+    burst.geometry.setDrawRange(0,156+hits*48);
     burst.material.opacity = 1 - beat * beat;
     burst.rotation.z = t * .25;
   });
@@ -98,7 +99,15 @@ export function gigConcert({ scene, faces, camera }, stage) {
       spots.push(base);
     }
   }
-  mesh(show,new THREE.BoxGeometry(13,.06,.09),luminous(0x87fcff),0,.41,-2.2);
+  const barrier = new THREE.MeshStandardMaterial({color:0x17142b,roughness:.64});
+  mesh(show,new THREE.BoxGeometry(14,1.62,.14),barrier,0,-.43,-2.2);
+  mesh(show,new THREE.BoxGeometry(14,.043,.17),luminous(0x87fcff),0,.39,-2.2);
+  mesh(show,new THREE.BoxGeometry(14,.012,.17),luminous(0xd45188),0,.29,-2.2);
+  const crowdLights = [];
+  for (let i = 0; i < 45; i++) {
+    const lamp = mesh(show,new THREE.BoxGeometry(.18,.56,.02),luminous(0x36a4b6),(i-22)*.308,0,-2.12);
+    crowdLights.push(lamp);
+  }
   // Put the singer on a raised, edge-lit riser in front of the crowd.
   const riser = new THREE.Group();
   show.add(riser);
@@ -122,20 +131,34 @@ export function gigConcert({ scene, faces, camera }, stage) {
   shadow.rotation.x = -Math.PI/2;
   shadow.scale.y = .5;
   show.visible = false;
-  function update(dt, cue, t, time) {
+  const runway = new THREE.Group();
+  riser.add(runway);
+  mesh(runway,new THREE.BoxGeometry(2.24,.29,3.5),deck,0,-.153,2.14);
+  const edges = [-1,1].map(side =>
+    mesh(runway,new THREE.BoxGeometry(.046,.024,3.5),luminous(0x69ffff),side*1.09,.006,2.14));
+  mesh(runway,new THREE.BoxGeometry(2.24,.032,.035),luminous(0x6ef7ff),0,-.05,3.89);
+  mesh(runway,new THREE.BoxGeometry(2.24,.013,.035),luminous(0xfb477a),0,-.21,3.89);
+  function update(dt, cue, t, time, chorus, hits = 0) {
     show.visible = true;
     // Cut to a tracking shot of the front row before returning to the singer.
     const fans = cue === 1 && t < 6;
     riser.visible = !fans;
-    const x = fans ? THREE.MathUtils.lerp(-4.45, 4.45, t/6) : 0;
-    stage.frame('stadium',dt,x,fans ? .84 : .81, fans ? .68 : 4.9, 43);
+    const distance = chorus ? THREE.MathUtils.smoothstep(t,0,1.42)*2.5 : cue === 3 ? 2.5 : 0;
+    const x = fans ? THREE.MathUtils.lerp(-4.45, 4.45, t/6) : .14*Math.sin(time*.83);
+    stage.frame('stadium',dt,x,fans ? .84 : .81, fans ? .68 : 4.9+distance, 43);
+    runway.visible = Boolean(chorus) || cue === 3;
     if (!fans) {
-      stage.act(dt,'sing');
+      const pace = chorus && t < 1.42 ? .66*Math.sin(t*Math.PI/1.42) : 0;
+      stage.act(dt,'sing',pace);
       const { hero } = stage;
       const size = Math.min(1.88,camera.aspect*2.78);
       drums.scale.setScalar(size);
       drums.position.set(Math.min(1.35,camera.aspect*1.05),.5,-1.48);
       hero.group.position.x = -Math.min(.42,camera.aspect*.76);
+      if (runway.visible) {
+        hero.group.position.set(0,0,distance);
+        shadow.position.z = distance;
+      }
       shadow.position.x = hero.group.position.x;
       const kick = Math.pow(.5+.5*Math.cos(time*Math.PI*4),4);
       strip.color.setHex(kick>.6 ? 0xb1ffff : 0xff389a);
@@ -147,16 +170,31 @@ export function gigConcert({ scene, faces, camera }, stage) {
       hero.group.rotation.y = Math.sin(time*2) * .27;
       hero.armL.rotation.z = -.65 - .42 * Math.cos(time*3) - (cue >= 2 ? 1.52 : 0);
       hero.armL.userData.elbow.rotation.x = -.55 + .26*beat;
+      if (chorus) {
+        const side = chorus.side*2-1;
+        hero.group.rotation.y = side*.39;
+        hero.armL.rotation.z = -1.65-.73*Math.max(0,1-chorus.cheer*3);
+        edges.forEach((edge,i) => edge.material.color.setHex(i === chorus.side ? 0xffcc50 : 0x39bbda));
+      }
     }
     row.children.forEach((person,i) => {
       person.position.y = -.63 + (.04 + .13 * Math.min(1,cue)) * Math.sin(time * 6.28 + i);
+      if (chorus && Number(i>=5) === chorus.side) {
+        person.position.y += .51*Math.max(0,1-chorus.cheer*3);
+      }
       person.rotation.z = Math.sin(i + time * 3.14) * .09;
+    });
+    crowdLights.forEach((lamp,i) => {
+      const active = chorus && Number(i>=22) === chorus.side;
+      lamp.material.color.setHex(active ? 0xffbd53 : i%3 ? 0x38658b : 0x934266);
+      lamp.scale.y = .56 + .41*Math.sin(i*.69+time*5);
+      lamp.position.y = .25 - .28*lamp.scale.y;
     });
     spots.forEach((spot,i) => {
       spot.rotation.z = Math.sin(i + time * .94) * .86;
     });
-    rockets.visible = cue >= 3;
-    if (rockets.visible) burst(t, camera.aspect);
+    rockets.visible = cue >= 3 || Boolean(chorus && chorus.cheer < .35);
+    if (rockets.visible) burst(t,camera.aspect,chorus?.hits ?? hits);
   }
   return { update };
 }

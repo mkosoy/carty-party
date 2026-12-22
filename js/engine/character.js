@@ -101,9 +101,13 @@ const portraitModels = {
   },
 };
 
-function portraitFace(radius, detail, taper) {
+function portraitFace(radius, detail, taper, closeUp) {
   const geo = new THREE.PlaneGeometry(2,2,detail,detail);
   const p = geo.attributes.position;
+  if (closeUp) {
+    geo.morphTargetsRelative = true;
+    geo.morphAttributes.position = [0,1].map(() => new THREE.Float32BufferAttribute(new Float32Array(p.count*3),3));
+  }
   for (let i=0; i<p.count; i++) {
     const u = p.getX(i), v = p.getY(i);
     // Tuck the outer rows inside the hair cap so neither the background
@@ -113,25 +117,41 @@ function portraitFace(radius, detail, taper) {
     const width = (.87 - jaw * jaw * taper) * (1 - .84*crown);
     const height = v + jaw * u * u * .56 - .08*crown;
     const bridge = .095 * Math.exp(-u*u*44 - (v+.21)**2 * 18);
-    const z = Math.cos(u * 1.24) * (1.02 - .38 * height * height - .53*crown) + bridge;
+    let z = Math.cos(u * 1.24) * (1.02 - .38 * height * height - .53*crown) + bridge;
     const x = width * u * (1.12 - .12*u*u);
+    if (closeUp) {
+      // Fit the crop around the chin instead of wrapping the shirt and
+      // background onto the jaw. Shape the nose tip, cheekbones and mouth.
+      const cheek = Math.abs(u)-.47;
+      z += .085*Math.exp(-cheek*cheek*18-(v+.22)**2*25);
+      z += .097*Math.exp(-u*u*68-(v+.24)**2*92);
+      z += .072*Math.exp(-u*u*7-(v+.52)**2*43);
+      z -= .22*jaw*jaw;
+      geo.attributes.uv.setXY(i,.5+u*(.49-.2*jaw),.5+.49*v+.25*jaw*u*u);
+      const [blink, sing] = geo.morphAttributes.position;
+      const eye = Math.exp(-(((Math.abs(u)-.36)/.17)**4));
+      const lid = THREE.MathUtils.smoothstep(v,-.044,.092)*(1-THREE.MathUtils.smoothstep(v,.092,.24));
+      blink.setY(i,-radius*.119*eye*lid);
+      sing.setY(i,-radius*.08*Math.exp(-u*u*4)*THREE.MathUtils.smoothstep(-v,.47,.64));
+    }
     p.setXYZ(i, radius*x, radius*height, radius*z);
   }
   geo.computeVertexNormals();
   return geo;
 }
 
-function portraitHair(head, radius, {colors, cut}) {
+function portraitHair(head, radius, {colors, cut}, closeUp) {
   const locks = new THREE.Group();
   const mobile = window.__lowPower;
   const short = cut === 'swept' || cut === 'brushed';
   const straight = cut === 'straight' || cut === 'tucked';
   const part = straight ? .24 : 0;
-  const steps = short ? 10 : mobile ? 14 : 22;
+  const steps = closeUp ? 22 : short ? 10 : mobile ? 14 : 22;
+  const count = closeUp ? (mobile ? 16 : 26) : 8;
   const sides = mobile ? 5 : 8;
   for (const side of [-1,1]) {
-    for (let i=0; i<8; i++) {
-      const a = i * Math.PI / 15;
+    for (let i=0; i<count; i++) {
+      const a = i * Math.PI / (count*2-1);
       const x = side * Math.cos(a);
       const z = -Math.sin(a);
       const path = cut === 'brushed' ? [] : [
@@ -157,12 +177,18 @@ function portraitHair(head, radius, {colors, cut}) {
         if (!straight) path.push([x*1.08,-1.85,.44+z*1.72], [x*1.24,-2.49,.58+z*1.82]);
         path.push([x*1.12,-length,.72+z*1.92]);
       }
-      const points = path.map(([px,py,pz]) => {
+      const points = path.map(([px,py,pz],index) => {
+        if (closeUp) {
+          px += .048*Math.sin(7*i+index*1.2+side) + .09*Math.max(0,py);
+          py += .065*Math.cos(i*5+side+index*.4);
+          pz += .042*Math.sin(i*2.7+index);
+        }
         const tuck = cut === 'tucked' ? .45 * THREE.MathUtils.smoothstep(-py, -.8, 0) : 0;
         return new THREE.Vector3(px,py,pz-tuck).multiplyScalar(radius);
       });
       const curve = new THREE.CatmullRomCurve3(points);
-      const geo = new THREE.TubeGeometry(curve,steps,radius*(cut === 'brushed' ? .14 : .23),sides,false);
+      const thickness = closeUp ? .137+.038*Math.sin(i*9) : cut === 'brushed' ? .14 : .23;
+      const geo = new THREE.TubeGeometry(curve,steps,radius*thickness,sides,false);
       const p = geo.attributes.position;
       const point = new THREE.Vector3();
       for (let j=0; j<=steps; j++) {
@@ -174,6 +200,7 @@ function portraitHair(head, radius, {colors, cut}) {
           p.setXYZ(index,point.x,point.y,point.z);
         }
       }
+      if (closeUp) geo.computeVertexNormals();
       const mat = new THREE.MeshStandardMaterial({color:colors[(i+1+side)%4],roughness:.58});
       locks.add(new THREE.Mesh(geo,mat));
     }
@@ -197,6 +224,7 @@ export function makePerson({
   outfit = null,        // auto-varied when null
   name = null,
   party = false,       // anonymous crowd dancer — skips shadow casting (perf)
+  closeUp = false,
 } = {}) {
   const portrait = portraitModels[photo];
   if (portrait) {
@@ -241,7 +269,7 @@ export function makePerson({
   const u = height;
   const rig = makeBody({
     root: g, height, feminine: isFeminine, outfit, collar, top, bottom, shoes, skin,
-    fabric: mat, smooth: smoothMat, sew, lowDetail: mobile || party, breadth: portrait?.breadth ?? 1,
+    fabric: mat, smooth: smoothMat, sew, lowDetail: mobile || (party && !closeUp), breadth: portrait?.breadth ?? 1,
   });
   const { torso, armL, armR, legL, legR } = rig;
   const headGroup = new THREE.Group();
@@ -265,14 +293,17 @@ export function makePerson({
   if (photo) {
     const tex = texLoader.load(photo);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.FrontSide });
+    const faceMat = closeUp ? new THREE.MeshStandardMaterial({
+      map:tex, emissiveMap:tex, emissive:0xffffff, emissiveIntensity:.48, roughness:.8,
+    }) : new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.FrontSide });
     // curved shell wrapping the front of the head instead of a floating plane.
     // cylinder theta=0 sits at +z, so a segment centered there needs no rotation.
     const wrap = 2.0; // radians of coverage
-    const faceDetail = portrait?.cut === 'buzz' ? 32 : detail;
-    const geo = portrait ? portraitFace(headR, faceDetail, portrait.jaw)
+    const faceDetail = closeUp ? 48 : portrait?.cut === 'buzz' ? 32 : detail;
+    const geo = portrait ? portraitFace(headR, faceDetail, portrait.jaw, closeUp)
       : new THREE.CylinderGeometry(headR * 1.0, headR * 1.02, headR * 1.85, 18, 1, true, -wrap / 2, wrap);
     const face = new THREE.Mesh(geo, faceMat);
+    if (closeUp && portrait) headGroup.userData.expression = face.morphTargetInfluences;
     face.position.set(0, portrait ? 0 : -headR * 0.05, 0);
     headGroup.add(face);
 
@@ -308,7 +339,7 @@ export function makePerson({
     }
   } else if (portrait) {
     hairBall(headR,0,headR*.24,-headR*.22,.94,.91,.94);
-    portraitHair(headGroup, headR, portrait);
+    portraitHair(headGroup, headR, portrait, closeUp);
   } else if (hairStyle === 'short') {
     // cap + swept front volume
     hairBall(headR * 1.06, 0, headR * 0.28, -headR * 0.12, 0.95, 0.85, 0.98);
@@ -349,7 +380,7 @@ export function makePerson({
     }
   }
 
-  if (mobile) {
+  if (mobile && !closeUp) {
     sew(headGroup, [head]);
   }
   g.scale.setScalar(scale);

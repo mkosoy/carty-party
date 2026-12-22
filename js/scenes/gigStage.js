@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makePerson } from '../engine/character.js';
 
 const tau = Math.PI * 2;
@@ -128,11 +129,74 @@ function gripPose(arm, prop, target, direction) {
   };
 }
 
+// Pairs of near-field monitors frame the studio and become stage barricades.
+export function monitors(parent, color) {
+  const shell = new THREE.MeshStandardMaterial({ color:0x151528, roughness:.6 });
+  const trim = metal(0x95828d);
+  const light = luminous(color);
+  const pair = [];
+  for (const side of [-1,1]) {
+    const cabinet = new THREE.Group();
+    cabinet.rotation.y = -side * .23;
+    parent.add(cabinet);
+    mesh(cabinet,new THREE.BoxGeometry(.77,1.31,.62),shell,0,.655);
+    for (const [y, radius] of [[.43,.305],[1.01,.14]]) {
+      ring(cabinet,radius,.022,trim,0,y,.314);
+      ring(cabinet,radius*.85,.008,light,0,y,.319);
+      mesh(cabinet,new THREE.SphereGeometry(radius*.5,16,8),trim,0,y,.315).scale.z = .39;
+    }
+    mesh(cabinet,new THREE.BoxGeometry(.6,.022,.01),light,0,1.24,.314);
+    pair.push(cabinet);
+  }
+  return pair;
+}
+
+function studioBooth(scene) {
+  const booth = new THREE.Group();
+  scene.add(booth);
+  const speakers = monitors(booth,0xffb353);
+  const mixer = new THREE.Group();
+  booth.add(mixer);
+  mixer.position.set(0,.45,.96);
+  mixer.rotation.x = .35;
+  mesh(mixer,new THREE.BoxGeometry(4,.17,.68),new THREE.MeshStandardMaterial({color:0x201828}));
+  const slots = luminous(0x090814);
+  const silver = metal(0xcead93);
+  const meters = [];
+  const amber = luminous(0xffab45);
+  const mint = luminous(0x87ffce);
+  for (let i = 0; i < 24; i++) {
+    const x = (i-11.5)*.14;
+    const meter = mesh(mixer,new THREE.BoxGeometry(.075,.01,.23),i%4 ? amber : mint,x,.09,-.14);
+    meters.push(meter);
+    mesh(mixer,new THREE.BoxGeometry(.018,.006,.26),slots,x,.09,.15);
+    const fader = mesh(mixer,new THREE.BoxGeometry(.085,.033,.063),silver,x,.11,.14+.08*Math.cos(i*5));
+    mesh(fader,new THREE.BoxGeometry(.077,.003,.009),slots,0,.017);
+  }
+  return (visible, t, aspect, fade) => {
+    booth.visible = visible;
+    if (!visible) return;
+    booth.position.y = -1.5 * fade;
+    speakers.forEach((speaker,i) => {
+      speaker.position.set((i*2-1)*clamp(aspect*.85,.86,1.54),0,.33);
+    });
+    meters.forEach((meter,i) => {
+      meter.scale.z = .56 + .39*Math.sin(t*5+i*1.5)*Math.cos(t*3-i);
+      meter.position.z = -.03 - .115*meter.scale.z;
+    });
+  };
+}
+
 function performer(scene, photo) {
   const hero = makePerson({
-    photo, top: 0x642552, bottom: 0x131027, shoes: 0xf9ead3, jacket: true,
-    skin: 0xd29b76, hair: 0x2a1712, party: true,
+    photo, top: 0x982452, bottom: 0x151428, shoes: 0x282438, jacket: true,
+    skin: 0xd29b76, hair: 0x2a1712, party: true, closeUp:true,
   });
+  const thread = metal(0xffc878);
+  for (const arm of [hero.armL,hero.armR]) {
+    ring(arm.userData.elbow,.049,.0035,thread,0,-.223).rotation.x = Math.PI/2;
+    ring(arm.userData.elbow,.048,.002,thread,0,-.212).rotation.x = Math.PI/2;
+  }
   scene.add(hero.group);
   const elbow = hero.armR.userData.elbow;
   const phone = mesh(elbow, new THREE.BoxGeometry(.088, .183, .017), metal(0x17182a), 0,-.31,0);
@@ -150,6 +214,36 @@ function performer(scene, photo) {
   return { hero, holdPhone, holdMic, phone, mic };
 }
 
+// Keep the rig playable while the Blender costumes stream in. Each GLB
+// pivot is in the local space of its corresponding joint or enemy.
+export function dressCast(hero, enemies, signal) {
+  new GLTFLoader().load('assets/gig-costumes.glb', ({scene}) => {
+    if (signal.aborted) return;
+    const tux = scene.getObjectByName('SatinRabbit');
+    // The standard jacket and neck are sewn into a single rigid mesh.
+    for (const piece of hero.torso.children) {
+      if (piece.isMesh) piece.visible = false;
+    }
+    mesh(hero.torso,new THREE.CylinderGeometry(.059,.071,.116,24),hero.head.material,0,.567,.021);
+    tux.traverse(part => {
+      if (part.material?.name === 'Wine velvet') part.material.color.setHex(0x6c173b);
+    });
+    hero.torso.add(tux);
+    const model = scene.getObjectByName('Sorcerer');
+    for (const enemy of enemies) {
+      const costume = model.clone();
+      costume.traverse(part => {
+        if (part.material?.name !== 'Mantle') return;
+        part.material = part.material.clone();
+        part.material.color.setHex(enemy.color);
+      });
+      enemy.base.visible = false;
+      enemy.body.add(costume);
+    }
+    enemies[0].crown.add(scene.getObjectByName('Sunburst'));
+  },undefined,() => console.warn('Gig costumes unavailable, using stage outfits.'));
+}
+
 export function gigStage({ scene, camera, faces }) {
   const plates = {};
   for (const name of ['studio','palace','stadium']) {
@@ -164,34 +258,40 @@ export function gigStage({ scene, camera, faces }) {
   fill.position.set(-3, 4, 4);
   const rim = new THREE.DirectionalLight(0xffab52, 3);
   rim.position.set(2,2,-2);
-  scene.add(fill, rim);
+  const key = new THREE.DirectionalLight(0xffdecb,1.45);
+  key.position.set(2,1.8,3);
+  scene.add(fill, rim, key);
   const snow = particles(scene, window.__lowPower ? 660 : 1300, 0xe3f5ff, .024, 14);
   snow.position.set(0, 1, -3.7);
   const portal = makePortal(scene);
+  const booth = studioBooth(scene);
   const { hero, holdPhone, holdMic, phone, mic } = performer(scene, faces.christian);
   const actor = hero.group;
   camera.rotation.set(0,0,0);
   let venue;
   let clock = 0;
 
-  function frame(name, dt, x, y, z, fov) {
+  function frame(name, dt, x, y, z, fov, pitch = 0) {
     clock += dt;
     if (name !== venue) {
       for (const key in plates) plates[key].visible = key === name;
       venue = name;
       rim.color.set(name === 'studio' ? 0xff9042 : name === 'palace' ? 0x599cff : 0xff3287);
+      key.color.set(name === 'palace' ? 0xadcfff : 0xffdec1);
       snow.visible = name === 'palace';
     }
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    camera.rotation.x = pitch;
     camera.position.set(x, y, z);
     camera.updateMatrixWorld();
     const height = 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2));
     const plate = plates[name];
     const scale = height * 50 * Math.max(1, camera.aspect / 1.5) * 1.06;
-    plate.position.set(x * .5, y, z - 50);
+    plate.rotation.x = pitch;
+    plate.position.set(x * .5, y + 50*Math.sin(pitch), z - 50*Math.cos(pitch));
     plate.scale.set(scale * 1.5, scale, 1);
     if (snow.visible) {
       const positions = snow.geometry.attributes.position;
@@ -203,16 +303,22 @@ export function gigStage({ scene, camera, faces }) {
       snow.position.x = Math.sin(clock) * .45;
     }
     portal(clock, 0);
+    booth(false);
     actor.visible = false;
   }
 
-  function act(dt, pose) {
+  function act(dt, pose, pace = 0) {
     actor.visible = true;
     actor.position.set(0,0,0);
     actor.rotation.set(0,0,0);
-    if (pose === 'run') hero.animateWalk(dt, 1.4);
+    if (pose === 'run' || pace) hero.animateWalk(dt, pace || 1.4);
     else hero.animateIdle(clock,dt);
     const onCall = pose === 'call';
+    const expression = hero.headGroup.userData.expression;
+    if (expression) {
+      expression[0] = Math.max(0,1-Math.abs(clock%3.74-2.93)*12);
+      expression[1] = pose === 'sing' ? .48+.29*Math.sin(clock*13)+.21*Math.sin(clock*21) : 0;
+    }
     phone.visible = onCall;
     mic.visible = pose === 'sing';
     if (onCall) {
@@ -234,12 +340,24 @@ export function gigStage({ scene, camera, faces }) {
     const zoom = jumping ? clamp((t - 2.5) * 1.8, 0, 1) : 0;
     const shaking = phase === 'raid' && t < .65;
     const shake = shaking ? Math.sin(t * 47) * .045 : 0;
-    const z = jumping ? 4.7 - zoom * 4.6 : studio ? 3.55 + .12 * Math.cos(clock) : 4.7 - .45 * land;
+    const callZ = 2.65 + .11 * Math.cos(clock*.72);
+    const z = jumping ? THREE.MathUtils.lerp(callZ,4.7,clamp(t,0,1)) - zoom * 4.6
+      : studio ? callZ : 4.7 - .45 * land;
     // Leave the right half of the landing shot for the palace host.
     const landingHeight = camera.aspect > 1 ? .46 : .63;
-    frame(studio ? 'studio' : 'palace', dt, shake, arriving ? landingHeight : .73 + shake, z, 42);
+    const slide = studio ? .14*Math.sin(clock*.52)*(jumping ? 1-clamp(t,0,1) : 1) : shake;
+    const focus = studio ? .26 * (jumping ? 1-clamp(t,0,1) : 1) : 0;
+    frame(studio ? 'studio' : 'palace', dt, slide, arriving ? landingHeight : .73 + focus + shake, z, 42);
+    booth(studio, clock, camera.aspect, jumping ? clamp(t,0,1) : 0);
     act(dt, studio ? (!jumping || t < 1 ? 'call' : 'run') : 'sing');
-    if (jumping) {
+    if (phase === 'call') {
+      const nod = Math.sin(clock*5)*Math.pow(Math.max(0,Math.sin(clock*1.55)),3);
+      actor.position.x = slide*.65;
+      actor.rotation.y = .25*Math.sin(clock*.78);
+      hero.headGroup.rotation.x += .1*nod;
+      hero.armL.rotation.z = -.34 - .21*Math.cos(clock*2);
+      hero.armL.userData.elbow.rotation.x = -1.1 + .54*Math.sin(clock*2);
+    } else if (jumping) {
       portal(clock, clamp((t - 1) * 2, 0, 1) + zoom * .65);
       actor.rotation.y = -Math.PI * clamp((t - 1.1) * 2, 0, 1);
       actor.position.set(0, Math.sin(run * Math.PI) * .4, -2.35 * run);
@@ -249,11 +367,39 @@ export function gigStage({ scene, camera, faces }) {
       actor.rotation.y = .4 * land;
       hero.legL.rotation.x = -.7 * (1 - land);
       hero.legR.rotation.x = .55 * (1 - land);
+      hero.torso.rotation.x += .35 * Math.sin(land*Math.PI);
+      hero.armL.rotation.z = -1.1 + .65 * land;
     } else if (phase === 'raid' || phase === 'ready') {
       actor.rotation.y = -2.55 * (phase === 'ready' ? 1 : clamp(t * 2, 0, 1));
+      actor.position.x = -Math.min(.86,camera.aspect*.53);
       hero.armL.rotation.x = -.92;
+    } else if (!studio) {
+      const lost = phase === 'lost';
+      hero.torso.rotation.x = lost ? .17 : -.06;
+      hero.headGroup.rotation.x = lost ? .31 : -.1;
+      hero.armL.rotation.z = lost ? -.05 : -2.44 + .29*Math.sin(t*3);
     }
   }
 
-  return { frame, story, act, hero };
+  // Travel sideways with the legs while the shoulders track the locked target.
+  function strafe(dt, x, velocity, target, recoil, stagger, slide) {
+    actor.visible = true;
+    phone.visible = mic.visible = false;
+    const stride = Math.abs(velocity);
+    hero.animateWalk(dt,stride);
+    actor.position.set(x,0,2.35);
+    const yaw = target ? Math.atan2(x-target.x,actor.position.z-target.z) : 0;
+    const pivot = velocity * 1.13;
+    actor.rotation.set(0,Math.PI + yaw - pivot,0);
+    hero.torso.rotation.y += pivot;
+    hero.torso.rotation.x += .16 - .22*recoil - .38*stagger + .34*slide;
+    hero.torso.rotation.z += .16*velocity;
+    hero.headGroup.rotation.x -= .1;
+    hero.armL.rotation.set(-.68,0,-.37-.55*slide);
+    hero.armL.userData.elbow.rotation.x = -.92;
+    hero.armR.rotation.set(-1.13-.23*recoil,0,.17);
+    hero.armR.userData.elbow.rotation.set(-.66,0,0);
+  }
+
+  return { frame, story, act, hero, strafe };
 }

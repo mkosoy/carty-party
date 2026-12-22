@@ -35,7 +35,6 @@ function cutaways(scene, camera) {
   const shot = new THREE.Group();
   scene.add(shot);
   const surfaces = {
-    cover: tableau(shot,'cover'),
     together: tableau(shot,'together'),
     tear: tableau(shot,'tear'),
   };
@@ -68,12 +67,10 @@ function cutaways(scene, camera) {
   return (type, t) => {
     shot.visible = Boolean(type);
     if (!shot.visible) return;
-    const cover = type === 'cover';
     for (const key in surfaces) surfaces[key].visible = type === key;
     const half = Math.tan(camera.fov * Math.PI / 360);
     const close = type === 'tear' || type === 'wink';
-    const width = 2 * half * (close ? clamp(camera.aspect,1.1,1.8) :
-      clamp(camera.aspect,cover ? .6 : .5,1.69));
+    const width = 2 * half * (close ? clamp(camera.aspect,1.1,1.8) : clamp(camera.aspect,.5,1.69));
     shot.position.copy(camera.position);
     shot.position.z -= .45;
     shot.scale.setScalar(.45);
@@ -91,22 +88,19 @@ function cutaways(scene, camera) {
     }
     const magic = type === 'together' ? smoothstep(t,1.15,2.03) : 0;
     spell.visible = magic > 0;
-    light.visible = cover || spell.visible;
+    light.visible = spell.visible;
     if (spell.visible) {
       spell.position.set(-.177*width,.031*width,.45);
       spell.scale.setScalar(width*(.014+magic*magic*.38));
       light.position.copy(spell.position);
       light.scale.setScalar(width*(.13+magic*.56));
-    } else if (cover) {
-      light.position.set((.06 + .39*(t*1.6%1))*width*.54,.065*width,.46);
-      light.scale.setScalar(width*.18);
     }
-    sparks.material.color.setHex(cover || magic ? 0xffbb67 : 0xc0f9ff);
+    sparks.material.color.setHex(magic ? 0xffbb67 : 0xc0f9ff);
     for (let i=0; i<positions.count; i++) {
-      const age = (i*.618 + t*(cover ? .95 : .18)) % 1;
+      const age = (i*.618 + t*.18) % 1;
       const z = (i*.231 % .75) - .05;
-      const x = cover ? .06 + age*Math.cos(i*17) : i*.337 % 1 - .5;
-      const y = cover ? .124 + age*Math.sin(i*17)*.55 - age*age*.48 : .46-age;
+      const x = i*.337 % 1 - .5;
+      const y = .46-age;
       positions.setXYZ(i,x*width,y*width,z);
     }
     positions.needsUpdate = true;
@@ -273,5 +267,5 @@ export function gigEffects(scene,world,camera,model) {
     army(camera,-1);
     decks(camera,-1);
   }
-  return { insert, finale, reset };
+  return { finale, reset };
 }

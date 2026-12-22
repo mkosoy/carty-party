@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glow, luminous, makePortal, mesh } from './gigStage.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -18,7 +19,9 @@ const cast = [
 function reliefs() {
   const atlas = new THREE.TextureLoader().load('assets/gig-rescue.webp');
   atlas.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({ map:atlas, alphaTest:.56, toneMapped:false });
+  const material = new THREE.MeshBasicMaterial({
+    map:atlas, transparent:true, alphaTest:.12, toneMapped:false,
+  });
   const figures = cast.map(([name],i) => {
     const geometry = new THREE.PlaneGeometry(2/3,1,48,72);
     const uv = geometry.attributes.uv;
@@ -50,25 +53,60 @@ function reliefs() {
   return figures;
 }
 
-export function rescuePortals(world,camera) {
+// Each armature has one timeline at 24 fps: walk and plant, dance loop,
+// then a short recoil. Sample by scene time so audio, pause and replay agree.
+function rigCast(allies,signal) {
+  new GLTFLoader().load('assets/gig-rescuers.glb',({scene,animations}) => {
+    if (signal.aborted) return;
+    for (const clip of animations) {
+      const i = Number(clip.name.slice(4));
+      const ally = allies[i];
+      const rig = scene.getObjectByName(clip.name);
+      const skin = rig.getObjectByName('R'+i+'_Body');
+      ally.head = rig.getObjectByName('R'+i+'_Head');
+      // Share the TextureLoader atlas with the reliefs. glTF addresses UVs
+      // from the top left while the existing portrait map uses bottom left.
+      const uv = skin.geometry.attributes.uv;
+      for (let j=0; j<uv.count; j++) uv.setY(j,1-uv.getY(j));
+      skin.material = ally.portrait.material;
+      skin.frustumCulled = false;
+      ally.portrait.visible = false;
+      ally.actor.add(rig);
+      const mixer = new THREE.AnimationMixer(rig);
+      mixer.clipAction(clip).play();
+      ally.pose = seconds => mixer.setTime(seconds + 1/24);
+      ally.pose(1.5);
+      signal.addEventListener('abort',() => {
+        mixer.stopAllAction();
+        skin.skeleton.dispose();
+      },{once:true});
+    }
+  },undefined,() => console.warn('Rescue rigs unavailable, showing the portrait reliefs.'));
+}
+
+export function rescuePortals(world,camera,signal) {
   const formation = new THREE.Group();
   world.add(formation);
   formation.visible = false;
   const shots = new THREE.Group();
   world.add(shots);
   shots.visible = false;
-  const allies = reliefs().map((actor,i) => {
+  const allies = reliefs().map((portrait,i) => {
     const [,x,y,color] = cast[i];
     const group = new THREE.Group();
+    const actor = new THREE.Group();
+    actor.add(portrait);
     formation.add(group);
     const gate = new THREE.Group();
     group.add(gate,actor);
     gate.position.z = -.12;
     const portal = makePortal(gate,true);
+    const arrival = glow(group,0x99eaff,1.38,0,0,.2);
     const muzzle = glow(actor,color,.32,(x-.5)*2/3,.5-y,.075);
     const beam = mesh(shots,new THREE.CylinderGeometry(.6,1,1,7),luminous(color));
-    return { group, gate, actor, portal, muzzle, beam };
+    return { group, gate, actor, portrait, portal, arrival, muzzle, beam };
   });
+  rigCast(allies,signal);
   const from = new THREE.Vector3();
   const to = new THREE.Vector3();
   const axis = new THREE.Vector3(0,1,0);
@@ -78,12 +116,12 @@ export function rescuePortals(world,camera) {
   // speaker. Stack the gates on phones so faces remain legible in portrait.
   function reveal(t,dt,stage,half) {
     const portrait = camera.aspect < 1.1;
-    const size = portrait ? Math.min(.82,camera.aspect*1.25) : Math.min(1.15,camera.aspect*.64);
+    const size = portrait ? Math.min(.73,camera.aspect*1.19) : Math.min(1.15,camera.aspect*.64);
     const pan = smoothstep(t,15.04,16.06) - smoothstep(t,20,20.55);
     const focusFidel = smoothstep(t,13.2,13.6)*(1-smoothstep(t,15.04,15.6));
     const focusKylie = smoothstep(t,18.25,18.75)*(1-smoothstep(t,19.5,20.16));
     const focus = focusFidel + focusKylie;
-    const height = lerp(size,portrait ? 1.36 : 2.2,focus);
+    const height = lerp(size,portrait ? Math.min(1.27,camera.aspect*2.25) : 2.2,focus);
     const spacing = height*(1+.98*focus);
     const baseline = portrait ? .09 : .035;
     const gap = camera.aspect*2.42;
@@ -93,28 +131,37 @@ export function rescuePortals(world,camera) {
     formation.position.z -= 4;
     formation.scale.setScalar(4*half);
     for (const [i,ally] of allies.entries()) {
-      const { group, gate, actor, portal } = ally;
+      const { group, gate, actor, portal, arrival } = ally;
       const left = i < 4;
       const col = portrait ? i%2-.5 : i%4-1.5;
       const row = portrait ? .5-Math.floor(i%4/2) : 0;
-      const age = t-(left ? 6.92 : 15.18)-.24*(i%4);
+      const age = t-(left ? 6.92 : 15.18)-.27*(i%4);
       group.visible = age > 0 && (left ? pan < .98 : pan > .02);
       if (!group.visible) continue;
-      const step = smoothstep(age,.18,1.05);
+      const step = smoothstep(age,.23,1.73);
       ally.muzzle.visible = false;
       const x = (left ? -gap : gap)-lateral + slide;
       const centerX = portrait ? .5*focus : 1.5*focusFidel-.5*focusKylie;
       const centerY = portrait ? .5*(focusKylie-focusFidel) : 0;
-      group.position.set(x+(col-centerX)*spacing*.71,
-        baseline+(row-centerY)*spacing*.98-focus*height*.28,0);
+      const crop = portrait ? .015 : .24;
+      group.position.set(x+(col-centerX)*spacing*.76,
+        baseline+(row-centerY)*spacing*1.08-focus*height*crop,0);
       group.scale.setScalar(height);
-      group.rotation.y = -.09*col + slide;
+      group.rotation.y = -.06*col + slide;
       gate.scale.set(.68,1,1);
       portal(t+i,.51*smoothstep(age,0,.48));
-      actor.visible = age > .2;
+      arrival.visible = age < .75;
+      arrival.material.opacity = smoothstep(age,0,.23)*(1-smoothstep(age,.23,.75));
+      actor.visible = age > .23;
       const recoil = t > 19.45 ? Math.max(0,Math.cos(28*t+i)) : 0;
-      actor.scale.setScalar(Math.sqrt(step));
-      actor.position.set(0,-.11*(1-step),-.1+.19*step-.017*recoil);
+      if (ally.pose) {
+        ally.pose(recoil ? 4+recoil*.25 : THREE.MathUtils.clamp(age-.23,0,1.5));
+        actor.scale.setScalar(1);
+        actor.position.set(0,0,.05);
+      } else {
+        actor.scale.setScalar(Math.sqrt(step));
+        actor.position.set(0,-.11*(1-step),-.1+.19*step-.017*recoil);
+      }
       actor.rotation.x = -.04*recoil;
     }
     if (pan > 0 && pan < 1) {
@@ -126,7 +173,7 @@ export function rescuePortals(world,camera) {
     }
   }
 
-  return (t,dt,stage) => {
+  function update(t,dt,stage) {
     formation.visible = (t >= 6.92 && t < 12.65) || (t >= 13.53 && t < 21.2);
     shots.visible = (t >= 19.45 && t < 21.2) || (t >= 23.55 && t < 29.49);
     const half = Math.tan(camera.fov*Math.PI/360);
@@ -152,5 +199,6 @@ export function rescuePortals(world,camera) {
       beam.quaternion.setFromUnitVectors(axis,direction.normalize());
       beam.position.lerpVectors(from,to,.5);
     }
-  };
+  }
+  return { update, formation, allies };
 }

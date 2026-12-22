@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { rescuePortals } from './gigRescue.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glow, luminous, mesh, metal, ring } from './gigStage.js';
 
@@ -248,11 +247,9 @@ export function gigEffects(scene,world,camera,model) {
   const decks = turntables(world);
   const army = reinforcements(world,model);
   const focus = new THREE.Vector3();
-  const portals = rescuePortals(world,camera);
-  function finale(t,dt,stage) {
+  function finale(t) {
     const fighting = t < 4.88 || t >= 23.55;
     army(camera,fighting ? t : -1);
-    portals(t,dt,stage);
     if (t >= 4.88 && t < 6.92) insert('together',t-4.88);
     else if (t >= 12.65 && t < 13.53) insert('wink',t-12.65);
     else if (t >= 21.2 && t < 23.55) insert('tear',t-21.2);
@@ -263,7 +260,6 @@ export function gigEffects(scene,world,camera,model) {
   }
   function reset() {
     insert(null);
-    portals(-1);
     army(camera,-1);
     decks(camera,-1);
   }

@@ -1,6 +1,8 @@
 import { gigStage } from './gigStage.js';
 import { gigBattle } from './gigBattle.js';
 import { gigConcert } from './gigConcert.js';
+import { rescuePortals } from './gigRescue.js';
+import { portalDefense } from './gigDefense.js';
 import { fightTracks, gigDialogue } from './gigDialogue.js';
 
 const track = 'https://music.apple.com/us/album/the-undertow/1747249159?i=1747249164';
@@ -71,6 +73,13 @@ export function gigScene(game) {
       </div>
       <button class="gig-fire" data-control="fire">Hold<br>fire</button>
     </div>
+    <div class="gig-cover" hidden>
+      <img src="assets/gig-cover.webp" alt="Kim slides across the ice and fires at a wizard." draggable="false">
+    </div>
+    <div class="gig-defense" hidden>
+      <div class="gig-defense-stats"><strong></strong><span></span></div>
+      <div class="gig-defense-hint"></div>
+    </div>
     <div class="gig-chorus" hidden>
       <div>Follow the gold beat · <span></span></div>
       <div class="gig-pads">
@@ -102,10 +111,16 @@ export function gigScene(game) {
   const line = find('p');
   const action = find('.gig-action');
   const flash = find('.gig-flash');
+  const cover = find('.gig-cover');
+  const fightHud = find('.gig-fight');
+  const coverImage = cover.querySelector('img');
   const listen = find('.gig-track');
   const player = find('.gig-player');
   const controller = new AbortController();
-  const battle = gigBattle(game, stage, find('.gig-fight'), sound, controller.signal);
+  const battle = gigBattle(game, stage, fightHud, sound, controller.signal);
+  const portals = rescuePortals(game.scene,game.camera,controller.signal);
+  const defenseHud = find('.gig-defense');
+  let defense;
   const options = { signal: controller.signal };
   fitGameViewport(controller.signal);
   // WebKit can interrupt the context independently of a visibility change.
@@ -151,6 +166,7 @@ export function gigScene(game) {
     if (next !== 'arrival' && next !== 'raid') dialogue.stop();
     time = elapsed;
     phase = next;
+    cover.hidden = true;
     root.dataset.phase = next;
     input.reset();
     panel.hidden = true;
@@ -174,7 +190,6 @@ export function gigScene(game) {
     card('Defend the stage', 'Hold fire or Space. Release when the ring turns gold to reflect spells. Dodge with ‹ › or A / D.', 'Start wave 1', startWave);
   }
   function result(outcome) {
-    battle.stop();
     change(outcome === 'won' ? 'finale' : outcome);
     if (outcome === 'lost') {
       card('Shield down', 'Move off the pink circle. Slide behind a speaker for a moment of cover.', 'Retry wave ' + (wave + 1), startWave);
@@ -184,6 +199,7 @@ export function gigScene(game) {
         : 'Reflect a spell for triple damage. Move off the red floor before the Conductor drops the beat.';
       card('Wave ' + wave + ' clear · ' + battle.points + ' pts',hint,wave === 1 ? 'Start wave 2' : 'Face the Conductor',startWave);
     } else {
+      battle.stop();
       music.stop();
     }
   }
@@ -191,7 +207,17 @@ export function gigScene(game) {
     music.ensure();
     change('party');
     music.stop();
-    concert = gigConcert(game, stage);
+    concert = gigConcert(game,stage,portals.allies);
+  }
+  function startDefense() {
+    change('defense');
+    music.play('gigBattle');
+    defense ??= portalDefense(game.camera,portals,defenseHud,sound);
+    defense.start();
+  }
+  function continueFinale() {
+    music.stop();
+    change('finale',21.2);
   }
   function downbeat() {
     change('encore');
@@ -257,7 +283,7 @@ export function gigScene(game) {
     time = 0;
     sound(390,780,.45);
     if (cue === 1) {
-      card('Front row', 'Stacy: “Same portal. You left it open!”');
+      card('Stacy',concert.doubles[0].line);
     } else if (cue === 2) {
       card('Christian', '“I’ll take the high part. You ready?”');
     } else {
@@ -285,10 +311,11 @@ export function gigScene(game) {
   function leave() { location.assign(location.pathname); }
   function interrupt() {
     battle.release();
-    if (phase === 'fight' || phase === 'finale' || phase === 'party' || phase === 'chorus') {
+    if (phase === 'fight' || phase === 'defense' || phase === 'finale' || phase === 'party' || phase === 'chorus') {
       const resumePhase = phase;
       const resumeTime = time;
-      if (phase === 'fight') music.stop();
+      if (phase === 'fight' || phase === 'defense') music.stop();
+      defenseHud.hidden = true;
       change('paused');
       chorus.hidden = true;
       find('.gig-fight').hidden = true;
@@ -296,7 +323,8 @@ export function gigScene(game) {
         change(resumePhase, resumeTime);
         find('.gig-fight').hidden = phase !== 'fight' || Boolean(outcome);
         chorus.hidden = phase !== 'chorus';
-        if (phase === 'fight') music.play('gigBattle');
+        defenseHud.hidden = phase !== 'defense';
+        if (phase === 'fight' || phase === 'defense') music.play('gigBattle');
         else music.ensure();
       });
     }
@@ -313,6 +341,9 @@ export function gigScene(game) {
     if (event.code === 'Escape') {
       if (!player.hidden) find('.gig-close').click();
       else leave();
+    } else if (phase === 'defense' && /^(Digit|Numpad)[1-4]$/.test(event.code)) {
+      event.preventDefault();
+      defense.fire(Number(event.code.slice(-1))-1);
     } else if (phase === 'chorus' && ['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code)) {
       event.preventDefault();
       sing(Number(event.code === 'ArrowRight' || event.code === 'KeyD'));
@@ -333,30 +364,52 @@ export function gigScene(game) {
     time += dt;
     if (phase === 'fight') {
       const spoken = dialogue.play(fightTracks[wave],time);
-      if (outcome && !spoken) {
-        stage.story(dt,'victory',time);
+      // Freeze combat on Kim's line, then hold the original art on impact.
+      const sliding = wave === 0 && time >= 5.21 && time < 7.24;
+      cover.hidden = !sliding || time < 6.61 || !coverImage.naturalWidth;
+      fightHud.classList.toggle('sliding',sliding);
+      if (sliding) {
+        battle.slideShot(time-5.21,dt);
         return;
       }
-      while (dt > 0 && !outcome) {
-        const step = Math.min(.05, dt);
+      let remaining = dt;
+      while (remaining > 0 && !outcome) {
+        const step = Math.min(.05, remaining);
         outcome = battle.update(step);
-        dt -= step;
+        remaining -= step;
+        if (outcome) battle.finish();
       }
+      if (outcome) battle.rest(dt,outcome === 'lost');
       if (outcome && (outcome === 'lost' || spoken)) result(outcome);
-      else if (outcome) battle.stop();
       return;
     }
     if (phase === 'paused') return;
+    if (phase === 'defense') {
+      stage.frame('palace',dt,0,1.55,4.4,48);
+      if (defense.update(time)) {
+        defense.stop();
+        continueFinale();
+      }
+      return;
+    }
     if (phase === 'finale') {
+      // Cut between the attack shout and the turntables. Resume the
+      // recorded scene at the same timestamp after the playable volley.
+      if (!defense && time >= 21.2) {
+        portals.update(-1);
+        startDefense();
+        return;
+      }
       const finished = dialogue.play('finale',time);
       battle.finale(time,dt);
+      portals.update(time,dt,stage);
       flash.style.background = '#fff3cb';
       flash.style.opacity = Math.max(0,.82-Math.abs(time-28.97)*1.65,.43-Math.abs(time-6.95)*2.5,.32-Math.abs(time-15.52)*2.2);
       if (finished) {
         battle.stop();
         change('won');
         music.play('gig');
-        card('Stage secured · ' + battle.points + ' pts', 'Christian: “Wait. That was just the soundcheck?”', 'Play the stadium', encore);
+        card('Stage secured · ' + (battle.points + defense.points) + ' pts', 'Christian: “Wait. That was just the soundcheck?”', 'Play the stadium', encore);
       }
       return;
     }
@@ -373,7 +426,10 @@ export function gigScene(game) {
     if (phase === 'encore') {
       showTime += dt;
       concert.update(dt, cue, time, showTime, null, hits);
-      if (cue === 1 && time >= 6 && action.hidden) {
+      if (cue === 1 && time < concert.doubles.length*2) {
+        const pair = concert.doubles[Math.floor(time/2)];
+        if (line.textContent !== pair.line) card(pair.name[0].toUpperCase()+pair.name.slice(1),pair.line);
+      } else if (cue === 1 && action.hidden) {
         card('Christian', '“I was told this was a solo gig.”', 'Cue the duet', nextCue);
       } else if (cue === 2 && time > 2 && time < 4) {
         card('Kim Jong Un', '“I’ve been rehearsing all year. One, two…”');
@@ -384,7 +440,11 @@ export function gigScene(game) {
       }
       return;
     }
-    if (phase === 'clear' || phase === 'lost' || phase === 'won') {
+    if (phase === 'clear' || phase === 'lost') {
+      battle.rest(dt,phase === 'lost');
+      return;
+    }
+    if (phase === 'won') {
       stage.story(dt,phase,time);
       return;
     }
@@ -420,6 +480,10 @@ export function gigScene(game) {
 
   return {
     update,
+    get portraitDetail() {
+      return phase === 'defense' || (phase === 'finale' && time >= 6.92 && time < 21.2)
+        || (phase === 'encore' && cue === 1);
+    },
     dispose() {
       controller.abort();
       battle.stop();

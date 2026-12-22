@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { dressCast, glow, luminous, mesh, metal, monitors, ring } from './gigStage.js';
 import { gigEffects } from './gigEffects.js';
+import { gigSupport } from './gigSupport.js';
 
 const clamp = THREE.MathUtils.clamp;
 const waves = [6, 8, 1];
@@ -155,9 +156,10 @@ export function gigBattle(game, stage, hud, sound, signal) {
     enemy.chain.scale.set(1.6,1,1.6);
   }
   const coverBeam = mesh(world,new THREE.CylinderGeometry(.028,.046,1,8),luminous(0xffcd5e));
-  const coverOrigin = new THREE.Vector3();
+  const ally = gigSupport(scene);
+  const coverTarget = new THREE.Vector3();
   const support = hud.querySelector('.gig-support');
-  let nextCover, coverUntil;
+  let nextCover, lastCover, cutTime;
   const muzzle = new THREE.Vector3();
   const axis = new THREE.Vector3(0,1,0);
   const ray = new THREE.Vector3();
@@ -254,7 +256,7 @@ export function gigBattle(game, stage, hud, sound, signal) {
     aim.set(0,0);
     shield.value = health;
     nextCover = .9;
-    coverUntil = 0;
+    cutTime = lastCover = -10;
     support.textContent = 'On guard';
     warning.hidden = true;
     beam.visible = coverBeam.visible = false;
@@ -270,11 +272,44 @@ export function gigBattle(game, stage, hud, sound, signal) {
     score.textContent = points + ' pts' + (combo ? '   ×' + Math.min(8,combo) : '');
   }
   function stop() {
+    ally.hide();
     world.visible = false;
     deck.visible = false;
     hud.hidden = true;
     effects.reset();
     release();
+  }
+  // Hold the battlefield through the end of the recorded dialogue and
+  // the next-wave prompt, even if the last enemy went down early.
+  function finish() {
+    ally.hide();
+    release();
+    hud.hidden = true;
+    gun.visible = beam.visible = coverBeam.visible = false;
+    echo.visible = fault.visible = false;
+    for (const enemy of enemies) {
+      enemy.chain.visible = enemy.mark.visible = enemy.orb.visible = false;
+      enemy.impact.visible = enemy.shards.visible = false;
+    }
+  }
+  function rest(dt, lost) {
+    ally.hide();
+    world.visible = true;
+    stage.frame('palace',dt,camera.position.x,3.15,6.6,camera.fov,-.229);
+    stage.act(dt,'rest');
+    const { group, torso, headGroup } = stage.hero;
+    group.position.set(playerX,0,2.35);
+    group.rotation.y = Math.PI + Math.atan2(playerX,4.7);
+    torso.rotation.x += lost ? .2 : -.05;
+    headGroup.rotation.x += lost ? .29 : -.12;
+  }
+  function slideShot(t,dt) {
+    world.visible = false;
+    const distance = Math.max(2.68,2.27/camera.aspect);
+    stage.frame('palace',dt,-.66+.72*Math.min(t,1.28),.56,distance-.17*t,47);
+    ally.closeUp(t);
+    if (cutTime < 1 && t >= 1) sound(195,1190,.24);
+    cutTime = t;
   }
   function finale(t,dt) {
     world.visible = true;
@@ -288,7 +323,7 @@ export function gigBattle(game, stage, hud, sound, signal) {
     }
     const push = THREE.MathUtils.smoothstep(t,0,4);
     stage.frame('palace',dt,0,1.55,4.6-push*.75,Math.max(48,THREE.MathUtils.radToDeg(2*Math.atan(.36/camera.aspect))));
-    effects.finale(t,dt,stage);
+    effects.finale(t);
   }
   function message(text) {
     feedback.textContent = text;
@@ -423,27 +458,30 @@ export function gigBattle(game, stage, hud, sound, signal) {
     updateCount();
   }
 
-  function coverFire(halfWidth) {
-    if (elapsed >= nextCover) {
-      // Cover the player by hitting the wizard closest to casting.
-      let caster;
-      for (const enemy of enemies) {
-        if (!enemy.body.visible || elapsed - enemy.spawnedAt <= .12) continue;
-        if (!caster || enemy.castAt < caster.castAt) caster = enemy;
-      }
-      if (caster) {
-        coverOrigin.set(playerX - halfWidth * 2.2, 1.95, camera.position.z - 2);
-        hit(caster, 2, coverBeam, coverOrigin);
-        sound(220,880,.23);
-        nextCover = elapsed + 3.6;
-        coverUntil = elapsed + .24;
-        support.textContent = 'Covering fire';
-      }
+  function coverFire(dt,limit) {
+    let caster;
+    for (const enemy of enemies) {
+      if (!enemy.body.visible || elapsed - enemy.spawnedAt <= .12) continue;
+      if (!caster || enemy.castAt < caster.castAt) caster = enemy;
     }
-    coverBeam.visible = elapsed < coverUntil;
-    if (coverUntil && elapsed > coverUntil + .85) {
+    const shoot = caster && elapsed >= nextCover;
+    if (caster && elapsed-lastCover >= .24) coverTarget.copy(caster.target);
+    ally.fight(elapsed,dt,limit,playerX,coverTarget,nextCover-elapsed,shoot ? 0 : elapsed-lastCover);
+    if (shoot) {
+      hit(caster,2,coverBeam,ally.muzzle);
+      sound(220,880,.23);
+      nextCover = elapsed + 3.6;
+      lastCover = elapsed;
+      support.textContent = 'Covering fire';
+    }
+    coverBeam.visible = elapsed-lastCover < .24;
+    if (coverBeam.visible) {
+      ray.subVectors(coverTarget,ally.muzzle);
+      coverBeam.scale.y = ray.length();
+      coverBeam.quaternion.setFromUnitVectors(axis,ray.normalize());
+      coverBeam.position.lerpVectors(ally.muzzle,coverTarget,.5);
+    } else if (elapsed-lastCover > 1.09 && support.textContent !== 'On guard') {
       support.textContent = 'On guard';
-      coverUntil = 0;
     }
   }
 
@@ -485,6 +523,7 @@ export function gigBattle(game, stage, hud, sound, signal) {
   }
 
   function update(dt) {
+    world.visible = true;
     elapsed += dt;
     cooldown -= dt;
     const keys = input.keys;
@@ -509,7 +548,10 @@ export function gigBattle(game, stage, hud, sound, signal) {
     if (nextX !== playerX) velocity = 0;
     const covered = Math.abs(playerX) > limit-.25 && elapsed < coverStart+.72;
     speakers.forEach((speaker,i) => {
-      speaker.position.set((i*2-1)*limit,0,1.42);
+      // Keep the ally's head and weapon clear of the cabinets on phones.
+      const inset = Math.max(0,1.8-limit);
+      speaker.position.set((i*2-1)*(limit+.29*inset),0,1.42);
+      speaker.scale.setScalar(1-.42*inset);
       balconies[i].visible = wave === 1;
       balconies[i].position.set((i*2-1)*span,.68,-2.85);
     });
@@ -578,7 +620,7 @@ export function gigBattle(game, stage, hud, sound, signal) {
     }
     firing = false;
     previousFire = shooting;
-    coverFire(halfWidth);
+    coverFire(dt,limit);
     feedback.hidden = elapsed > messageUntil;
     beam.material.color.setHex(slide > 0 ? 0xffde62 : 0x87fff7);
     beam.scale.x = beam.scale.z = 1 + 2*slide;
@@ -586,5 +628,5 @@ export function gigBattle(game, stage, hud, sound, signal) {
     reticle.classList.toggle('firing',cooldown > .045);
     if (defeated === waves[wave]) return wave === waves.length-1 ? 'won' : 'clear';
   }
-  return { raid, start, update, stop, release, finale, get points() { return points; } };
+  return { raid, start, update, slideShot, finish, rest, stop, release, finale, get points() { return points; } };
 }

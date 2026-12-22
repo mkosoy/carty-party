@@ -7,7 +7,7 @@ const hipHeight = thighLength + shinLength + ankleHeight;
 
 // Cross sections run from bottom to top: height, half width, half depth,
 // forward offset, lateral offset. Duplicate the back seam for fabric UVs.
-function contour(sections, sides, folds = 0) {
+export function contour(sections, sides, folds = 0) {
   const vertices = [], uv = [], indices = [];
   const bottom = sections[0][0];
   const length = sections.at(-1)[0] - bottom;
@@ -200,6 +200,7 @@ export function makeBody({ root, height, feminine, outfit, collar, top, bottom, 
         [-.217,.006,.011,0,-.045]]);
     }
     const hand = joint(elbow,0,-.255);
+    upper.userData.hand = hand;
     part(hand,skinMat,[[-.104,.02,.034],[-.078,.024,.044],[-.044,.023,.039],
       [-.018,.025,.032],[.018,.028,.033]]);
     // Relaxed fingers curve toward the palm. Keep the thumb in front.

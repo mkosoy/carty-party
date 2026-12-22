@@ -4,15 +4,22 @@ import * as THREE from 'three';
 // the WebGL drawing buffer, and only after sustained pressure or headroom.
 export function renderScale(renderer) {
   let scale = 1;
+  let detailed = false;
   let elapsed = 0, frames = 0, fastWindows = 0;
   function resize() {
     const pixels = innerWidth * innerHeight;
-    const ceiling = window.__lowPower ? 890000 : (window.__highEnd ? 6400000 : 3200000);
-    const ratio = Math.min(devicePixelRatio || 1, window.__lowPower ? 1.4 : (window.__highEnd ? 2.6 : 1.75), Math.sqrt(ceiling / pixels));
+    // Give the portrait art more pixels on phones while keeping adaptive scale active.
+    const ceiling = window.__lowPower ? (detailed ? 1800000 : 890000) : (window.__highEnd ? 6400000 : 3200000);
+    const maxRatio = window.__lowPower ? (detailed ? 2.4 : 1.4) : (window.__highEnd ? 2.6 : 1.75);
+    const ratio = Math.min(devicePixelRatio || 1, maxRatio, Math.sqrt(ceiling / pixels));
     renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio * scale);
     elapsed = frames = 0;
   }
-  function sample(dt) {
+  function sample(dt, portraitDetail = false) {
+    if (window.__lowPower && portraitDetail !== detailed) {
+      detailed = portraitDetail;
+      resize();
+    }
     if ((!window.__lowPower && !window.__highEnd && window.__currentScene !== 'gig' && window.__currentScene !== 'reunion') || dt <= 0) return;
     // A single tab resume shouldn't trigger a resize, but a sustained
     // series of very slow frames still needs a lower resolution.

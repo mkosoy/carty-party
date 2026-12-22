@@ -331,7 +331,7 @@ let fovTarget = 58;
 function tick() {
   const delta = clock.getDelta();
   if (document.hidden || document.body.classList.contains('map-open')) return;
-  if (game.sceneApi) resolution.sample(delta);
+  if (game.sceneApi) resolution.sample(delta, game.sceneApi.portraitDetail);
   // Both performance levels have no walking physics. Keep their camera cuts
   // on real time, with small simulation steps for the incoming spells.
   const performanceScene = window.__currentScene === 'gig' || window.__currentScene === 'reunion';

@@ -59,6 +59,10 @@ function sew(group, exclude = []) {
 // Each portrait crop is aligned at the eyes and chin. The model supplies
 // depth for the bridge, cheeks and jaw when the camera turns.
 const portraitModels = {
+  'assets/gig-kim.webp': {
+    skin: 0xb87557, jaw: .25, cut: 'fade', breadth: 1.1,
+    colors: [0x17141a],
+  },
   'assets/faces2/christian.png': {
     skin: 0xc99578, jaw: .30, cut: 'swept', breadth: .98,
     colors: [0x39231a, 0x533729, 0x493028, 0x604130],
@@ -160,7 +164,7 @@ function portraitHair(head, radius, {colors, cut}, closeUp) {
         [x,.38,.42+z*1.48],
       ];
       if (cut === 'brushed') {
-        const offset = side * i/8;
+        const offset = side * i/count;
         const slope = Math.sqrt(1-offset*offset);
         path.push([offset*.85,.72*slope,.56*slope],
           [offset*.95,(1.02+.06*Math.sin(i*3))*slope,.24*slope],
@@ -329,7 +333,9 @@ export function makePerson({
     headGroup.add(m);
     return m;
   }
-  if (portrait?.cut === 'buzz') {
+  if (portrait?.cut === 'fade') {
+    hairBall(headR,0,headR*.25,-headR*.24,.92,.84,.94);
+  } else if (portrait?.cut === 'buzz') {
     hairBall(headR,0,headR*.27,0,.915,.81,.895);
     // Extend the sunglass frames from the textured lenses back to the ears.
     for (const side of [-1, 1]) {

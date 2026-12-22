@@ -60,6 +60,8 @@ export function makePortal(scene, compact = false) {
   scene.add(gate);
   if (!compact) gate.position.set(0, 1.12, -1.75);
   const disk = mesh(gate, new THREE.CircleGeometry(1, 80), new THREE.ShaderMaterial({
+    depthWrite: !compact,
+    defines: compact ? { RESCUE_GATE: 1 } : {},
     uniforms: { time: { value: 0 } },
     vertexShader: `
       varying vec2 p;
@@ -73,18 +75,32 @@ export function makePortal(scene, compact = false) {
       void main() {
         float r = length(p);
         float a = atan(p.y,p.x);
+        #ifdef RESCUE_GATE
+        // Dark center behind faces, moving filaments and a segmented brass rim.
+        float spin = a - time * .65;
+        float arc = sin(spin*5. + 14.*r + sin(3.*a + time));
+        float thread = pow(.5+.5*arc, 9.) * smoothstep(.35,.92,r);
+        float halo = exp(-10.*abs(r-.82));
+        vec3 ink = vec3(.006,.012,.055);
+        vec3 color = ink + vec3(.025,.29,.66)*(halo + thread*.57);
+        float tick = smoothstep(.89,.95,cos(48.*a - time*2.));
+        float brass = smoothstep(.90,.914,r)*(1.-smoothstep(.945,.96,r));
+        color += vec3(1.,.54,.12)*(brass*(.16+tick) + 1.7*pow(r,36.));
+        gl_FragColor = vec4(color,1.);
+        #else
         float swirl = sin(a*5. + r*20. - time*6. + sin(a*7. - time*4.));
         float wave = sin(r*42. + swirl*1.8 - time*8.);
         vec3 sky = mix(vec3(.01,.03,.12),vec3(.1,.42,.95),.4+.25*wave+.2*swirl);
         gl_FragColor = vec4(mix(sky,vec3(3.,1.6,.45),pow(r,7.)),1.);
+        #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
   const gold = luminous(0xffde78);
-  ring(gate, 1, .035, gold);
-  ring(gate, 1.09, .008, gold);
-  const sparks = particles(gate, compact ? 125 : 450, 0xffdf75, .027, 1);
+  ring(gate, 1, compact ? .012 : .035, gold);
+  ring(gate, compact ? 1.045 : 1.09, .008, gold);
+  const sparks = particles(gate, compact ? 95 : 450, 0xffdf75, compact ? .014 : .027, 1);
   const positions = sparks.geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
     const a = Math.random() * tau;
@@ -93,7 +109,7 @@ export function makePortal(scene, compact = false) {
   }
   for (let i = 0; i < 12; i += compact ? 6 : 1) {
     const a = i * tau / 12;
-    glow(gate, 0xff9a28, .72, Math.cos(a), Math.sin(a), .04);
+    glow(gate, 0xff9a28, compact ? .31 : .72, Math.cos(a), Math.sin(a), .04);
   }
   return (time, scale) => {
     gate.visible = scale > 0;
@@ -349,7 +365,7 @@ export function gigStage({ scene, camera, faces }) {
     const focus = studio ? .26 * (jumping ? 1-clamp(t,0,1) : 1) : 0;
     frame(studio ? 'studio' : 'palace', dt, slide, arriving ? landingHeight : .73 + focus + shake, z, 42);
     booth(studio, clock, camera.aspect, jumping ? clamp(t,0,1) : 0);
-    act(dt, studio ? (!jumping || t < 1 ? 'call' : 'run') : 'sing');
+    act(dt, studio ? (!jumping || t < 1 ? 'call' : 'run') : 'rest');
     if (phase === 'call') {
       const nod = Math.sin(clock*5)*Math.pow(Math.max(0,Math.sin(clock*1.55)),3);
       actor.position.x = slide*.65;
@@ -373,11 +389,10 @@ export function gigStage({ scene, camera, faces }) {
       actor.rotation.y = -2.55 * (phase === 'ready' ? 1 : clamp(t * 2, 0, 1));
       actor.position.x = -Math.min(.86,camera.aspect*.53);
       hero.armL.rotation.x = -.92;
-    } else if (!studio) {
-      const lost = phase === 'lost';
-      hero.torso.rotation.x = lost ? .17 : -.06;
-      hero.headGroup.rotation.x = lost ? .31 : -.1;
-      hero.armL.rotation.z = lost ? -.05 : -2.44 + .29*Math.sin(t*3);
+    } else if (phase === 'won') {
+      hero.torso.rotation.x = -.06;
+      hero.headGroup.rotation.x = -.1;
+      hero.armL.rotation.z = -2.44 + .29*Math.sin(t*3);
     }
   }
 

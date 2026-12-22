@@ -1,14 +1,20 @@
 import { holidayWagon } from './wagon.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sfxCrash, sfxHorn, sfxGobble, sfxBoost } from '../engine/sfx.js';
 import { showObjective, setObjective, choice } from '../engine/core.js';
 import { brickWall, asphalt, winterSky, skyDome, snowGround, snowSprite } from '../engine/textures.js';
 
 // Scene 2 — the drive. Part A: cruise with radio stations. Part B: the Yo
 // Yogi run — a lane-dodging timer game dodging dentists, environmental
-// activists, club goers and AI data centers, with sushi-speed pickups.
+// activists, club goers and AI data centers, with turkey speed boosts.
 export async function driveScene(game) {
   const { scene, camera, input, dialogue } = game;
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  let disposed = false;
+  const LANES = [-4.6, -2.3, 0, 2.3, 4.6];
+  const oncomingLanes = [-16.5, -13.5, -10.5];
+  const randomItem = items => items[Math.floor(Math.random() * items.length)];
 
   scene.background = new THREE.Color(0x9fb4d0);
   skyDome(scene, winterSky());
@@ -20,24 +26,43 @@ export async function driveScene(game) {
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
 
-  // straight winter highway: 3 lanes each way, grass/snow shoulders
+  // Five playable lanes and a separate three-lane carriageway.
   const road = new THREE.Mesh(new THREE.BoxGeometry(14, 0.1, 400), new THREE.MeshStandardMaterial({ map: asphalt(1.5, 30), roughness: 0.95 }));
   road.receiveShadow = true;
   road.position.z = -100;
   scene.add(road);
-  // lane dashes
-  const dashes = [];
-  for (let z = 8; z > -290; z -= 6) {
-    for (const lx of [-2.3, 2.3]) {
-      const d = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 2.4), mat(0xf0e9a0));
-      d.position.set(lx, 0.06, z);
-      scene.add(d);
-      dashes.push(d);
+  // Match the five playable lanes. Scrolling one repeating six-metre
+  // section moves every dash, post and reflector without individual updates.
+  const markings = new THREE.Group();
+  scene.add(markings);
+  const matrix = new THREE.Matrix4();
+  const paint = new THREE.MeshBasicMaterial({ color: 0xe8edee });
+  const dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(.11, .012, 2.35), paint, 4 * 28);
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.13, .64, .16), mat(0x707783), 56);
+  const reflectors = new THREE.InstancedMesh(new THREE.BoxGeometry(.14, .12, .07),
+    new THREE.MeshBasicMaterial({ color: 0xffb94c }), 56);
+  for (let i = 0; i < 28; i++) {
+    const z = 8 - i * 6;
+    for (let lane = 0; lane < LANES.length - 1; lane++) {
+      dashes.setMatrixAt(i * 4 + lane, matrix.makeTranslation(LANES[lane] + 1.15, .059, z));
+    }
+    for (let j = 0; j < 2; j++) {
+      const side = j ? 1 : -1;
+      posts.setMatrixAt(i * 2 + j, matrix.makeTranslation(side * 7.5, .34, z));
+      reflectors.setMatrixAt(i * 2 + j, matrix.makeTranslation(side * 7.36, .7, z));
     }
   }
+  markings.add(dashes, posts, reflectors);
+  for (const side of [-1, 1]) {
+    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(.14, .014, 400),
+      side > 0 ? paint : new THREE.MeshBasicMaterial({ color: 0xf7bd46 }));
+    shoulder.position.set(side * 6.5, .058, -100);
+    scene.add(shoulder);
+  }
   // snow ground both sides
+  const shoulderSnow = new THREE.MeshStandardMaterial({ map: snowGround(6, 30), roughness: 0.95 });
   for (const sx of [-1, 1]) {
-    const g = new THREE.Mesh(new THREE.BoxGeometry(60, 0.1, 400), new THREE.MeshStandardMaterial({ map: snowGround(6, 30), roughness: 0.95 }));
+    const g = new THREE.Mesh(new THREE.BoxGeometry(60, 0.1, 400), shoulderSnow);
     g.position.set(sx * 37, -0.02, -100);
     scene.add(g);
   }
@@ -47,23 +72,24 @@ export async function driveScene(game) {
   const facade = loader.load('assets/tower.webp');
   const pine = loader.load('assets/pine.webp');
   pine.colorSpace = facade.colorSpace = THREE.SRGBColorSpace;
-  const branches = new THREE.MeshBasicMaterial({ map: pine, alphaTest: .45, side: THREE.DoubleSide });
+  const branches = new THREE.MeshBasicMaterial({ map: pine, alphaTest: .45 });
   const pineGeometry = new THREE.PlaneGeometry(6, 9);
+  const pines = [];
   function plant(x, z, scale) {
     const tree = new THREE.Mesh(pineGeometry, branches);
     tree.position.set(x, scale * 4.45, z);
     tree.rotation.y = -Math.sign(x) * .63;
     tree.scale.setScalar(scale);
-    scene.add(tree);
-    decor.push(tree);
+    tree.updateMatrix();
+    pines.push(tree.matrix);
   }
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 48; i += window.__lowPower ? 2 : 1) {
     for (const side of [-1, 1]) plant(side * (19 + Math.random() * 6), -i * 6, 1 + Math.random() * 1.25);
   }
   const brickwork = new THREE.MeshStandardMaterial({ map: brickWall('#7a4436', 4, 1) });
   for (let i = 0; i < 60; i++) {
-    const side = Math.random() > 0.5 ? 1 : -1;
-    const z = -Math.random() * 280;
+    const side = i % 2 ? 1 : -1;
+    const z = -Math.floor(i / 2) * 10 - Math.random() * 2;
     if (Math.random() < 0.25) {
       // snowman: two white spheres + carrot
       const sm = new THREE.Group();
@@ -74,11 +100,11 @@ export async function driveScene(game) {
       nose.position.set(0, 0.78, 0.34);
       nose.rotation.x = Math.PI / 2;
       sm.add(b1, b2, nose);
-      sm.position.set(side * (9 + Math.random() * 20), 0.5, z);
+      sm.position.set(side * ((side < 0 ? 20 : 9) + Math.random() * 12), 0.5, z);
       scene.add(sm);
       decor.push(sm);
     } else if (Math.random() < 0.42) {
-      plant(side * (10 + Math.random() * 6), z, .64 + Math.random() * .62);
+      plant(side * ((side < 0 ? 24 : 10) + Math.random() * 6), z, .64 + Math.random() * .62);
     } else if (Math.random() < 0.08) {
       // white spheroid water tower — peak suburban maryland
       const wt = new THREE.Group();
@@ -141,7 +167,7 @@ export async function driveScene(game) {
         }
       }
       bus.rotation.y = side * 0.15;
-      bus.position.set(side * (11 + Math.random() * 5), 0, z);
+      bus.position.set(side * ((side < 0 ? 24 : 11) + Math.random() * 5), 0, z);
       scene.add(bus);
       decor.push(bus);
     } else if (Math.random() < 0.5) {
@@ -177,7 +203,7 @@ export async function driveScene(game) {
       const snowRoof = new THREE.Mesh(new THREE.BoxGeometry(brick.geometry.parameters.width + 0.2, 0.15, 4.2), mat(0xf4f8ff));
       snowRoof.position.y = 3.3;
       sm.add(snowRoof);
-      sm.position.set(side * (12 + Math.random() * 8), 0, z);
+      sm.position.set(side * ((side < 0 ? 24 : 12) + Math.random() * 8), 0, z);
       sm.rotation.y = -side * Math.PI / 2;
       scene.add(sm);
       decor.push(sm);
@@ -191,11 +217,19 @@ export async function driveScene(game) {
       const snowRoof = new THREE.Mesh(new THREE.BoxGeometry(tower.geometry.parameters.width + 0.2, 0.2, 5.2), mat(0xf4f8ff));
       snowRoof.position.y = h + 0.1;
       ob.add(snowRoof);
-      ob.position.set(side * (14 + Math.random() * 10), 0, z);
+      ob.position.set(side * ((side < 0 ? 24 : 14) + Math.random() * 10), 0, z);
       scene.add(ob);
       decor.push(ob);
     }
   }
+  // Wrap both copies together, with fog hiding the repeat boundary.
+  const trees = new THREE.InstancedMesh(pineGeometry, branches, pines.length * 2);
+  pines.forEach((transform, i) => {
+    trees.setMatrixAt(i, transform);
+    trees.setMatrixAt(i + pines.length, matrix.makeTranslation(0, 0, -300).multiply(transform));
+  });
+  scene.add(trees);
+
   // gantry signs overhead — the real route: bethesda → rockville → gaithersburg
   const signTexts = [
     ['Bethesda Row', 'NEXT 2 LIGHTS'],
@@ -216,7 +250,7 @@ export async function driveScene(game) {
     cx2.fillStyle = '#ffffff';
     cx2.font = 'bold 52px Arial';
     cx2.textAlign = 'center';
-    cx2.fillText(signTexts[i][0], 256, 82);
+    cx2.fillText(signTexts[i][0], 256, 82, 460);
     cx2.font = 'bold 34px Arial';
     cx2.fillText(signTexts[i][1], 256, 142);
     const tex = new THREE.CanvasTexture(cnv);
@@ -225,7 +259,10 @@ export async function driveScene(game) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.4, 0.15), new THREE.MeshBasicMaterial({ map: tex }));
     panel.position.y = 9.2;
     sg.add(panel);
-    for (const gx of [-2.8, 2.8]) {
+    const span = new THREE.Mesh(new THREE.BoxGeometry(15.85, .32, .34), mat(0x79858f));
+    span.position.set(0, 8.7, -.32);
+    sg.add(span);
+    for (const gx of [-7.85, 7.85]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 9.2, 6), mat(0x6a7078));
       post.position.set(gx, 4.6, 0);
       sg.add(post);
@@ -234,27 +271,17 @@ export async function driveScene(game) {
     scene.add(sg);
     decor.push(sg);
   }
-  // distant Baltimore skyline hint far ahead
-  for (let i = 0; i < 8; i++) {
-    const h = 4 + Math.random() * 8;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), mat(0x8a93a8));
-    b.position.set(-10 + i * 3.2, h / 2, -285);
-    scene.add(b);
-  }
-
   const { car, roll } = holidayWagon();
   scene.add(car);
 
   // ---- drive richness pass ----
   // guardrails both sides
   for (const sx of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 400), mat(0x9aa0a8));
-    rail.position.set(sx * 7.6, 0.55, -100);
-    scene.add(rail);
-    const posts = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 400), mat(0x777d85));
-    posts.position.set(sx * 7.7, 0.3, -100);
-    scene.add(posts);
-    decor.push(rail, posts);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(.15, .3, 400), mat(0x939eac));
+    rail.position.set(sx * 7.4, .55, -100);
+    const snowCap = new THREE.Mesh(new THREE.BoxGeometry(.18, .055, 400), mat(0xe8f1ff));
+    snowCap.position.set(sx * 7.4, .73, -100);
+    scene.add(rail, snowCap);
   }
   // green highway signs (very I-270): MoCo exits
   function roadSign(text, x, z) {
@@ -271,18 +298,18 @@ export async function driveScene(game) {
     ctx.font = 'bold 52px Arial';
     ctx.textAlign = 'center';
     const lines = text.split('|');
-    lines.forEach((ln, i) => ctx.fillText(ln, 256, 78 + i * 62));
+    lines.forEach((ln, i) => ctx.fillText(ln, 256, 78 + i * 62, 460));
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2), new THREE.MeshBasicMaterial({ map: t }));
     panel.position.y = 4.6;
     g.add(panel);
-    for (const px of [-2.2, 2.2]) {
+    for (const px of [-.38, .38]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.8, 6), mat(0x6a7078));
       post.position.set(px, 2.3, -0.1);
       g.add(post);
     }
-    g.position.set(x, 0, z);
+    g.position.set(Math.sign(x) * 8.4, 0, z);
     scene.add(g);
     decor.push(g);
     return g;
@@ -312,7 +339,7 @@ export async function driveScene(game) {
   // rio washingtonian center lakefront — frozen lake + boardwalk + waterfront silhouette, right side
   const lake = new THREE.Mesh(new THREE.PlaneGeometry(30, 46), new THREE.MeshStandardMaterial({ color: 0x9ab8cc, roughness: 0.15, metalness: 0.5 }));
   lake.rotation.x = -Math.PI / 2;
-  lake.position.set(34, 0.02, -190);
+  lake.position.set(34, .05, -190);
   scene.add(lake);
   decor.push(lake);
   // boardwalk rail along the lake edge
@@ -366,6 +393,7 @@ export async function driveScene(game) {
   decor.push(bbPole);
   // real DMV billboards along the route: reunion, echostage, johns hopkins
   function adBillboard(cfg, x, z, ry) {
+    if (x < 0) x = -21;
     const c = document.createElement('canvas');
     c.width = 512; c.height = 256;
     const ctx2 = c.getContext('2d');
@@ -378,10 +406,10 @@ export async function driveScene(game) {
     ctx2.fillStyle = cfg.fg;
     ctx2.textAlign = 'center';
     ctx2.font = 'bold ' + (cfg.size || 64) + 'px ' + (cfg.font || 'Georgia');
-    ctx2.fillText(cfg.title, 256, cfg.sub ? 115 : 140);
+    ctx2.fillText(cfg.title, 256, cfg.sub ? 115 : 140, 486);
     if (cfg.sub) {
       ctx2.font = 'italic 30px Georgia';
-      ctx2.fillText(cfg.sub, 256, 168);
+      ctx2.fillText(cfg.sub, 256, 168, 484);
     }
     if (cfg.sub2) {
       ctx2.font = '26px Arial';
@@ -436,48 +464,42 @@ export async function driveScene(game) {
     }
   }
 
-  // overpass in the distance
-  const op = new THREE.Mesh(new THREE.BoxGeometry(22, 1, 3), mat(0x8a8f98));
-  op.position.set(0, 5.5, -200);
-  scene.add(op);
-  for (const ox of [-8, 8]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(1, 5, 2), mat(0x787d85));
-    leg.position.set(ox, 2.5, -200);
-    scene.add(leg);
+  // Keep the bridge clear of the chase camera even on tall portrait screens.
+  const bridge = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(44, .9, 4.2), mat(0x78818b));
+  deck.position.set(-4, 8.5, 0);
+  bridge.add(deck);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(44, .15, 4.4), mat(0xeaf1fa));
+  cap.position.set(-4, 9, 0);
+  bridge.add(cap);
+  for (const x of [-20, -8, 8]) {
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(.56, .66, 8.1, 12), mat(0x878a91));
+    column.position.set(x, 4, 0);
+    bridge.add(column);
   }
-  decor.push(op);
-  // distant mountains / tree line silhouette strip
-  for (let i = 0; i < 20; i++) {
-    const tr = new THREE.Mesh(new THREE.ConeGeometry(2 + Math.random() * 2, 4 + Math.random() * 3, 6), mat(0x4a5a52));
-    tr.position.set(-60 + i * 6.5, 2, -285 + Math.random() * 10);
-    scene.add(tr);
-  }
+  bridge.position.z = -212;
+  scene.add(bridge);
+  decor.push(bridge);
 
-
-  camera.position.set(0, 4.4, 8.5);
-  camera.lookAt(0, 0.8, -6);
+  camera.position.set(0, 5.25, 9.1);
+  camera.lookAt(0, .8, -6);
   function honk(e) {
     if (e.code === 'KeyH' && !e.repeat) sfxHorn();
   }
   window.addEventListener('keydown', honk);
+  let shake = 0;
+  let cameraX = 0;
   function chaseCam(dt) {
-    const distance = phase === 'cruise' ? 10 * dt : phase === 'run' && !finished ? speed * dt : 0;
-    roll(distance);
-    road.material.map.offset.y += distance * road.material.map.repeat.y / 400;
-    road.material.normalMap.offset.copy(road.material.map.offset);
-
-  // locked chase view: behind and above the car, tracking its lane position
-    const tx = car.position.x * 0.85;
-    camera.position.x += (tx - camera.position.x) * Math.min(1, dt * 5);
-    camera.position.y = 4.4;
-    // crash shake: brief violent jitter decaying over 400ms
-    if (window.__shakeUntil && performance.now() < window.__shakeUntil) {
-      const k = (window.__shakeUntil - performance.now()) / 400;
-      camera.position.x += (Math.random() - 0.5) * 0.5 * k;
-      camera.position.y += (Math.random() - 0.5) * 0.35 * k;
-    }
-    camera.position.z = 8.5;
-    camera.lookAt(car.position.x * 0.9, 0.8, -8);
+    const portrait = camera.aspect < .75;
+    const wide = camera.aspect > 1.6;
+    const follow = portrait ? .7 : .52;
+    cameraX += (car.position.x * follow - cameraX) * (1 - Math.exp(-7 * dt));
+    shake = Math.max(0, shake - dt);
+    const vibration = Math.sin(shake * 90) * shake;
+    const distance = portrait ? 11.4 : wide ? 10.3 : 9.1;
+    camera.position.set(cameraX + vibration * .3, (portrait ? 6.6 : 5.25) + vibration * .18, distance);
+    camera.lookAt(car.position.x * follow, .65, -6);
+    input.camDX = input.camDY = 0;
   }
 
   // ---- radio system ----
@@ -503,7 +525,6 @@ export async function driveScene(game) {
     for (const iv of radioNodes.ivs) clearInterval(iv);
     radioNodes = null;
   }
-  window.__radioStop = stopRadio;
   // engine hum: continuous low osc whose pitch tracks speed
   let engineOsc = null, engineGain = null, engineFilter = null;
   let windSrc = null, windGain = null;
@@ -550,9 +571,15 @@ export async function driveScene(game) {
     try { engineGain?.disconnect(); } catch {}
     engineOsc = null;
   }
-  const origRadioStop = stopRadio;
-  window.__radioStop = () => { origRadioStop(); stopEngine(); };
-  setTimeout(() => { try { startEngine(); } catch {} }, 900);
+  function stopAudio() {
+    stopRadio();
+    stopEngine();
+    try { windSrc?.stop(); } catch {}
+    windGain?.disconnect();
+    windSrc = windGain = null;
+  }
+  window.__radioStop = stopAudio;
+  const engineStart = setTimeout(startEngine, 900);
   function noiseBufAC(AC, secs = 1.5) {
     const buf = AC.createBuffer(1, AC.sampleRate * secs, AC.sampleRate);
     const dd = buf.getChannelData(0);
@@ -759,30 +786,67 @@ export async function driveScene(game) {
     } catch {}
   }
 
-  // the radio button — always visible during the drive, works in both phases
-  {
-    const rb = document.createElement('div');
-    rb.id = 'radio-btn';
-    rb.className = 'scene-dom-extra';
-    const st0 = stations[stationIdx];
-    rb.textContent = `📻 ${st0.freq}`;
-    rb.style.cssText = 'position:fixed;top:118px;right:12px;padding:12px 16px;border-radius:999px;background:rgba(20,24,40,.55);border:2px solid rgba(255,214,99,.6);color:#ffd663;font-size:17px;font-weight:700;z-index:40;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Arial,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.35)';
-    rb.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); rb.style.background = 'rgba(255,214,99,.5)'; switchStation(); }, { passive: false });
-    rb.addEventListener('touchend', () => { rb.style.background = 'rgba(20,24,40,.55)'; });
-    rb.addEventListener('click', (e) => { e.stopPropagation(); switchStation(); });
-    document.body.appendChild(rb);
-  }
-
-
-  // ---- phases ----
   let phase = 'intro';
-
-  // lane dodger state
-  const LANES = [-4.6, -2.3, 0, 2.3, 4.6];
-  let carLaneX = 0, speed = 19, timer = 100, score = 0, finished = false, crashed = false;
+  let cruiseTimer = 0;
+  let carLaneX = 0, speed = 19, timer = 100;
+  let spawnTimer = 0, pickupTimer = 4;
   const obstacles = [];
   const pickups = [];
-  let spawnTimer = 0, pickupTimer = 4;
+  const hazards = {
+    dentist: 'Dentist! Flossing in the road!',
+    activist: 'Environmental activist in the lane!',
+    clubber: 'Club goer still out from last night!',
+    datacenter: 'An entire AI data center in the road!',
+  };
+  const kinds = Object.keys(hazards);
+  const map = document.getElementById('map-overlay');
+  const controls = document.createElement('div');
+  controls.className = 'scene-dom-extra';
+  const style = document.createElement('style');
+  style.textContent = `
+    body.driving :is(#jump-button, #action-button, #joystick-ghost) { display:none }
+    .drive-control { position:fixed; z-index:39; border:1px solid #fff1c580; border-radius:22px;
+      background:#101826df; color:#fff1c5; font:600 15px "DM Sans",Arial,sans-serif;
+      padding:0 16px; min-height:46px; touch-action:none; user-select:none; cursor:pointer }
+    .drive-control:active, .drive-control.held { background:#ffe0a0; color:#1d283b }
+    .drive-steer { bottom:max(72px,18vh); width:clamp(66px,18vw,90px); aspect-ratio:1;
+      border-radius:50%; font-size:29px; background:#101826bd }
+    #radio-btn { bottom:max(12px,env(safe-area-inset-bottom)); right:max(14px,env(safe-area-inset-right)) }
+    #drive-status { display:flex; flex-direction:column; gap:10px; align-items:center;
+      position:fixed; bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:39 }
+    #drive-exit { position:static; white-space:nowrap }
+    #drive-progress { padding:7px 12px; border-radius:16px; background:#101826d9; color:#fff1c5;
+      font:600 14px "DM Sans",Arial,sans-serif; font-variant-numeric:tabular-nums;
+      white-space:nowrap; pointer-events:none }
+    @media (min-width:520px) and (orientation:landscape) {
+      #drive-status { flex-direction:row }
+    }
+  `;
+  document.head.appendChild(style);
+  document.body.classList.add('driving');
+  document.body.appendChild(controls);
+  function control(label) {
+    const button = document.createElement('button');
+    button.className = 'drive-control';
+    button.textContent = label;
+    controls.appendChild(button);
+    return button;
+  }
+  const radio = control('📻 ' + stations[stationIdx].freq);
+  radio.id = 'radio-btn';
+  radio.onclick = switchStation;
+  const exit = control('Leave drive');
+  exit.id = 'drive-exit';
+  exit.onclick = () => {
+    if (phase === 'arrived') chooseStop();
+    else window.__showMap?.();
+  };
+  const progress = document.createElement('div');
+  progress.id = 'drive-progress';
+  const status = document.createElement('div');
+  status.id = 'drive-status';
+  status.append(progress, exit);
+  controls.appendChild(status);
 
   function makeObstacle(kind) {
     const g = new THREE.Group();
@@ -821,12 +885,11 @@ export async function driveScene(game) {
     lx.fillText(label, 128, 42);
     const ltex = new THREE.CanvasTexture(lc);
     ltex.colorSpace = THREE.SRGBColorSpace;
-    const lsprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, depthTest: false }));
+    const lsprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, depthWrite: false }));
     lsprite.scale.set(2.4, 0.6, 1);
     lsprite.position.y = 2.6;
     g.add(lsprite);
-    const lane = LANES[Math.floor(Math.random() * LANES.length)];
-    g.position.set(lane, 0, -150);
+    g.visible = false;
     scene.add(g);
     obstacles.push({ g, kind });
   }
@@ -870,14 +933,14 @@ export async function driveScene(game) {
     halo.rotation.x = Math.PI / 2;
     halo.position.y = 0.12;
     g.add(halo);
-    const lane = LANES[Math.floor(Math.random() * LANES.length)];
-    g.position.set(lane, 0, -150);
+    g.visible = false;
+    g.rotation.y = Math.PI;
     scene.add(g);
     pickups.push(g);
   }
 
   // snow
-  const snowCount = 400;
+  const snowCount = window.__lowPower ? 200 : 400;
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(snowCount * 3);
   for (let i = 0; i < snowCount; i++) {
@@ -889,45 +952,91 @@ export async function driveScene(game) {
   const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.17, map: snowSprite(), transparent: true, opacity: 0.9, depthWrite: false }));
   scene.add(snow);
 
-  // big touch steering buttons — mobile-standard explicit controls (joystick still works too)
-  let btnSteer = 0;
-  const rawSteer = () => {
+  // Recycle hazards, labels and boosts in place. The scene owns even idle
+  // meshes so normal scene disposal frees the entire pool.
+  for (const kind of kinds) {
+    makeObstacle(kind);
+    const template = obstacles[obstacles.length - 1].g;
+    for (let i = 1; i < 5; i++) {
+      const g = template.clone();
+      scene.add(g);
+      obstacles.push({ g, kind });
+    }
+  }
+  makePickup();
+  for (let i = 1; i < 4; i++) {
+    const g = pickups[0].clone();
+    scene.add(g);
+    pickups.push(g);
+  }
+
+  const steering = [];
+  function releaseSteering() {
+    for (const pad of steering) {
+      pad.pointer = null;
+      pad.button.classList.remove('held');
+    }
+  }
+  if (touch) {
+    for (const [side, glyph, value] of [['left', '◀', -1], ['right', '▶', 1]]) {
+      const button = control(glyph);
+      button.classList.add('drive-steer');
+      button.style[side] = 'max(14px, env(safe-area-inset-' + side + '))';
+      button.setAttribute('aria-label', 'Steer ' + side);
+      const pad = { button, pointer: null, value };
+      steering.push(pad);
+      button.onpointerdown = event => {
+        if (pad.pointer !== null) return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        pad.pointer = event.pointerId;
+        button.classList.add('held');
+      };
+      button.onpointerup = button.onpointercancel = button.onlostpointercapture = event => {
+        if (pad.pointer !== event.pointerId) return;
+        pad.pointer = null;
+        button.classList.remove('held');
+      };
+    }
+  }
+  window.addEventListener('blur', releaseSteering);
+  document.addEventListener('visibilitychange', releaseSteering);
+  function steer(dt) {
     let x = input.joyX || 0;
     if (input.keys.has('KeyA') || input.keys.has('ArrowLeft')) x -= 1;
     if (input.keys.has('KeyD') || input.keys.has('ArrowRight')) x += 1;
-    return Math.max(-1, Math.min(1, x + btnSteer));
-  };
-  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-    for (const [side, glyph, val] of [['left', '\u25C0', -1], ['right', '\u25B6', 1]]) {
-      const b = document.createElement('div');
-      b.className = 'scene-dom-extra';
-      b.style.cssText = 'position:fixed;bottom:284px;' + side + ':14px;width:84px;height:84px;border-radius:50%;background:rgba(20,24,40,.45);border:2px solid rgba(255,255,255,.35);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;z-index:40;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Arial,sans-serif';
-      b.textContent = glyph;
-      const on = (e) => { btnSteer = val; b.style.background = 'rgba(255,214,99,.5)'; e.preventDefault(); };
-      const off = () => { if (btnSteer === val) btnSteer = 0; b.style.background = 'rgba(20,24,40,.45)'; };
-      b.addEventListener('touchstart', on, { passive: false });
-      b.addEventListener('touchend', off);
-      b.addEventListener('touchcancel', off);
-      document.body.appendChild(b);
-    }
+    for (const pad of steering) if (pad.pointer !== null) x += pad.value;
+    x = THREE.MathUtils.clamp(x, -1, 1);
+    carLaneX = THREE.MathUtils.clamp(carLaneX + x * dt * 14, -5.35, 5.35);
+    const lag = 1 - Math.exp(-16 * dt);
+    car.position.x += (carLaneX - car.position.x) * lag;
+    const turn = THREE.MathUtils.clamp((carLaneX - car.position.x) * 1.5, -1, 1);
+    car.rotation.z += (-turn * .045 - car.rotation.z) * lag;
+    car.rotation.y += (-turn * .145 - car.rotation.y) * lag;
+    window.__debugCarX = car.position.x;
   }
 
-  // ---- narrative intro ----
-  player_frozen: {
-    await dialogue.play([
-      { speaker: 'Christian', text: 'Okay — car smells like winter. First stop Olivia’s, then the swap in Baltimore.' },
-      { speaker: 'Christian', text: 'Let’s see what’s on the radio…' },
-    ]);
-    setObjective('Cruise down the parkway — steer with the arrows, tap 📻 for radio.');
-    setTimeout(() => { try { startRadio(stationIdx); } catch {} }, 1200); // auto-start the radio
+  function showControls() {
+    const driving = phase === 'cruise' || phase === 'run';
+    controls.hidden = !driving && phase !== 'arrived';
+    exit.textContent = phase === 'arrived' ? 'Choose next stop' : 'Leave drive';
+    radio.hidden = !driving;
+    progress.hidden = phase !== 'run';
+    for (const pad of steering) pad.button.hidden = !driving;
+    if (!driving) releaseSteering();
+  }
+  showControls();
+  window.__sceneHint = touch ? 'Hold ◀ or ▶ to steer' : 'A / D to steer · E for radio · H to honk · Esc for map';
+  dialogue.play([
+    { speaker: 'Christian', text: 'Okay — car smells like winter. First stop Olivia’s, then the swap in Baltimore.' },
+    { speaker: 'Christian', text: 'Let’s see what’s on the radio…' },
+  ]).then(() => {
+    if (disposed) return;
+    setObjective('Cruise down the parkway · Steer with the arrows');
+    try { startRadio(stationIdx); } catch {}
     phase = 'cruise';
-  }
-
-  let cruiseTimer = 0;
-  let radioBanner = 0;
-
-
-  window.__sceneHint = 'steer with the arrows · grab turkeys for speed · 📻 switches stations';
+    showControls();
+  });
 
   // the mormon temple on 495 — the most recognizable moco drive landmark: white spires glowing
   const temple = new THREE.Group();
@@ -952,88 +1061,218 @@ export async function driveScene(game) {
   onRoad.position.set(-13.5, 0.01, -100);
   scene.add(onRoad);
   const traffic = [];
-  function makeTrafficCar() {
-    const tc = new THREE.Group();
-    const tcol = [0x4a5a6a, 0x6a4a4a, 0x3a3a3e, 0x7a7a82, 0x2a4a3a][Math.floor(Math.random() * 5)];
-    const tb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 4), mat(tcol));
-    tb.position.y = 0.55;
-    tc.add(tb);
-    const tcab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 2), mat(0x2c3140));
-    tcab.position.set(0, 1, 0.2);
-    tc.add(tcab);
-    const tsnow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 2.02), mat(0xf4f8ff));
-    tsnow.position.set(0, 1.26, 0.2);
-    tc.add(tsnow);
-    // headlights: bright glows facing the camera
-    for (const hx of [-0.6, 0.6]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0xfff5d0 }));
-      hl.position.set(hx, 0.55, 2.02);
-      tc.add(hl);
-    }
-    for (const tx of [-0.6, 0.6]) {
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2828 }));
-      tl.position.set(tx, 0.55, -2.02);
-      tc.add(tl);
-    }
-    const lane = [-16.5, -13.5, -10.5][Math.floor(Math.random() * 3)];
-    tc.position.set(lane, 0, -270 - Math.random() * 30);
-    scene.add(tc);
-    traffic.push(tc);
-    return tc;
+  // Bake each rigid car into a single draw, with vertex colors for the
+  // lamps, snow and windows. Cars sharing a paint color share geometry.
+  function carPart(w, h, d, x, y, z, hex) {
+    const box = new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+    const tint = new THREE.Color(hex);
+    const colors = new THREE.BufferAttribute(new Float32Array(box.attributes.position.count * 3), 3);
+    for (let i = 0; i < colors.count; i++) colors.setXYZ(i, tint.r, tint.g, tint.b);
+    box.setAttribute('color', colors);
+    return box;
   }
+  const trafficMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const trafficModels = [0x4a5a6a, 0x6a4a4a, 0x3a3a3e, 0x7a7a82, 0x2a4a3a].map(color =>
+    mergeGeometries([
+      carPart(1.8, .55, 4, 0, .55, 0, color),
+      carPart(1.5, .45, 2, 0, 1, .2, 0x2c3140),
+      carPart(1.52, .08, 2.02, 0, 1.26, .2, 0xf4f8ff),
+      carPart(.28, .14, .06, -.6, .55, 2.02, 0xfff5d0),
+      carPart(.28, .14, .06, .6, .55, 2.02, 0xfff5d0),
+    ]));
   for (let i = 0; i < 8; i++) {
-    const t = makeTrafficCar();
-    t.position.z = -25 - i * 34 - Math.random() * 14;
+    const t = new THREE.Mesh(trafficModels[i % trafficModels.length], trafficMaterial);
+    t.position.set(randomItem(oncomingLanes), 0, -25 - i * 34 - Math.random() * 14);
+    scene.add(t);
+    traffic.push(t);
   }
 
-  // same-direction traffic ahead of you — slower cars you overtake, so the parkway
-  // reads like a real rush-hour road instead of a ghost freeway. simple shells,
-  // taillights toward the camera. ambient only (no collision) — overtaking depth.
-  const sameTraffic = [];
-  for (let i = 0; i < 6; i++) {
-    const sc = new THREE.Group();
-    const scol = [0x5a4a6a, 0x3a5a5a, 0x6a6a72, 0x4a3a3a, 0x2a3a4a, 0x5a5a3a][i % 6];
-    const sb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 4), mat(scol));
-    sb.position.y = 0.55;
-    sc.add(sb);
-    const scab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 2), mat(0x2c3140));
-    scab.position.set(0, 1, -0.2);
-    sc.add(scab);
-    const ssnow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 2.02), mat(0xf4f8ff));
-    ssnow.position.set(0, 1.26, -0.2);
-    sc.add(ssnow);
-    // taillight strip facing the player
-    const stl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2828 }));
-    stl.position.set(0, 0.55, 2.02);
-    sc.add(stl);
-    sc.position.set([-4.5, -1.5, 1.5, 4.5][i % 4], 0, -60 - i * 38 - Math.random() * 16);
-    scene.add(sc);
-    sameTraffic.push(sc);
+  // Keep ambient traffic out of the playable lanes. A passing car on
+  // the other carriageway should never cover a turkey or the player's car.
+  const puffs = [];
+  const puffGeo = new THREE.SphereGeometry(.09, 6, 6);
+  for (let i = 0; i < 5; i++) {
+    const puff = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({
+      color: 0xe8eef4, transparent: true, depthWrite: false,
+    }));
+    puff.visible = false;
+    scene.add(puff);
+    puffs.push(puff);
+  }
+  let puffTimer = 0;
+  function exhaust(dt) {
+    puffTimer -= dt;
+    for (const puff of puffs) {
+      if (!puff.visible && puffTimer <= 0) {
+        puff.position.set(car.position.x - .31, .25, 2.15);
+        puff.visible = true;
+        puffTimer = .22;
+      }
+      if (!puff.visible) continue;
+      puff.position.z += dt * 10;
+      puff.position.y += dt * .8;
+      const life = (puff.position.z - 2.15) * .1;
+      puff.scale.setScalar(1 + life * 2.2);
+      puff.material.opacity = Math.max(0, .42 - life * .48);
+      puff.visible = life < .9;
+    }
+  }
+  function moveRoad(dz) {
+    roll(dz);
+    road.material.map.offset.y = (road.material.map.offset.y + dz * road.material.map.repeat.y / 400) % 1;
+    road.material.normalMap?.offset.copy(road.material.map.offset);
+    markings.position.z = (markings.position.z + dz) % 6;
+    trees.position.z = (trees.position.z + dz) % 300;
+    for (const item of decor) {
+      item.position.z += dz;
+      if (item.position.z > 34) item.position.z -= 360;
+      // Skip entire groups once even their closest edge is behind the fog.
+      item.visible = item.position.z > -scene.fog.far - 24;
+    }
+    for (const tc of traffic) {
+      tc.position.z += dz * 1.9;
+      if (tc.position.z > 14) {
+        tc.position.z = -270 - Math.random() * 40;
+        tc.position.x = randomItem(oncomingLanes);
+      }
+      tc.visible = tc.position.z > -scene.fog.far;
+    }
+  }
+
+  let callTimer = 0;
+  function startRun() {
+    if (disposed) return;
+    timer = 100;
+    speed = 19;
+    spawnTimer = 0;
+    pickupTimer = 4;
+    for (const obstacle of obstacles) obstacle.g.visible = false;
+    for (const pickup of pickups) pickup.visible = false;
+    phase = 'run';
+    showControls();
+    setObjective('Yo Yogi · Dodge hazards and collect turkeys for speed');
+  }
+
+  function incomingCall() {
+    phase = 'call';
+    showControls();
+    document.getElementById('phone-caller').textContent = 'Uber — new request';
+    document.getElementById('phone-overlay').classList.remove('hidden');
+    callTimer = setTimeout(async () => {
+      document.getElementById('phone-overlay').classList.add('hidden');
+      await dialogue.play([
+        { speaker: 'Passenger', text: 'Hey! Thanks for stopping — no time to waste.' },
+        { speaker: 'Passenger', text: 'I just ordered from Yo Yogi, but they close in 20 minutes. I’ll pay you double if you can get there.' },
+        { speaker: 'Christian', text: 'No problem — I’m heading that way now. Buckle in, bronco.' },
+      ]);
+      startRun();
+    }, 1400);
+  }
+
+  async function chooseStop() {
+    phase = 'choosing';
+    showControls();
+    const c = await choice(['🦃 Run it back — retry the Yo Yogi run', '🍣 Go inside Yo Yogi first', "Continue to Olivia's"]);
+    if (disposed) return;
+    if (c < 0) {
+      phase = 'arrived';
+      input.consumeEscape();
+      setObjective('Parked at Yo Yogi · Choose your next stop');
+      showControls();
+      return;
+    }
+    const destination = c === 0 ? driveScene : c === 1
+      ? (await import('./yogi.js')).yogiScene : (await import('./house.js')).houseScene;
+    if (!disposed) game.switchScene(destination);
+  }
+
+  function spawn(dt) {
+    spawnTimer -= dt;
+    pickupTimer -= dt;
+    if (spawnTimer <= 0) {
+      const kind = randomItem(kinds);
+      for (const obstacle of obstacles) {
+        if (!obstacle.g.visible && obstacle.kind === kind) {
+          obstacle.g.visible = true;
+          obstacle.g.position.set(randomItem(LANES), 0, -96);
+          break;
+        }
+      }
+      spawnTimer = Math.max(.7, 1.5 - (100 - timer) * .008);
+    }
+    if (pickupTimer <= 0) {
+      // Keep boost and hazard collision windows separate, even in one lane.
+      for (const obstacle of obstacles) {
+        if (obstacle.g.visible && obstacle.g.position.z < -90) return;
+      }
+      for (const pickup of pickups) {
+        if (!pickup.visible) {
+          pickup.position.set(randomItem(LANES), 0, -96);
+          pickup.visible = true;
+          break;
+        }
+      }
+      pickupTimer = 5 + Math.random() * 3;
+      spawnTimer = Math.max(spawnTimer, .68);
+    }
+  }
+
+  function hit(mesh) {
+    return Math.abs(mesh.position.z) < 1.6 && Math.abs(mesh.position.x - car.position.x) < 1.3;
+  }
+  function moveHazards(dt, dz) {
+    for (const { g, kind } of obstacles) {
+      if (!g.visible) continue;
+      g.position.z += dz;
+      if (g.position.z > 8) g.visible = false;
+      else if (hit(g)) {
+        g.visible = false;
+        speed = Math.max(9, speed - 4);
+        shake = .35;
+        try { sfxCrash(); } catch {}
+        showObjective(hazards[kind] + ' Speed lost!', 1600);
+      }
+    }
+    for (const pickup of pickups) {
+      if (!pickup.visible) continue;
+      pickup.position.z += dz;
+      pickup.rotation.y += dt * 1.7;
+      if (pickup.position.z > 8) pickup.visible = false;
+      else if (hit(pickup)) {
+        pickup.visible = false;
+        speed = Math.min(30, speed + 3.5);
+        try { sfxGobble(); sfxBoost(); } catch {}
+        showObjective('Turkey speed boost!', 1200);
+      }
+    }
+  }
+
+  let lastTime = -1, lastSpeed = -1, lastPercent = -1;
+  function updateProgress(distance, goal) {
+    const seconds = Math.ceil(timer);
+    const percent = Math.min(100, Math.floor(100 * distance / goal));
+    if (speed !== lastSpeed) {
+      if (engineOsc) engineOsc.frequency.setTargetAtTime(48 + speed * 2.6, engineOsc.context.currentTime, .15);
+      if (windGain) windGain.gain.setTargetAtTime(Math.max(0, (speed - 8) * .004), windGain.context.currentTime, .2);
+    }
+    if (seconds === lastTime && speed === lastSpeed && percent === lastPercent) return;
+    lastTime = seconds;
+    lastSpeed = speed;
+    lastPercent = percent;
+    const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    progress.textContent = clock + '  ·  ' + percent + '%  ·  ×' + (speed / 19).toFixed(1);
+    progress.style.color = seconds <= 15 ? '#ff9580' : '#fff1c5';
   }
 
   return {
+    _distance: 0,
     update(dt) {
-    // winter exhaust: little white puffs trailing the car, freezing air
-    if (!this._exhaust) this._exhaust = [];
-    this._exT = (this._exT || 0) + dt;
-    if (this._exT > 0.22 && typeof car !== 'undefined') {
-      this._exT = 0;
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: 0xe8eef4, transparent: true, opacity: 0.5 }));
-      puff.position.set(car.position.x - 0.3 + Math.random() * 0.2, 0.25, car.position.z + 1.9);
-      scene.add(puff);
-      this._exhaust.push({ m: puff, life: 0 });
-    }
-    for (let ei = this._exhaust.length - 1; ei >= 0; ei--) {
-      const p = this._exhaust[ei];
-      p.life += dt;
-      p.m.position.z += dt * 10; // scrolls back with the world
-      p.m.position.y += dt * 0.8;
-      p.m.scale.setScalar(1 + p.life * 2.2);
-      p.m.material.opacity = Math.max(0, 0.5 - p.life * 0.55);
-      if (p.life > 0.9) { scene.remove(p.m); this._exhaust.splice(ei, 1); }
-    }
-      window.__sceneHooks = { interactions: typeof interactions !== "undefined" ? interactions : null, player: typeof player !== "undefined" ? player : null, christian: typeof christian !== "undefined" ? christian : null, self: this };
-      chaseCam(dt);
+      if (window.__sceneHooks?.self !== this) window.__sceneHooks = { interactions: null, player: null, christian: null, self: this };
+      if (map?.style.display === 'block') {
+        input.consumeInteract();
+        input.consumeEscape();
+        return;
+      }
       // snow everywhere always
       const pos = snow.geometry.attributes.position;
       for (let i = 0; i < snowCount; i++) {
@@ -1044,189 +1283,69 @@ export async function driveScene(game) {
       }
       pos.needsUpdate = true;
 
+      if (phase === 'arrived') {
+        if (input.consumeInteract()) chooseStop();
+        return;
+      }
+      if (phase !== 'cruise' && phase !== 'run') return;
+      if (input.consumeEscape()) {
+        releaseSteering();
+        window.__showMap?.();
+        return;
+      }
+      if (input.consumeInteract()) switchStation();
+      steer(dt);
+      chaseCam(dt);
+      exhaust(dt);
       if (phase === 'cruise') {
+        moveRoad(dt * 10);
         cruiseTimer += dt;
-        // gentle auto-drive illusion: dashes scroll
-        for (const d of dashes) {
-          d.position.z += dt * 10;
-          if (d.position.z > 8) d.position.z -= 298;
-        }
-        for (const dc of decor) {
-          dc.position.z += dt * 10;
-          if (dc.position.z > 10) dc.position.z -= 290;
-        }
-        for (const tc of traffic) {
-          tc.position.z += dt * 19;
-          if (tc.position.z > 14) {
-            tc.position.z = -270 - Math.random() * 40;
-            tc.position.x = [-16.5, -13.5, -10.5][Math.floor(Math.random() * 3)];
-          }
-        }
-        for (const sc2 of sameTraffic) {
-          sc2.position.z += dt * 5.2; // slower than the world scroll — you overtake them
-          if (sc2.position.z > 12) {
-            sc2.position.z = -240 - Math.random() * 50;
-            sc2.position.x = [-4.5, -1.5, 1.5, 4.5][Math.floor(Math.random() * 4)];
-          }
-        }
-        // steerable even in the cruise — the car must never feel dead
-        const steerX = rawSteer();
-        carLaneX = Math.max(-5.5, Math.min(5.5, carLaneX + steerX * dt * 17));
-        car.position.x += (carLaneX - car.position.x) * Math.min(1, dt * 13);
-        car.rotation.z = -steerX * 0.12;
-        car.rotation.y = -steerX * 0.2;
-        window.__debugCarX = car.position.x;
-        if (input.consumeInteract()) switchStation();
-        if (cruiseTimer > 4.5 && !this._uberStarted) {
-          this._uberStarted = true;
-          phase = 'uberCall';
-          (async () => {
-            document.getElementById('phone-caller').textContent = 'Uber — new request';
-            document.getElementById('phone-overlay').classList.remove('hidden');
-            await new Promise((r) => setTimeout(r, 2200));
-            document.getElementById('phone-overlay').classList.add('hidden');
-            await dialogue.play([
-              { speaker: 'Passenger', text: 'Hey! Thanks for stopping — no time to waste.' },
-              { speaker: 'Passenger', text: 'I just ordered from Yo Yogi, but they close in 20 minutes. I’ll pay you double if you can get there.' },
-              { speaker: 'Christian', text: 'No problem — I’m heading that way now. Buckle in, bronco.' },
-            ]);
-            phase = 'run';
-            setObjective('YO YOGI RUN — dodge everything, grab turkeys for speed!');
-            this._timerShown = true;
-          })();
-        }
+        if (cruiseTimer >= 4.5) incomingCall();
+        return;
       }
 
-      if (phase === 'run' && !finished && input.consumeInteract()) switchStation();
-      if (phase === 'run' && !finished) {
-        // steering
-        const x = rawSteer();
-        carLaneX = Math.max(-5.5, Math.min(5.5, carLaneX + x * dt * 17));
-        car.position.x += (carLaneX - car.position.x) * Math.min(1, dt * 13);
-        car.rotation.z = -x * 0.12;
-        car.rotation.y = -x * 0.2;
-        window.__debugCarX = car.position.x;
-
-        timer -= dt;
-        const sp = document.getElementById('objective-banner');
-        sp.classList.remove('hidden');
-        const mm = Math.max(0, Math.floor(timer / 10));
-        const ss = Math.max(0, Math.floor((timer % 10) * 6));
-        sp.textContent = `🍣 Yo Yogi closes soon! ${mm}:${String(ss).padStart(2, '0')} — speed x${(speed / 19).toFixed(1)}`;
-
-        if (timer <= 0 && !finished) {
-          finished = true;
-          crashed = false;
-          (async () => {
-            await dialogue.play([
-              { speaker: 'Passenger', text: 'They’re closing… we missed it. Ah man.' },
-              { speaker: 'Christian', text: '…Or did we? Watch this. (You can retry — I believe in us.)' },
-            ]);
-            // retry
-            timer = 100; finished = false; speed = 19;
-            for (const o of obstacles) scene.remove(o.g);
-            obstacles.length = 0;
-          })();
-        }
-
-        // spawn obstacles
-        spawnTimer -= dt;
-        if (spawnTimer <= 0) {
-          const kinds = ['dentist', 'activist', 'clubber', 'datacenter'];
-          makeObstacle(kinds[Math.floor(Math.random() * kinds.length)]);
-          spawnTimer = Math.max(0.5, 1.5 - (100 - timer) * 0.008);
-        }
-        pickupTimer -= dt;
-        if (pickupTimer <= 0) { makePickup(); pickupTimer = 5 + Math.random() * 3; }
-
-        // move world toward car
-        const dz = speed * dt;
-        for (const d of dashes) {
-          d.position.z += dz;
-          if (d.position.z > 8) d.position.z -= 298;
-        }
-        for (const dc of decor) {
-          dc.position.z += dz;
-          if (dc.position.z > 10) dc.position.z -= 290;
-        }
-        // oncoming traffic streams toward camera faster than the world scroll
-        for (const tc of traffic) {
-          tc.position.z += dz * 1.9;
-          if (tc.position.z > 14) {
-            tc.position.z = -270 - Math.random() * 40;
-            tc.position.x = [-16.5, -13.5, -10.5][Math.floor(Math.random() * 3)];
-          }
-        }
-        for (const sc2 of sameTraffic) {
-          sc2.position.z += dz * 0.52;
-          if (sc2.position.z > 12) {
-            sc2.position.z = -240 - Math.random() * 50;
-            sc2.position.x = [-4.5, -1.5, 1.5, 4.5][Math.floor(Math.random() * 4)];
-          }
-        }
-        for (let i = obstacles.length - 1; i >= 0; i--) {
-          const o = obstacles[i];
-          o.g.position.z += dz;
-          if (o.g.position.z > 8) { scene.remove(o.g); obstacles.splice(i, 1); continue; }
-          // collision with car (car at z≈0)
-          if (Math.abs(o.g.position.z - car.position.z) < 1.6 && Math.abs(o.g.position.x - car.position.x) < 1.3) {
-            scene.remove(o.g);
-            obstacles.splice(i, 1);
-            speed = Math.max(9, speed - 4);
-            try { sfxCrash(); } catch {}
-            window.__shakeUntil = performance.now() + 400;
-            camera.position.x += (Math.random() - 0.5) * 0.3;
-            score++;
-            const names = { dentist: 'A dentist! flossing in the road!', activist: 'Environmental activist chaining himself to the lane!', clubber: 'Club goer still out from last night!', datacenter: 'An entire AI data center, in the road, in MoCo!' };
-            showObjective('💥 ' + (names[o.kind] || 'Obstacle!') + ' Speed lost!', 1800);
-          }
-        }
-        for (let i = pickups.length - 1; i >= 0; i--) {
-          const p = pickups[i];
-          p.position.z += dz;
-          p.rotation.x += dt * 3;
-          if (p.position.z > 8) { scene.remove(p); pickups.splice(i, 1); continue; }
-          if (Math.abs(p.position.z - car.position.z) < 1.6 && Math.abs(p.position.x - car.position.x) < 1.3) {
-            scene.remove(p);
-            pickups.splice(i, 1);
-            speed = Math.min(30, speed + 3.5);
-            try { sfxGobble(); sfxBoost(); } catch {}
-            showObjective('🍣 sushi speed boost!', 1200);
-          }
-        }
-
-        // arrival: cover enough distance before timer ends
-        this._distance = (this._distance || 0) + dz;
-        if (engineOsc) { try { engineOsc.frequency.setTargetAtTime(48 + speed * 2.6, radioAC().currentTime, 0.15)
-        if (windGain) windGain.gain.setTargetAtTime(Math.max(0, (speed - 8) * 0.004), radioAC().currentTime, 0.2);; } catch {} }
-        if (this._distance > (window.__runDistance || 1050) && !finished) {
-          finished = true;
-          (async () => {
-            await dialogue.play([
-              { speaker: 'Passenger', text: 'YO YOGI! There — the little sushi spot with the fogged-up windows! You made it!' },
-              { speaker: 'Passenger', text: 'Thanks, Christian. Seriously.' },
-              { speaker: 'Christian', text: 'No problem. Forget about the tip, though.' },
-              { speaker: 'Passenger', text: 'All right… but here — free roll of sushi. You earned it, bronco.' },
-              { speaker: 'Christian', text: 'Okay. NOW to Olivia’s. Baltimore after that.' },
-            ]);
-            const c = await choice(['🦃 Run it back — retry the Yo Yogi run', '🍣 Go inside Yo Yogi first', "Continue to Olivia's"]);
-            if (c === 0) {
-              const { driveScene } = await import('./drive.js');
-              game.switchScene(driveScene);
-            } else if (c === 1) {
-              const { yogiScene } = await import('./yogi.js');
-              game.switchScene(yogiScene);
-            } else if (c === 2) {
-              const { houseScene } = await import('./house.js');
-              game.switchScene(houseScene);
-            }
-          })();
-        }
+      const goal = window.__runDistance || 1050;
+      const dz = speed * Math.min(dt, timer);
+      timer = Math.max(0, timer - dt);
+      spawn(dt);
+      moveRoad(dz);
+      moveHazards(dt, dz);
+      this._distance += dz;
+      updateProgress(this._distance, goal);
+      if (this._distance >= goal) {
+        phase = 'finish';
+        showControls();
+        setObjective('You made it to Yo Yogi!');
+        dialogue.play([
+          { speaker: 'Passenger', text: 'YO YOGI! There — the little sushi spot with the fogged-up windows! You made it!' },
+          { speaker: 'Passenger', text: 'Thanks, Christian. Seriously.' },
+          { speaker: 'Christian', text: 'No problem. Forget about the tip, though.' },
+          { speaker: 'Passenger', text: 'All right… but here — free roll of sushi. You earned it, bronco.' },
+          { speaker: 'Christian', text: 'Okay. NOW to Olivia’s. Baltimore after that.' },
+        ]).then(() => { if (!disposed) chooseStop(); });
+      } else if (timer === 0) {
+        phase = 'retry';
+        showControls();
+        this._distance = 0;
+        dialogue.play([
+          { speaker: 'Passenger', text: 'They’re closing… we missed it. Ah man.' },
+          { speaker: 'Christian', text: '…Or did we? Watch this. (You can retry — I believe in us.)' },
+        ]).then(startRun);
       }
     },
     dispose() {
+      disposed = true;
+      clearTimeout(engineStart);
+      clearTimeout(callTimer);
+      if (phase === 'call') document.getElementById('phone-overlay').classList.add('hidden');
       window.removeEventListener('keydown', honk);
-      document.getElementById('objective-banner').classList.add('hidden');
+      window.removeEventListener('blur', releaseSteering);
+      document.removeEventListener('visibilitychange', releaseSteering);
+      document.body.classList.remove('driving');
+      style.remove();
+      controls.remove();
+      stopAudio();
+      if (window.__radioStop === stopAudio) delete window.__radioStop;
     },
   };
 }

@@ -19,12 +19,15 @@ import './engine/sfx.js';
 const container = document.getElementById('game-container');
 const bonusLevels = new Set(['backyard','gig','reunion']);
 
+window.__qualityOverride = new URLSearchParams(location.search).get('quality');
 window.__lowPower = (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 820) || (navigator.hardwareConcurrency || 8) <= 4;
+if (window.__qualityOverride === 'low') window.__lowPower = true;
+if (window.__qualityOverride === 'high') window.__lowPower = false;
 const renderer = new THREE.WebGLRenderer({ antialias: !window.__lowPower || devicePixelRatio <= 1 });
 window.__gpuTier = gpuTier(renderer);
-// manual override for testing or forced-correct setups: ?quality=high|low
-window.__qualityOverride = new URLSearchParams(location.search).get('quality');
+// manual override for testing: ?quality=high|low (parsed at boot)
 if (window.__qualityOverride === 'high') window.__gpuTier = 'high';
+if (window.__qualityOverride === 'low') window.__gpuTier = 'low';
 window.__highEnd = window.__gpuTier === 'high' && !window.__lowPower;
 const resolution = renderScale(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;

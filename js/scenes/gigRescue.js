@@ -200,5 +200,5 @@ export function rescuePortals(world,camera,signal) {
       beam.position.lerpVectors(from,to,.5);
     }
   }
-  return { update, formation, allies };
+  return { update, allies };
 }

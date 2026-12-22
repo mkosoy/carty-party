@@ -318,25 +318,6 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
   margin-top: 14px; padding: 10px 28px; min-width: 185px; font-weight: bold;
   background: linear-gradient(110deg,#ffe7b3,#ffbb6a); color: #201125;
 }
-.gig-defense { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
-.gig-defense-stats, .gig-defense-hint {
-  position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none;
-  border-radius: 20px; background: #09081deb; color: #ffe599;
-  padding: 7px 16px; white-space: nowrap; font-size: clamp(13px,2vh,18px);
-}
-.gig-defense-stats { top: max(12px,env(safe-area-inset-top)); font-variant-numeric: tabular-nums; }
-.gig-defense-stats strong { margin-right: 16px; color: white; }
-.gig-defense-hint { bottom: max(4%,env(safe-area-inset-bottom)); }
-.gig .gig-defense button, .gig .gig-defense button:active {
-  position: absolute; transform: translate(-50%,-50%); border: 0; background: none;
-  display: flex; align-items: flex-end; justify-content: center; padding: 0;
-  color: #fff; font-weight: 900; font-size: 16px; text-shadow: 0 0 4px #000,0 2px 5px #000;
-  -webkit-tap-highlight-color: transparent;
-}
-.gig .gig-defense button.armed { color: #ffdded; text-shadow: 0 0 4px #ff006f,0 0 15px #ff006f; }
-@media(max-width:680px) {
-  .gig-defense-stats { top: 62px; }
-}
 .gig-fight { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
 .gig-fight.hit { box-shadow: inset 0 0 90px #ec377e; }
 .gig-stats,.gig-warning,.gig-music {

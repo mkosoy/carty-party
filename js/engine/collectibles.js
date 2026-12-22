@@ -55,11 +55,20 @@ export function inventory() {
   if (!window.__inventory) {
     try { window.__inventory = JSON.parse(localStorage.getItem('cp-inventory')) || null; } catch { window.__inventory = null; }
     if (!window.__inventory) window.__inventory = { cameras: 0, records: 0, items: [] };
+    // Older saves recorded individual pickups before syncing the totals.
+    try {
+      const ids = [...new Set(JSON.parse(localStorage.getItem('cp-collected') || '[]'))];
+      const count = prefix => ids.filter(id => typeof id === 'string' && id.startsWith(prefix)).length;
+      const inv = window.__inventory;
+      inv.cameras = Math.max(inv.cameras || 0, count('camera-'));
+      inv.records = Math.max(inv.records || 0, count('record-'));
+    } catch {}
   }
   return window.__inventory;
 }
 export function saveInventory() {
-  try { localStorage.setItem('cp-inventory', JSON.stringify(window.__inventory || { cameras: 0, records: 0, items: [] })); } catch {}
+  if (!window.__inventory) return;
+  try { localStorage.setItem('cp-inventory', JSON.stringify(window.__inventory)); } catch {}
 }
 
 // vintage camera: body + lens + viewfinder bump

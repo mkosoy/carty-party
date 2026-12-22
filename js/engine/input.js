@@ -9,7 +9,7 @@ export class Input {
     this.jumpQueued = false;
 
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
+      if (e.repeat || document.body.classList.contains('map-open')) return;
       this.keys.add(e.code);
       if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
         this.interactQueued = true;
@@ -28,9 +28,10 @@ export class Input {
     this.camDX = 0;
     this.camDY = 0;
     window.__gameInput = this;
+    const overlay = target => target.closest('#map-overlay, #title-screen, #choice-box, .scene-dom-extra, #world-map, #travel, #phone-text-toast');
     let dragging = false, lx = 0, ly = 0;
     window.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button') || e.target.closest('#joystick-zone') || e.target.closest('.hud')) return;
+      if (overlay(e.target) || e.target.closest('button') || e.target.closest('#joystick-zone') || e.target.closest('.hud')) return;
       dragging = true; lx = e.clientX; ly = e.clientY;
     });
     window.addEventListener('mousemove', (e) => {
@@ -44,7 +45,7 @@ export class Input {
     document.addEventListener('touchstart', (e) => {
       for (const t of e.changedTouches) {
         if (t.clientX < window.innerWidth * 0.45) continue;
-        if (t.target.closest('button, #hud, #touch-controls')) continue;
+        if (overlay(t.target) || t.target.closest('button, #hud, #touch-controls')) continue;
         if (camTouchId !== null) continue;
         camTouchId = t.identifier; ctx0 = t.clientX; cty0 = t.clientY;
       }
@@ -73,7 +74,7 @@ export class Input {
     }, { passive: true });
     document.addEventListener('touchstart', (e) => {
       for (const t of e.changedTouches) {
-        if (t.target.closest('button') || t.target.closest('.hud') || t.target.closest('#joystick-zone') || t.target.closest('#dialogue-box')) continue;
+        if (overlay(t.target) || t.target.closest('button') || t.target.closest('.hud') || t.target.closest('#joystick-zone') || t.target.closest('#dialogue-box')) continue;
         tapCands.set(t.identifier, { x: t.clientX, y: t.clientY, t: performance.now() });
       }
     }, { passive: true });
@@ -97,7 +98,7 @@ export class Input {
     // fires the visible interaction — players click the thing that says "E — …"
     let mouseCand = null;
     document.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button') || e.target.closest('.hud') || e.target.closest('#joystick-zone') || e.target.closest('#dialogue-box')) return;
+      if (overlay(e.target) || e.target.closest('button') || e.target.closest('.hud') || e.target.closest('#joystick-zone') || e.target.closest('#dialogue-box')) return;
       mouseCand = { x: e.clientX, y: e.clientY, t: performance.now() };
     });
     document.addEventListener('mouseup', (e) => {
@@ -124,8 +125,13 @@ export class Input {
       cx = t.clientX; cy = t.clientY;
       base.style.display = 'block';
       const gh = document.getElementById('joystick-ghost'); if (gh) gh.classList.add('dim');
-      base.style.left = (cx - 55) + 'px';
-      base.style.top = (cy - 55) + 'px';
+      // Clamp the artwork only. Movement is relative to the original
+      // touchdown, even when the thumb lands against the screen edge.
+      const margin = radius + 24;
+      const visualX = Math.max(margin, Math.min(cx, innerWidth - margin));
+      const visualY = Math.min(cy, innerHeight - margin - (visualX < 150 ? 60 : 0));
+      base.style.left = (visualX - 55) + 'px';
+      base.style.top = (Math.max(margin,visualY) - 55) + 'px';
       base.style.bottom = 'auto';
       e.preventDefault();
     }, { passive: false });
@@ -168,7 +174,9 @@ export class Input {
       tapCands.clear();
       resetJoystick();
     };
+    this.reset = resetControls;
     window.addEventListener('blur', resetControls);
+    window.addEventListener('orientationchange', resetControls);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) resetControls();
     });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surface } from '../engine/finish.js';
 import { sfxChime, positionalLoop } from '../engine/sfx.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { FollowCam, PlayerController, Interactions, showObjective, setObjective, Pickups, phoneText, GuideMarker } from '../engine/core.js';
@@ -20,18 +21,11 @@ export async function yogiScene(game) {
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
 
-  // white tile floor with a pink grout grid
-  const tileC = document.createElement('canvas');
-  tileC.width = 128; tileC.height = 128;
-  const tc = tileC.getContext('2d');
-  tc.fillStyle = '#6a4a34'; tc.fillRect(0, 0, 128, 128);
-  tc.strokeStyle = '#543a28'; tc.lineWidth = 3;
-  tc.strokeRect(0, 0, 128, 128);
-  const tileT = new THREE.CanvasTexture(tileC);
-  tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping;
-  tileT.repeat.set(12, 8);
-  tileT.colorSpace = THREE.SRGBColorSpace;
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 20), new THREE.MeshStandardMaterial({ map: tileT, roughness: 0.8, metalness: 0.0 }));
+  const oak = new THREE.MeshStandardMaterial({
+    map: surface('wood_floor', 6, 4), roughness: .52, color: 0xdab390,
+  });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, .2, 20), oak);
+  floor.position.y = -.1;
   floor.receiveShadow = true;
   scene.add(floor);
   // walls: hot pink accent back wall, cream sides
@@ -76,7 +70,7 @@ export async function yogiScene(game) {
   const menuT = new THREE.CanvasTexture(menuC);
   menuT.colorSpace = THREE.SRGBColorSpace;
   const menu = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.75), new THREE.MeshBasicMaterial({ map: menuT }));
-  menu.position.set(-8, 3.4, -9.78);
+  menu.position.set(-11, 3.4, -9.78);
   scene.add(menu);
 
   // sushi bar along the back wall: dark counter, display case, itamae behind
@@ -93,16 +87,43 @@ export async function yogiScene(game) {
     fillet.position.set(-5.5 + i * 1.5, 1.15, -8.8);
     scene.add(fillet);
   }
-  // hanging red lanterns along the bar
-  for (let i = 0; i < 4; i++) {
-    const lant = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd83030, emissive: 0xff4020, emissiveIntensity: 0.5 }));
-    lant.scale.y = 1.25;
-    lant.position.set(-6 + i * 3.6, 3.4, -7.8);
-    scene.add(lant);
-    const glow = new THREE.PointLight(0xff6040, 1.6, 4);
-    glow.position.set(-6 + i * 3.6, 3.2, -7.6);
-    scene.add(glow);
+  // Ribbed paper shades, black end caps and cords share three draws.
+  const shadeCount = 8;
+  const paper = new THREE.InstancedMesh(new THREE.SphereGeometry(.29, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0xef592d, emissive: 0xff4816, emissiveIntensity: .78 }), shadeCount);
+  const ribs = new THREE.InstancedMesh(new THREE.TorusGeometry(1, .018, 4, 20),
+    mat(0x972619), shadeCount * 7);
+  const fittings = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 10), mat(0x2e1c18), shadeCount * 3);
+  const part = new THREE.Object3D();
+  for (let i = 0; i < shadeCount; i++) {
+    const x = (i % 4 - 1.5) * 4.3;
+    const z = i < 4 ? -6.7 : 5;
+    part.rotation.x = 0;
+    part.position.set(x, 3.8, z);
+    part.scale.set(1, 1.42, 1);
+    part.updateMatrix();
+    paper.setMatrixAt(i, part.matrix);
+    for (let j = 0; j < 3; j++) {
+      part.position.y = j === 2 ? 4.82 : 3.41 + j * .78;
+      if (j === 2) part.scale.set(.012, 1.28, .012);
+      else part.scale.set(.135, .075, .135);
+      part.updateMatrix();
+      fittings.setMatrixAt(i * 3 + j, part.matrix);
+    }
+    part.rotation.x = Math.PI / 2;
+    for (let j = -3; j <= 3; j++) {
+      part.position.y = 3.8 + j * .095;
+      part.scale.setScalar(.29 * Math.sqrt(1 - (j * .095 / .412) ** 2));
+      part.updateMatrix();
+      ribs.setMatrixAt(i * 7 + j + 3, part.matrix);
+    }
   }
+  scene.add(paper, ribs, fittings);
+  const rafters = new THREE.InstancedMesh(new THREE.BoxGeometry(.18, .16, 19.8), mat(0x332116), 32);
+  for (let i = 0; i < rafters.count; i++) {
+    rafters.setMatrixAt(i, part.matrix.makeTranslation((i - 15.5) * .94, 5.38, 0));
+  }
+  scene.add(rafters);
   // warm ceiling — kills the black void overhead
   const ceil2 = new THREE.Mesh(new THREE.BoxGeometry(30.5, 0.2, 20.5), new THREE.MeshLambertMaterial({ color: 0x4a4038 }));
   ceil2.position.set(0, 5.55, 0);
@@ -120,16 +141,36 @@ export async function yogiScene(game) {
   }
   // ----- the conveyor belt: ellipse loop around the room center -----
   const beltGroup = new THREE.Group();
-  const beltTop = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.42, 8, 40), new THREE.MeshStandardMaterial({ color: 0x7a7a84, roughness: 0.62, metalness: 0.18 }));
-  beltTop.rotation.x = Math.PI / 2;
-  beltTop.scale.set(1.25, 1, 0.75);
-  beltTop.position.y = 1.0;
-  beltGroup.add(beltTop);
-  const beltBase = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.46, 8, 40), new THREE.MeshLambertMaterial({ color: 0x2e2e36 }));
-  beltBase.rotation.x = Math.PI / 2;
-  beltBase.scale.set(1.25, 1, 0.75);
-  beltBase.position.y = 0.85;
-  beltGroup.add(beltBase);
+  // Build the counter and the tray path in the same local coordinates.
+  const radiusX = 4.25, radiusZ = 2.55;
+  function counterBand(inner, outer, bottom, top, material) {
+    const section = [
+      new THREE.Vector2(inner, bottom), new THREE.Vector2(outer, bottom),
+      new THREE.Vector2(outer, top), new THREE.Vector2(inner, top), new THREE.Vector2(inner, bottom),
+    ];
+    const band = new THREE.Mesh(new THREE.LatheGeometry(section, 72), material);
+    band.scale.z = radiusZ / radiusX;
+    band.receiveShadow = true;
+    beltGroup.add(band);
+  }
+  const trim = new THREE.MeshStandardMaterial({ color: 0xe2ae64, metalness: .64, roughness: .3 });
+  counterBand(3.5, 4.85, 0, .9, new THREE.MeshStandardMaterial({ map: surface('wood_floor', 8, 1), color: 0x945435 }));
+  counterBand(3.42, 4.94, .9, .98, trim);
+  counterBand(3.52, 4.87, .98, 1.05, mat(0x27262a));
+  counterBand(4.87, 4.94, .98, 1.08, trim);
+  counterBand(3.42, 3.52, .98, 1.08, trim);
+  const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.32, .018, .018), mat(0x7e7b77), 112);
+  const squash = new THREE.Matrix4().makeScale(1, 1, radiusZ / radiusX);
+  for (let i = 0; i < slats.count; i++) {
+    const angle = i / slats.count * Math.PI * 2;
+    part.position.set(radiusX * Math.cos(angle), 1.05, radiusZ * Math.sin(angle));
+    part.rotation.set(0, -angle, 0);
+    part.scale.set(1, 1, 1);
+    part.updateMatrix();
+    part.matrix.setPosition(0, 0, 0).premultiply(squash).setPosition(part.position);
+    slats.setMatrixAt(i, part.matrix);
+  }
+  beltGroup.add(slats);
   beltGroup.position.set(-1, 0, 0.5);
   scene.add(beltGroup);
   // sushi plates riding the belt
@@ -140,43 +181,51 @@ export async function yogiScene(game) {
     { key: 'veggie', color: 0x78c868, label: 'veggie crunch' },
   ];
   const beltPlates = [];
+  const dish = new THREE.CylinderGeometry(.31, .24, .055, 28);
+  const rice = new THREE.SphereGeometry(.105, 12, 8);
+  const riceMat = mat(0xfff5de);
+  const topping = new THREE.SphereGeometry(.11, 12, 8);
+  const plateColors = [0xd83030, 0xf0f0f0, 0x3050c0, 0x30a050];
   for (let i = 0; i < 8; i++) {
     const pg = new THREE.Group();
-    const pt = plateTypes[i % 4];
-    // kaiten-zushi authenticity: plate color codes the dish — and reads across the room
-    const plateColors = { tuna: 0xd83030, salmon: 0xf0f0f0, cali: 0x3050c0, veggie: 0x30a050 };
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 14), new THREE.MeshStandardMaterial({ color: plateColors[pt.key], roughness: 0.2 }));
-    pg.add(plate);
-    for (let b = 0; b < 2; b++) {
-      const bite = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.2), new THREE.MeshStandardMaterial({ color: pt.color, roughness: 0.55 }));
-      bite.position.set(-0.09 + b * 0.19, 0.1, 0);
-      pg.add(bite);
+    const pt = plateTypes[i % plateTypes.length];
+    const glaze = new THREE.MeshStandardMaterial({ color: plateColors[i % 4], roughness: .24, emissive: 0x40ef89, emissiveIntensity: 0 });
+    pg.add(new THREE.Mesh(dish, glaze));
+    const fish = new THREE.MeshStandardMaterial({ color: pt.color, roughness: .38 });
+    for (const side of [-1, 1]) {
+      const bite = new THREE.Mesh(rice, riceMat);
+      bite.position.set(side * .117, .092, 0);
+      bite.scale.set(.88, .69, 1.55);
+      const slice = new THREE.Mesh(topping, fish);
+      slice.position.set(side * .117, .158, 0);
+      slice.scale.set(.97, .34, 1.64);
+      slice.rotation.z = -side * .15;
+      pg.add(bite, slice);
     }
-    pg.userData.type = pt.key;
-    pg.userData.t = (i / 8) * Math.PI * 2;
+    pg.userData = { type: pt.key, t: i * Math.PI / 4, glaze };
     beltGroup.add(pg);
     beltPlates.push(pg);
   }
   bounds.push({ minX: -8.5, maxX: 6, minZ: -10.4, maxZ: -8.2 });
-  bounds.push({ minX: -5.6, maxX: 3.8, minZ: -2.4, maxZ: 3.6 });
+  bounds.push({ minX: -5.94, maxX: 3.94, minZ: -2.46, maxZ: 3.46 });
 
   // toppings bar — long counter with little colorful bins
-  const barTop = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 1.4), new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.4 }));
-  barTop.position.set(-8, 0.95, 2);
+  const barTop = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.12, 1.4), new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.4 }));
+  barTop.position.set(-9, 0.95, 2);
   scene.add(barTop);
-  const barBody = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.9, 1.2), mat(0x54382a));
-  barBody.position.set(-8, 0.45, 2);
+  const barBody = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.9, 1.2), mat(0x54382a));
+  barBody.position.set(-9, 0.45, 2);
   scene.add(barBody);
   const topColors = [0xe8a0a8, 0x78a858, 0x3a3a30, 0xd8d0c0, 0xe8a0a8, 0x78a858, 0x3a3a30, 0xd8d0c0, 0xc85848, 0xf0e8d8];
   for (let i = 0; i < 10; i++) {
     const bin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.5), new THREE.MeshStandardMaterial({ color: 0xd8d8e0, roughness: 0.3, metalness: 0.5 }));
-    bin.position.set(-10.6 + i * 0.58, 1.06, 2);
+    bin.position.set(-11.3 + i * 0.51, 1.06, 2);
     scene.add(bin);
     const fill = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.42), new THREE.MeshStandardMaterial({ color: topColors[i], roughness: 0.9 }));
-    fill.position.set(-10.6 + i * 0.58, 1.12, 2);
+    fill.position.set(-11.3 + i * 0.51, 1.12, 2);
     scene.add(fill);
   }
-  bounds.push({ minX: -11.5, maxX: -4.5, minZ: 1.3, maxZ: 2.7 });
+  bounds.push({ minX: -11.75, maxX: -6.25, minZ: 1.3, maxZ: 2.7 });
 
   // the pickup counter along the east wall
   const counter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0xf0e8f0, roughness: 0.25 }));
@@ -191,7 +240,7 @@ export async function yogiScene(game) {
   }
 
   // tables with stools
-  for (const [tx, tz] of [[2, 5], [-2, 7], [5, 7.5]]) {
+  for (const [tx, tz] of [[2, 5], [-2, 7], [7.5, 7.5]]) {
     const table = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.35 }));
     table.position.set(tx, 0.85, tz);
     scene.add(table);
@@ -233,13 +282,13 @@ export async function yogiScene(game) {
   const signT = new THREE.CanvasTexture(signC);
   signT.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: signT }));
-  sign.position.set(8, 3.2, -9.78);
+  sign.position.set(10, 3.2, -9.78);
   scene.add(sign);
 
   // the teenage employee behind the counter, plus two customers
   const employee = makePerson({ top: 0xf0f0e8, bottom: 0x3a3a42, hair: 0x4a2e18, hairStyle: 'bun', skin: 0xc89878, name: 'Kayla' });
   employee.group.position.set(4.5, 0, -8.0);
-  employee.group.rotation.y = Math.PI;
+  employee.group.rotation.y = 0;
   scene.add(employee.group);
   const visitors = [employee];
   for (const [vx, vz, vr, top, hair] of [[3, 5.8, -2.6, 0x5a7a9a, 0x2a1a10], [-1.4, 6.6, 2.8, 0x8a5a7a, 0x6a4a2e]]) {
@@ -252,17 +301,20 @@ export async function yogiScene(game) {
 
   // ---- the player ----
   const hero = makePerson({ photo: faces.christian, top: 0x4a5a6a, bottom: 0x2c2c34, hair: 0x6a4a2e, skin: 0xd8a880, ...playerIdentity(faces) });
-  hero.group.position.set(0, 0, -7);
+  hero.group.position.set(4.8, 0, 5.8);
   hero.group.rotation.y = Math.PI; // face the belt — the camera behind has the whole room instead of crushing into the sushi bar
+  window.__playerFacing = hero.group.rotation.y;
+  window.__camYaw = 0;
   scene.add(hero.group);
   const player = new PlayerController(hero, input, bounds);
   const followCam = new FollowCam(camera);
-  followCam.setRoom(-14.5, 14.5, -9.5, 9.5);
+  followCam.setRoom(-14.8, 14.8, -9.8, 9.8, 4.25);
   followCam.snap(hero.group.position, hero.group.rotation.y);
 
   // mochi freezer + specials board visuals — anchors for the flavor interactions
 {
   const frz = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 0.7), new THREE.MeshLambertMaterial({ color: 0xe8ecef }));
+  bounds.push({ minX: -8.7, maxX: -7.3, minZ: -1.25, maxZ: -.55 });
   frz.position.set(-8, 0.55, -0.9);
   scene.add(frz);
   const frzTop = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.6), new THREE.MeshLambertMaterial({ color: 0x9ab8c8 }));
@@ -295,18 +347,78 @@ export async function yogiScene(game) {
   // ---- the conveyor grab minigame ----
   // plates circle the belt; your order ticket names a plate; press E when the
   // right plate crosses the glowing grab zone. five orders, belt speeds up.
-  const st = { active: false, done: false, round: 0, score: 0, order: null, beltSpeed: 0.5 };
+  const st = { active: false, round: 0, score: 0, order: null, beltSpeed: .5, cooldown: 0 };
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const prompt = document.getElementById('interact-prompt');
   const hud = document.createElement('div');
-  hud.style.cssText = 'position:fixed;top:112px;left:50%;transform:translateX(-50%);background:rgba(20,10,10,.85);color:#ffe0c8;padding:8px 18px;border-radius:12px;font-family:Georgia;font-size:16px;z-index:30;display:none';
-  hud.classList.add('scene-dom-extra');
+  hud.className = 'scene-dom-extra';
+  const beltStyle = document.createElement('style');
+  beltStyle.textContent = 'body.at-belt :is(#action-button, #jump-button) { display:none }';
+  document.head.appendChild(beltStyle);
+  hud.style.cssText = 'position:fixed;bottom:max(56px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#211518f2;color:#ffe6c8;padding:6px;gap:8px;align-items:center;border:1px solid #cd995b;border-radius:18px;font:600 14px "DM Sans",Arial,sans-serif;z-index:30;display:none';
+  const ticket = document.createElement('div');
+  ticket.style.cssText = 'padding:0 6px;white-space:nowrap';
+  const grab = document.createElement('button');
+  grab.textContent = touch ? 'Grab' : 'E · Grab';
+  const leave = document.createElement('button');
+  leave.textContent = 'Leave';
+  for (const button of [grab, leave]) {
+    button.style.cssText = 'border:0;border-radius:12px;min-height:46px;padding:0 14px;font:inherit;background:#54393c;color:white;touch-action:manipulation;cursor:pointer';
+  }
+  grab.style.background = '#ffd38b';
+  grab.style.color = '#322119';
+  hud.append(ticket, grab, leave);
   document.body.appendChild(hud);
-  // grab zone marker on the east rim of the belt
-  const grabRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.045, 8, 20), new THREE.MeshBasicMaterial({ color: 0x60ff80 }));
+
+  const grabRing = new THREE.Mesh(new THREE.TorusGeometry(.48, .035, 8, 36), new THREE.MeshBasicMaterial({ color: 0xffcf65 }));
   grabRing.rotation.x = Math.PI / 2;
-  grabRing.position.set(4.25, 1.12, 0);
+  grabRing.scale.y = 1.6;
+  grabRing.position.set(radiusX, 1.115, 0);
   grabRing.visible = false;
   beltGroup.add(grabRing);
+  const station = new THREE.Vector3(4.8, 0, .5);
+  const objective = 'Follow the gold marker to the sushi belt. Fill five orders for Kayla.';
+  let disposed = false;
+  let grabPressed = false;
+  let ready = false;
+  let lastGrab = null;
+  grab.onclick = () => { grabPressed = true; };
+  leave.onclick = () => leaveBelt(false);
 
+  function nextOrder() {
+    st.order = plateTypes[Math.floor(Math.random() * plateTypes.length)];
+    ticket.textContent = (st.round + 1) + '/5 · $' + st.score;
+    setObjective(st.order.label + ' · Grab when the ring turns green');
+  }
+  function leaveBelt(completed) {
+    st.active = false;
+    grabPressed = false;
+    grabRing.visible = false;
+    hud.style.display = 'none';
+    document.body.classList.remove('at-belt');
+    input.consumeInteract();
+    input.camDX = input.camDY = 0;
+    if (!completed) {
+      guide.setTarget(station.x, station.z);
+      setObjective(objective);
+    }
+  }
+  async function finishOrders() {
+    leaveBelt(true);
+    const lines = st.score === 100
+      ? [{ speaker: 'Kayla', text: 'Five-for-five off a moving belt. You are officially the bronco special.' }, { speaker: 'Christian', text: 'Tell the sign. The sign should know what I am.' }]
+      : st.score >= 40
+        ? [{ speaker: 'Kayla', text: 'Respectable belt work! You only mildly embarrassed yourself. Come back anytime before 9.' }]
+        : [{ speaker: 'Kayla', text: 'You grabbed everything except the food. Impressive, in a way. We close at 9 — practice is over.' }];
+    player.frozen = true;
+    setObjective('Five orders · $' + st.score + ' earned');
+    if (st.score >= 40) try { localStorage.setItem('cp-done-yogi', '1'); } catch {}
+    await dialogue.play(lines);
+    if (disposed) return;
+    player.frozen = false;
+    setObjective('Play again at the belt or choose your next stop on the map.');
+    window.__showMap?.();
+  }
 
   // interior enrichment: ukiyo-e wave prints, hanging menu boards, floor variation
   function waveArt(x, y, z, w, h, variant) {
@@ -351,8 +463,8 @@ export async function yogiScene(game) {
     scene.add(fr);
   }
   waveArt(-6, 3.6, -9.75, 2.6, 1.6, 0);
-  waveArt(-2.5, 3.6, -9.75, 2.2, 1.4, 1);
-  waveArt(5.8, 3.6, -9.75, 2.4, 1.5, 2);
+  waveArt(12.6, 3.6, -9.75, 2.2, 1.4, 1);
+  waveArt(4.4, 3.6, -9.75, 2.4, 1.5, 2);
   // hanging wooden menu boards over the bar
   const dishes = [['maguro', 6], ['sake', 5], ['toro', 9], ['uni', 8], ['edamame', 4], ['miso', 3]];
   dishes.forEach((d, i) => {
@@ -380,8 +492,7 @@ export async function yogiScene(game) {
 
   // sushi chef behind the counter — white coat, headband, mid-prep
 const chef = makePerson({ top: 0xf0f0f0, bottom: 0x303038, skin: 0xe8c098, hair: 0x181818, hairStyle: 'short', name: 'Chef' });
-chef.group.position.set(0, 0, -3.2);
-chef.group.rotation.y = Math.PI;
+chef.group.position.set(0, 0, -.8);
 scene.add(chef.group);
 const chefHat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.14, 10), new THREE.MeshLambertMaterial({ color: 0xffffff }));
 chefHat.position.y = 2.0;
@@ -416,7 +527,7 @@ interactions.add({
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(4.6, 0, -1.6), radius: 1.8, label: 'The hot water tap',
+    pos: new THREE.Vector3(10, 0, -1.6), radius: 1.8, label: 'The hot water tap',
     action: async () => {
       await dialogue.play([
         { speaker: 'Olivia', text: 'The hot water tap. Free matcha powder, unlimited green tea. the single best deal in this or any restaurant.' },
@@ -435,23 +546,26 @@ interactions.add({
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(3.6, 0, 0.5), radius: 2.4, label: 'Grab from the conveyor belt',
+    pos: station, radius: 2.1, label: 'Start sushi orders',
     action: async () => {
-      if (st.active || st.done) return;
+      if (st.active) return;
       player.frozen = true;
       await dialogue.play([
         { speaker: 'Kayla', text: 'You want to try the belt? Fine — watch the ticket, grab the plate it says WHEN it passes right in front of you.' },
         { speaker: 'Christian', text: 'Five orders. The bronco special had better be real.' },
-        { speaker: 'Kayla', text: 'Press E as the right plate crosses the glowing grab zone. Grab the wrong plate and the itamae judges you.' },
+        { speaker: 'Kayla', text: (touch ? 'Tap Grab' : 'Press E') + ' as the right plate crosses the glowing grab zone. Grab the wrong plate and the itamae judges you.' },
       ]);
+      if (disposed) return;
       player.frozen = false;
+      input.consumeEscape();
       st.active = true;
-      st.round = 0;
-      st.score = 0;
-      st.order = plateTypes[Math.floor(Math.random() * 4)];
-      hud.style.display = 'block';
+      st.round = st.score = st.cooldown = 0;
+      lastGrab = null;
+      hud.style.display = 'flex';
+      document.body.classList.add('at-belt');
+      guide.clear();
       grabRing.visible = true;
-      setObjective('press E when the right plate crosses the glowing zone!');
+      nextOrder();
     },
   });
 
@@ -477,9 +591,10 @@ interactions.add({
   pickups.add(makeRecordMesh(), 13.5, 8.5, 'record-yogi-1', () => { invC.records++; sfxChime(); showObjective('🎵 vinyl record — someone traded it for sushi!', 2500); });
 
   const chatter = makeChatter(scene, visitors, ['🍣','🍱','😋','🥢','💬']);
-  setTimeout(() => phoneText('Kayla', 'you made it before 9. I am almost impressed. the belt waits for no one'), 6000);
-  window.__sceneHint = 'WASD — move · E — interact · grab sushi off the conveyor belt';
-  setObjective('Yo Yogi — grab plates from the conveyor belt when they cross the glowing zone.');
+  const sendText = (who, text) => { if (!st.active && !dialogue.active) phoneText(who, text); };
+  const kaylaText = setTimeout(() => sendText('Kayla', 'you made it before 9. I am almost impressed. the belt waits for no one'), 6000);
+  window.__sceneHint = touch ? 'Grab when the ring turns green' : 'E to grab · Esc to leave the belt';
+  setObjective(objective);
   // ===== conveyor sushi authenticity: hot water tap, plate price legend, tea =====
   // plate-price legend board — real kaiten joints price by plate color
   const lgC = document.createElement('canvas');
@@ -516,7 +631,7 @@ interactions.add({
   const lgT = new THREE.CanvasTexture(lgC);
   lgT.colorSpace = THREE.SRGBColorSpace;
   const legend = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), new THREE.MeshStandardMaterial({ map: lgT, roughness: 0.9 }));
-  legend.position.set(-4, 2.2, -9.8);
+  legend.position.set(-4, 2.2, -9.72);
   scene.add(legend);
   // hot water tap at the counter — every real kaiten bar has one for matcha tea
   const tapG = new THREE.Group();
@@ -524,115 +639,108 @@ interactions.add({
   tapBody.position.y = 0.15; tapG.add(tapBody);
   const tapSpout = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0xc0c0c8, metalness: 0.8, roughness: 0.25 }));
   tapSpout.rotation.x = 0.9; tapSpout.position.set(0, 0.26, 0.07); tapG.add(tapSpout);
-  tapG.position.set(4.6, 1.15, -1.6);
+  tapG.position.set(10.6, 1, -1.6);
   scene.add(tapG);
   // tea cups lined along the counter
   for (let tc2 = 0; tc2 < 4; tc2++) {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), mat(0x3a6a4a));
-    cup.position.set(3.9 + tc2 * 0.35, 1.12, -1.7);
+    cup.position.set(10.55, 1.045, -1.1 + tc2 * .24);
     scene.add(cup);
   }
 
   const guide = new GuideMarker(scene);
-  guide.setTarget(4.25, 0);
+  guide.setTarget(station.x, station.z);
 
-  setTimeout(() => phoneText('Olivia', 'they close at 9. it is 8:40. order everything. trust me.'), 8000);
-  setTimeout(() => phoneText('Jim', 'the unagi. you want the unagi. tell them jim sent you, it means nothing but say it anyway'), 17000);
+  const oliviaText = setTimeout(() => sendText('Olivia', 'they close at 9. it is 8:40. order everything. trust me.'), 8000);
+  const jimText = setTimeout(() => sendText('Jim', 'the unagi. you want the unagi. tell them jim sent you, it means nothing but say it anyway'), 17000);
   return {
     update(dt) {
-      guide.update(dt, player.person ? player.person.group.position : player.group.position);
-      window.__sceneHooks = { interactions, player, christian: hero, self: this };
+      if (window.__sceneHooks?.self !== this) window.__sceneHooks = { interactions, player, christian: hero, self: this };
       player.update(dt);
+      guide.update(dt, hero.group.position);
       // ambient kitchen sizzle and chatter
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 380, x: 0, z: 0, maxDist: 22, gain: 0.04, rate: 4 }); } catch {} }
       if (this._amb) this._amb.update(player.person.group.position.x, player.person.group.position.z);
       chatter.update(dt);
-      followCam.update(dt, hero.group.position);
-      pickups.update(dt, hero.group.position);
-      // plates ride the belt forever — even outside the minigame it is alive
-      const tt3 = performance.now() / 1000;
-      for (const pg of beltPlates) {
-        pg.userData.t += dt * (st.active ? st.beltSpeed + st.round * 0.09 : 0.28);
-        const t2 = pg.userData.t % (Math.PI * 2);
-        pg.position.set(Math.cos(t2) * 3.4 * 1.25, 1.08, Math.sin(t2) * 3.4 * 0.75);
-        pg.rotation.y = -t2;
-        // ordered plate glows so you can spot it coming around the belt
-        const isTarget = st.active && st.order && pg.userData.type === st.order.key;
-        pg.children.forEach((ch, ci) => {
-          if (ci > 0 && ch.material) ch.material.emissive = new THREE.Color(isTarget ? 0x30ff60 : 0x000000);
-          if (ci > 0 && ch.material) ch.material.emissiveIntensity = isTarget ? 0.45 + Math.sin(tt3 * 5) * 0.3 : 0;
-        });
-      }
-
-      const nearI = interactions.nearest(hero.group.position);
-      const promptEl = document.getElementById('interact-prompt');
-      const grabReady = st.active && Math.hypot(hero.group.position.x - 3.6, hero.group.position.z - 0.5) < 3.0;
-      if (st.active && grabReady) {
-        promptEl.textContent = 'E — grab the plate!';
-        promptEl.classList.remove('hidden');
-      } else if (nearI && !player.frozen) {
-        promptEl.textContent = 'E — ' + nearI.label;
-        promptEl.classList.remove('hidden');
-      } else if (promptEl) promptEl.classList.add('hidden');
-
-      if (input.consumeInteract()) {
-        if (st.active && grabReady && !player.frozen) {
-          // which plate is in the grab zone? belt-local x near max (cos(t) ~ 1, sin ~ 0)
-          let bestP = null, bestD = 0.8;
-          for (const pg of beltPlates) {
-            const d = Math.hypot(pg.position.x - 4.25, pg.position.z - 0);
-            if (d < bestD) { bestD = d; bestP = pg; }
-          }
-          if (!bestP) {
-            showObjective('nothing there! grabbed air.', 1300);
-          } else if (bestP.userData.type === st.order.key) {
-            st.score += 20;
-            sfxChime();
-            showObjective('GOT IT — ' + st.order.label + '! +$20', 1500);
-            st.round++;
-          } else {
-            st.score = Math.max(0, st.score - 5);
-            showObjective('wrong plate! the itamae sighs. -$5', 1500);
-            st.round++;
-          }
-          if ((bestP || !bestP) && st.round > 0 && (bestP === null || true)) {
-            // new order if round advanced
-          }
-          if (st.round >= 5) {
-            st.active = false;
-            st.done = true;
-            hud.style.display = 'none';
-            grabRing.visible = false;
-            const lines = st.score >= 80
-              ? [{ speaker: 'Kayla', text: 'Five-for-five off a moving belt. You are officially the bronco special.' }, { speaker: 'Christian', text: 'Tell the sign. The sign should know what I am.' }]
-              : st.score >= 40
-                ? [{ speaker: 'Kayla', text: 'Respectable belt work! You only mildly embarrassed yourself. Come back anytime before 9.' }]
-                : [{ speaker: 'Kayla', text: 'You grabbed everything except the food. Impressive, in a way. We close at 9 — practice is over.' }];
-            player.frozen = true;
-            dialogue.play(lines).then(() => {
-              player.frozen = false;
-              if (st.score >= 40) try { localStorage.setItem('cp-done-yogi', '1'); } catch {}
-              setTimeout(() => { if (window.__showMap) window.__showMap(); }, 2500);
-            });
-          } else if (bestP) {
-            st.order = plateTypes[Math.floor(Math.random() * 4)];
-          }
-        } else if (nearI && !player.frozen) nearI.action();
-      }
-
-      if (st.active) hud.innerHTML = `🍣 order ${st.round + 1}/5: <b>${st.order ? st.order.label : ''}</b> · 💰 $${st.score}`;
-      // walking away abandons the shift — dismiss everything cleanly
-      if (st.active && Math.hypot(hero.group.position.x - 3.6, hero.group.position.z - 0.5) > 6.5) {
-        st.active = false;
-        st.round = 0;
-        hud.style.display = 'none';
-        grabRing.visible = false;
-        showObjective('you walked off the belt line — the itamae takes the plates back.', 2600);
-      }
-
       const t = performance.now() / 1000;
+      if (st.active && (input.consumeEscape() || hero.group.position.distanceTo(station) > 3.2)) leaveBelt(false);
+      if (st.active) {
+        // Frame the actual grab point above the east rim, clear of the player's head.
+        input.camDX = input.camDY = 0;
+        camera.position.set(5.55, 4.8, .5);
+        camera.lookAt(3.25, 1.1, .5);
+      } else {
+        followCam.update(dt, hero.group.position);
+        pickups.update(dt, hero.group.position);
+      }
+
+      let crossing = null;
+      const beltSpeed = st.active ? st.beltSpeed + st.round * .09 : .28;
+      for (const pg of beltPlates) {
+        const data = pg.userData;
+        data.t = (data.t + dt * beltSpeed) % (Math.PI * 2);
+        pg.position.set(Math.cos(data.t) * radiusX, 1.09, Math.sin(data.t) * radiusZ);
+        pg.rotation.y = -data.t;
+        data.glaze.emissiveIntensity = st.active && data.type === st.order.key ? .68 + Math.sin(t * 5) * .22 : 0;
+        if (pg.position.distanceToSquared(grabRing.position) < .76 ** 2) crossing = data;
+      }
+      if (st.active) {
+        st.cooldown -= dt;
+        if (lastGrab !== crossing) lastGrab = null;
+        const match = !!crossing && !lastGrab && crossing.type === st.order.key;
+        if (ready !== match) {
+          ready = match;
+          grabRing.material.color.setHex(ready ? 0x44ff8a : 0xffcf65);
+          grab.style.background = ready ? '#5cf591' : '#ffd38b';
+          grab.textContent = ready ? 'Grab!' : touch ? 'Grab' : 'E · Grab';
+        }
+        const pressed = input.consumeInteract() || grabPressed;
+        grabPressed = false;
+        if (pressed && !lastGrab && st.cooldown <= 0) {
+          if (!crossing) {
+            showObjective('Wait for ' + st.order.label + ' to enter the ring', 700);
+          } else {
+            if (match) sfxChime();
+            st.score = Math.max(0, st.score + (match ? 20 : -5));
+            st.round++;
+            st.cooldown = .32;
+            // Never count a second press on the same physical plate.
+            lastGrab = crossing;
+            if (st.round === 5) finishOrders();
+            else {
+              nextOrder();
+              showObjective((match ? '+$20' : 'Wrong plate · −$5') + '   Next · ' + st.order.label, 800);
+            }
+          }
+        }
+      } else if (!player.frozen && !dialogue.active) {
+        const near = interactions.nearest(hero.group.position);
+        prompt.classList.toggle('hidden', !near);
+        if (near && prompt.dataset.yogi !== near.label) {
+          prompt.dataset.yogi = near.label;
+          prompt.textContent = (touch ? 'Tap · ' : 'E · ') + near.label;
+        }
+        if (input.consumeInteract() && near) {
+          if (near.once) near.done = true;
+          prompt.classList.add('hidden');
+          near.action();
+        }
+      } else prompt.classList.add('hidden');
+
       for (const v of visitors) v.animateIdle(t);
       neon.material.opacity = 0.85 + Math.sin(t * 5.2) * 0.15;
+    },
+    dispose() {
+      disposed = true;
+      clearTimeout(kaylaText);
+      clearTimeout(oliviaText);
+      clearTimeout(jimText);
+      guide.clear();
+      guide.edgeEl?.remove();
+      delete prompt.dataset.yogi;
+      document.body.classList.remove('at-belt');
+      beltStyle.remove();
+      hud.remove();
     },
   };
 }

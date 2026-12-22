@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { batchClubMeshes, clubDancer, clubControls, clearClubView } from './echostage.js';
+import { surface } from '../engine/finish.js';
 import { inventory, makeCameraMesh, makeRecordMesh } from '../engine/collectibles.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { phoneText, FollowCam, PlayerController, Interactions, showObjective, setObjective, Pickups } from '../engine/core.js';
@@ -13,33 +15,58 @@ export async function miamiScene(game) {
 
   scene.background = new THREE.Color(0x05060e);
   scene.fog = new THREE.Fog(0x120620, 11, 38);
-  scene.add(new THREE.AmbientLight(0x8a4aaa, 1.5));
-  // neon wash lights — the club's signature saturated glow bouncing off every surface
-  for (const [wx, wz, wc] of [[-8, -5, 0xff2a68], [8, -5, 0x8838ff], [-8, 6, 0xff2a68], [8, 6, 0x30c8ff], [0, 0, 0xff60a8]]) {
-    const wash = new THREE.PointLight(wc, 40, 18, 1.4);
-    wash.position.set(wx, 3.4, wz);
+  scene.add(new THREE.AmbientLight(0xba92df, 1.35));
+  for (const [x, color] of [[-6, 0xff4586], [6, 0x37beff]]) {
+    const wash = new THREE.PointLight(color, 62, 19, 1.55);
+    wash.position.set(x, 4.4, -1);
     scene.add(wash);
+  }
+  const fittings = new THREE.Group();
+  scene.add(fittings);
+  function panel(w, h, depth, x, y, z, material) {
+    const piece = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), material);
+    piece.position.set(x, y, z);
+    fittings.add(piece);
+    return piece;
   }
 
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
   const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
 
-  // club floor: glossy dark with reflection-ish shine
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 22), new THREE.MeshStandardMaterial({ color: 0x232030, roughness: 0.6, metalness: 0.1 }));
+  const rose = glow(0xff388c), blue = glow(0x4ad6ff), brass = mat(0xc7915d);
+  // Brass-edged wall panels frame the stage like a stepped Art Deco proscenium.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const x = side * (8.23 + 0.57 * i);
+      const h = 6 - i * 0.55;
+      panel(0.49, h, 0.24, x, h / 2, -10.46, mat(0x392a54));
+      panel(0.045, h, 0.06, x - side * 0.2, h / 2, -10.31, brass);
+      panel(0.5, 0.08, 0.26, x, h, -10.46, i % 2 ? blue : rose);
+    }
+    for (let i = 0; i < 12; i++) {
+      const z = -9.9 + i * 1.8;
+      panel(0.1, 6.8, 0.08, side * 14.72, 3.4, z, brass);
+      panel(0.12, 2.3, 0.05, side * 14.7, 2, z + 0.14, side > 0 ? blue : rose);
+    }
+  }
+
+  // Polished stone apron and dark lacquer dance floor.
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 22), new THREE.MeshStandardMaterial({ color: 0x726082, map: surface('terrazzo_tiles', 10, 7), roughness: 0.35, metalness: 0.18 }));
+  floor.position.y = -0.1;
   floor.receiveShadow = true;
   scene.add(floor);
   // dark inset dance-floor panel with a thin neon border — no tile grid,
   // the real club floor is glossy black that mirrors the lights
-  const inset = new THREE.Mesh(new THREE.BoxGeometry(15, 0.05, 9.5), new THREE.MeshStandardMaterial({ color: 0x181424, roughness: 0.58, metalness: 0.12 }));
-  inset.position.set(0, 0.12, 1.5);
+  const inset = new THREE.Mesh(new THREE.BoxGeometry(15, 0.05, 9.5), new THREE.MeshStandardMaterial({ color: 0x4d345d, map: surface('wood_floor', 4.5, 3), roughness: 0.28, metalness: 0.18 }));
+  inset.position.set(0, -0.019, 1.5);
   scene.add(inset);
   const borderMat = new THREE.MeshBasicMaterial({ color: 0xff2a8a });
   for (const [bw, bd, bx, bz] of [[15, 0.06, 0, -3.25], [15, 0.06, 0, 6.25], [0.06, 9.5, -7.5, 1.5], [0.06, 9.5, 7.5, 1.5]]) {
     const strip = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.05, bd), borderMat);
-    strip.position.set(bx, 0.15, bz);
-    scene.add(strip);
+    strip.position.set(bx, 0, bz);
+    fittings.add(strip);
   }
-  const tiles = [];
+  inset.receiveShadow = true;
   // walls
   for (const [w, h, d, x, z] of [
     [30, 7, 0.4, 0, -11], [30, 7, 0.4, 0, 11], [0.4, 7, 22, -15, 0], [0.4, 7, 22, 15, 0],
@@ -53,15 +80,96 @@ export async function miamiScene(game) {
     { minX: -15.4, maxX: -14.9, minZ: -11.4, maxZ: 11.4 }, { minX: 14.9, maxX: 15.4, minZ: -11.4, maxZ: 11.4 },
   ];
 
-  // LED wall behind the dj/dance platform: animated color bars
-  const ledCanvas = document.createElement('canvas');
-  ledCanvas.width = 256; ledCanvas.height = 96;
-  const ledCtx = ledCanvas.getContext('2d');
-  const ledTex = new THREE.CanvasTexture(ledCanvas);
-  ledTex.colorSpace = THREE.SRGBColorSpace;
-  const ledWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), new THREE.MeshBasicMaterial({ map: ledTex }));
-  ledWall.position.set(0, 3.2, -10.7);
+  // A Miami sunset cut into horizontal LED bands. Draw the artwork once and
+  // animate only the light level. The floor uses a softened vertical reflection.
+  const mural = document.createElement('canvas');
+  mural.width = 1024; mural.height = 320;
+  const ctx = mural.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 320);
+  sky.addColorStop(0, '#160939');
+  sky.addColorStop(0.47, '#8032ba');
+  sky.addColorStop(0.79, '#f14395');
+  sky.addColorStop(1, '#221249');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1024, 320);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(512, 166, 147, 0, Math.PI * 2);
+  ctx.clip();
+  const sun = ctx.createLinearGradient(0, 20, 0, 260);
+  sun.addColorStop(0, '#fffbb1');
+  sun.addColorStop(0.5, '#ff9a61');
+  sun.addColorStop(1, '#ff297d');
+  ctx.fillStyle = sun;
+  for (let i = 0; i < 17; i++) ctx.fillRect(350, i * 18, 324, Math.min(18, 24 - i));
+  ctx.restore();
+  for (let x = 0; x < 1024; x += 16) {
+    const y = 249 - Math.abs(Math.cos(x * 0.15)) * (Math.abs(x - 512) / 6 + 14);
+    ctx.fillStyle = '#180f36';
+    ctx.fillRect(x, y, 17, 320 - y);
+    ctx.fillStyle = '#ffbe86';
+    for (let w = 0; w < 4; w++) ctx.fillRect(x + 3, y + 5 + w * 8, 5, 2);
+  }
+  for (const x of [50, 169, 288, 744, 900, 1000]) {
+    ctx.save();
+    ctx.translate(x, 310);
+    ctx.scale(x > 512 ? -1 : 1, 1);
+    ctx.rotate(Math.cos(x) * 0.13);
+    const height = 210 + 33 * Math.sin(x);
+    ctx.strokeStyle = ctx.fillStyle = '#0e0827';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-8, -120, 18, -height);
+    ctx.stroke();
+    ctx.translate(18, -height);
+    for (let i = 0; i < 10; i++) {
+      ctx.rotate(Math.PI * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(38, -35, 90, 19);
+      ctx.quadraticCurveTo(42, 0, 0, 0);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.fillStyle = '#150f32';
+  ctx.fillRect(0, 262, 1024, 58);
+  ctx.strokeStyle = '#48c8ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = -500; x < 1600; x += 60) {
+    ctx.moveTo(512 + (x - 512) * 0.45, 262);
+    ctx.lineTo(x, 320);
+  }
+  for (const y of [262, 268, 277, 291, 313]) {
+    ctx.moveTo(0, y); ctx.lineTo(1024, y);
+  }
+  ctx.stroke();
+  const wallMap = new THREE.CanvasTexture(mural);
+  wallMap.colorSpace = THREE.SRGBColorSpace;
+  const ledWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), new THREE.MeshBasicMaterial({ map: wallMap }));
+  ledWall.position.set(0, 3.15, -10.7);
   scene.add(ledWall);
+  const reflected = document.createElement('canvas');
+  reflected.width = 256; reflected.height = 128;
+  const reflection = reflected.getContext('2d');
+  reflection.filter = 'blur(5px)';
+  reflection.drawImage(mural, 0, 0, 256, 128);
+  const falloff = reflection.createLinearGradient(0, 0, 0, 128);
+  falloff.addColorStop(0, 'transparent');
+  falloff.addColorStop(1, 'white');
+  reflection.globalCompositeOperation = 'destination-in';
+  reflection.fillStyle = falloff;
+  reflection.fillRect(0, 0, 256, 128);
+  const reflectedMap = new THREE.CanvasTexture(reflected);
+  reflectedMap.colorSpace = THREE.SRGBColorSpace;
+  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(15, 9.5), new THREE.MeshBasicMaterial({
+    map: reflectedMap, transparent: true, depthWrite: false, side: THREE.BackSide, opacity: 0.27, blending: THREE.AdditiveBlending,
+  }));
+  sheen.rotation.x = Math.PI / 2;
+  sheen.position.set(0, 0.009, 1.5);
+  scene.add(sheen);
 
   // E11EVEN neon sign over the wall
   const signC = document.createElement('canvas');
@@ -86,28 +194,29 @@ export async function miamiScene(game) {
   oc.font = 'bold 64px Arial'; oc.textAlign = 'center';
   oc.shadowColor = '#40e8ff'; oc.shadowBlur = 26;
   oc.fillStyle = '#a8f0ff';
-  oc.fillText('OPEN 24 HOURS', 256, 84);
+  oc.fillText('OPEN 24 HOURS', 256, 84, 470);
   const openT = new THREE.CanvasTexture(openC);
   openT.colorSpace = THREE.SRGBColorSpace;
   const openSign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: openT, transparent: true }));
-  openSign.position.set(0, 5.4, 10.6);
+  openSign.position.set(0, 2.65, 10.6);
   openSign.rotation.y = Math.PI;
   scene.add(openSign);
   // bottle service sparklers at the vip booths — the theatrical presentation
   const sparklers = [];
-  for (const [sx2, sz2] of [[-13.2, -6], [13.2, 2], [13.2, 7.5]]) {
-    const burst = new THREE.Group();
-    for (let sp2 = 0; sp2 < 8; sp2++) {
-      const spark = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.3), new THREE.MeshBasicMaterial({ color: 0xffd870, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      spark.rotation.z = (sp2 / 8) * Math.PI * 2;
-      spark.position.y = 0.15;
-      burst.add(spark);
-    }
-    burst.position.set(sx2, 1.15, sz2);
+  const sparkPoints = [];
+  for (let i = 0; i < 16; i++) {
+    const angle = i * Math.PI / 8;
+    sparkPoints.push(0, 0, 0, Math.cos(angle) * 0.16, 0.19 + Math.sin(angle) * 0.16, Math.sin(angle * 3) * 0.1);
+  }
+  const sparkGeometry = new THREE.BufferGeometry();
+  sparkGeometry.setAttribute('position', new THREE.Float32BufferAttribute(sparkPoints, 3));
+  const sparkMaterial = new THREE.LineBasicMaterial({ color: 0xffdf80, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  for (const [x, z] of [[-12.2, -5.82], [12.2, -6.18], [-12.2, 2.18]]) {
+    const burst = new THREE.LineSegments(sparkGeometry, sparkMaterial);
+    burst.position.set(x, 0.95, z);
     scene.add(burst);
     sparklers.push({ grp: burst, off: Math.random() * 5 });
   }
-  window.__e11sparklers = sparklers;
   // dancer podiums — raised platforms with go-go dancers in the corners
   for (const [px2, pz2] of [[-9, -7.5], [9, -7.5]]) {
     const podium = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.5, 12), mat(0x1a1424));
@@ -117,29 +226,23 @@ export async function miamiScene(game) {
     trim.rotation.x = Math.PI / 2;
     trim.position.set(px2, 0.5, pz2);
     scene.add(trim);
-    const dancer = makePerson({ top: 0xff60c0, bottom: 0x302040, skin: 0xd8a878, hair: 0x1a1010, hairStyle: 'long', party: true });
-    dancer.group.position.set(px2, 0.5, pz2);
-    scene.add(dancer.group);
+    const dancer = clubDancer({ top: 0xff60c0, bottom: 0x302040, skin: 0xd8a878, hair: 0x1a1010, hairStyle: 'long' }, 0);
+    dancer.position.set(px2, 0.5, pz2);
+    scene.add(dancer);
     bounds.push({ minX: px2 - 1.0, maxX: px2 + 1.0, minZ: pz2 - 1.0, maxZ: pz2 + 1.0 });
   }
 
-  // volumetric light shafts: translucent additive cones catching the club haze
-  for (const [sx, sz, col] of [[-4, -6, 0xff50c0], [4, -6, 0x40c0ff], [0, -10, 0xffe080], [-7, -2, 0x9060ff], [7, -2, 0x50ffc0]]) {
-    const shaftMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.02, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const shaft = new THREE.Mesh(new THREE.ConeGeometry(1.0, 9, 12, 1, true), shaftMat);
-    shaft.position.set(sx, 6.4, sz);
-    scene.add(shaft);
-  }
   // laser beams: thin emissive planes sweeping
   const lasers = [];
   const laserColors = [0x20ff80, 0xff2060, 0x20c0ff, 0xffe020];
   for (let i = 0; i < 8; i++) {
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 14), new THREE.MeshBasicMaterial({
-      color: laserColors[i % 4], transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.025, 15, 4, 1, true).translate(0, -7.5, 0), new THREE.MeshBasicMaterial({
+      color: laserColors[i % 4], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
-    beam.position.set(-10 + i * 2.8, 4.5, -8);
+    beam.position.set(-10 + i * 2.8, 6.5, -7);
     beam.rotation.z = 0.5 - i * 0.14;
-    beam.rotation.x = 0.6;
+    beam.rotation.order = 'YXZ';
+    beam.rotation.x = -1.31;
     scene.add(beam);
     lasers.push(beam);
   }
@@ -147,13 +250,15 @@ export async function miamiScene(game) {
   // moving head spotlights on truss
   const truss = new THREE.Mesh(new THREE.BoxGeometry(24, 0.25, 0.25), mat(0x2a2a32));
   truss.position.set(0, 6.4, -2);
-  scene.add(truss);
+  fittings.add(truss);
   const heads = [];
   const spotColors = [0xff2a8a, 0x20c0ff, 0x9a40ff, 0x20ff80];
   for (let i = 0; i < 4; i++) {
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.35, 0.3), mat(0x1a1a22));
     head.position.set(-9 + i * 6, 6.1, -2);
-    scene.add(head);
+    fittings.add(head);
+    panel(0.26, 0.04, 0.26, head.position.x, 5.92, -2, glow(spotColors[i]));
+    if (window.__lowPower || i === 0 || i === 3) continue;
     const sp = new THREE.SpotLight(spotColors[i], 60, 22, 0.5, 0.4);
     sp.position.copy(head.position);
     sp.target.position.set(-9 + i * 6, 0, 2);
@@ -165,27 +270,26 @@ export async function miamiScene(game) {
   // bar along the right wall with neon underglow
   const bar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 10), mat(0x14101e));
   bar.position.set(13.8, 0.55, 2);
-  scene.add(bar);
+  fittings.add(bar);
   bounds.push({ minX: 13.1, maxX: 14.5, minZ: -3, maxZ: 7 });
   const barGlow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 10), glow(0x20c0ff));
   barGlow.position.set(13.15, 0.2, 2);
-  scene.add(barGlow);
+  fittings.add(barGlow);
   // bottles shelf glow
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, 8), mat(0x0c0a14));
   shelf.position.set(14.8, 2.4, 2);
-  scene.add(shelf);
+  fittings.add(shelf);
+  panel(1.4, 0.08, 10.1, 13.8, 1.1, 2, brass);
+  for (const y of [1.37, 2.27]) {
+    panel(0.48, 0.07, 8, 14.42, y, 2, brass);
+    panel(0.03, 0.035, 8, 14.16, y, 2, blue);
+  }
   for (let b = 0; b < 14; b++) {
     const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6), glow([0xff9040, 0x40ff90, 0xff4090, 0x4090ff][b % 4]));
-    bot.position.set(14.7, 1.6 + Math.floor(b / 7) * 0.9, -1 + (b % 7) * 1.0);
-    scene.add(bot);
-  }
-
-  // vip booths left wall with little tables
-  for (let i = 0; i < 3; i++) {
-    const boothSeat = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 2.6), mat(0x2a1030));
-    boothSeat.position.set(-14, 0.45, -5 + i * 4.5);
-    scene.add(boothSeat);
-    bounds.push({ minX: -14.6, maxX: -13.4, minZ: -6.3 + i * 4.5, maxZ: -3.7 + i * 4.5 });
+    bot.position.set(14.38, 1.6 + Math.floor(b / 7) * 0.9, -1 + (b % 7) * 1.0);
+    fittings.add(bot);
+    panel(0.06, 0.14, 0.06, 14.38, bot.position.y + 0.23, bot.position.z, bot.material);
+    panel(0.015, 0.12, 0.1, 14.32, bot.position.y, bot.position.z, mat(0xfcdeb1));
   }
 
   // crowd: npcs dancing in place all over the floor
@@ -200,18 +304,19 @@ export async function miamiScene(game) {
     { top: 0x40c0c0, bottom: 0x1c1c24, skin: 0xe8c098, hair: 0x6a4a26, hairStyle: 'long' },
     { top: 0xc0c0c8, bottom: 0x222230, skin: 0xd0a080, hair: 0x3a2a1a, hairStyle: 'short' },
   ];
+  const dancers = looks.map((look, i) => clubDancer({ ...look, outfit: 'tee' }, i % 3));
   for (let i = 0; i < 12; i++) {
-    const n = makePerson({ ...looks[i % looks.length], outfit: 'tee', party: true });
+    const group = dancers[i % dancers.length].clone();
     const a = (i / 12) * Math.PI * 2;
     const rx = Math.cos(a) * (4.5 + (i % 3)), rz = Math.sin(a) * 3.5 + 1;
-    n.group.position.set(rx, 0, rz);
-    n.group.rotation.y = Math.atan2(rx - 0, rz - (-4.5)) + Math.PI + (Math.random() - 0.5) * 0.4;
-    scene.add(n.group);
-    crowd.push({ p: n, phase: Math.random() * 6.28, rate: 1.6 + Math.random() * 1.2, armsUp: Math.random() < 0.45, sway: Math.random() < 0.3 });
+    group.position.set(rx, 0, rz);
+    group.rotation.y = Math.atan2(rx - 0, rz - (-4.5)) + Math.PI + (Math.random() - 0.5) * 0.4;
+    scene.add(group);
+    crowd.push({ group, phase: Math.random() * 6.28, rate: 1.6 + Math.random() * 1.2 });
   }
 
   // confetti particles floating down constantly
-  const confettiCount = 300;
+  const confettiCount = window.__lowPower ? 130 : 300;
   const confettiGeo = new THREE.BufferGeometry();
   const cPos = new Float32Array(confettiCount * 3);
   const cCol = new Float32Array(confettiCount * 3);
@@ -228,20 +333,10 @@ export async function miamiScene(game) {
   const confetti = new THREE.Points(confettiGeo, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.9 }));
   scene.add(confetti);
 
-  // haze: soft purple fog light in the middle
-  const haze = new THREE.PointLight(0x8a30c0, 20, 24);
-  haze.position.set(0, 4, 0);
-  scene.add(haze);
-  const pinkWash = new THREE.PointLight(0xff2a8a, 14, 18);
-  pinkWash.position.set(-6, 3.5, -6);
-  scene.add(pinkWash);
-  const cyanWash = new THREE.PointLight(0x20c0ff, 14, 18);
-  cyanWash.position.set(7, 3.5, -4);
-  scene.add(cyanWash);
-
   // olivia on the stage — the reward dance
   const olivia = makePerson({ photo: faces.olivia, outfit: 'dress', top: 0xff2a8a, bottom: 0x1a1a22, hair: 0x16100e, hairStyle: 'long', skin: 0xe8c098, name: 'Olivia', ...playerIdentity(faces) });
   olivia.group.position.set(0, 0, 2.5);
+  olivia.group.rotation.y = window.__playerFacing = Math.PI;
   scene.add(olivia.group);
 
   // the philly fam cheering at the front of the stage
@@ -252,29 +347,32 @@ export async function miamiScene(game) {
   ];
   const fam = [];
   famLooks.forEach((look, i) => {
-    const f = makePerson({ ...look, party: true });
-    f.group.position.set(-2 + i * 2, 0, -1.2);
-    f.group.rotation.y = Math.PI;
-    scene.add(f.group);
-    fam.push({ p: f, phase: i });
+    const group = clubDancer(look, i);
+    group.position.set(-3.6 + i * 3.6, 0, i === 1 ? -2.2 : -1.2);
+    group.rotation.y = i === 1 ? Math.PI : -Math.sign(group.position.x) * 0.8;
+    scene.add(group);
+    fam.push({ group, phase: i, y: i === 1 ? 0.55 : 0 });
   });
 
   const chatter = makeChatter(scene, crowd, ['🎵','💃','🕺','🍹','✨']);
   const player = new PlayerController(olivia, input, bounds);
   const followCam = new FollowCam(camera);
-  followCam.setRoom(-14, 14, -9.5, 9.5, 6.5);
+  followCam.setRoom(-14.5, 14.5, -10.5, 10.5, 3.85);
   followCam.snap(olivia.group.position, olivia.group.rotation.y);
-  camera.position.set(0, 3.2, 4);
-  camera.lookAt(0, 1, -4.5);
+  camera.position.copy(followCam.pos);
+  camera.lookAt(0, 1.8, 2.5);
 
-  // intro dialogue
-  setTimeout(async () => {
+  let disposed = false, intro = true;
+  const introTimer = setTimeout(async () => {
+    if (disposed) return;
     await dialogue.play([
       { speaker: 'Olivia', text: 'Eleven. Miami. Every tooth clean, the whole philly fam here — this is the best night of my life.' },
       { speaker: 'The Fam', text: 'OLIVIA! OLIVIA! OLIVIA!' },
     ]);
+    if (disposed) return;
+    intro = false;
     try { localStorage.setItem('cp-done-miami', '1'); } catch {}
-    showObjective('🎉 You did it — Olivia dances at E11EVEN. Carty Party: A MoCo Holiday — bonus scene complete!', 8000);
+    showObjective('🎉 You did it — Olivia dances at E11EVEN. Carty Party: A MoCo Holiday — bonus scene complete!', 3200);
   }, 700);
 
   let t = 0;
@@ -284,7 +382,7 @@ export async function miamiScene(game) {
   const railMat = new THREE.MeshBasicMaterial({ color: 0xff2a8a });
   function mezzanine(len, x, z, ry) {
     const grp = new THREE.Group();
-    grp.position.set(x, 0, z);
+    grp.position.set(x, 1.1, z);
     grp.rotation.y = ry;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 0.25, 2.6), mezzMat);
     deck.position.y = 3.3;
@@ -305,22 +403,17 @@ export async function miamiScene(game) {
       post.position.set(px, 3.9, 1.15);
       grp.add(post);
     }
-    // support columns to the floor
-    for (const cx of [-len / 2 + 0.5, 0, len / 2 - 0.5]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.3, 10), mezzMat);
-      col.position.set(cx, 1.65, 1.0);
-      grp.add(col);
-    }
-    // vip silhouettes leaning on the rail
-    for (let vx = -len / 2 + 1.2; vx < len / 2 - 0.6; vx += 2.2) {
-      const vip = makePerson({ party: true, outfit: 'tee', skin: [0xe8c098, 0x8a5a3a, 0xd8a878][Math.floor(Math.random() * 3)], hair: 0x16100e, hairStyle: Math.random() > 0.5 ? 'long' : 'short', top: [0xff4080, 0x20c0ff, 0xc0c0c8, 0x9a40ff][Math.floor(Math.random() * 4)], bottom: 0x1a1a22 });
-      vip.group.position.set(vx + (Math.random() - 0.5) * 0.5, 3.42, 0.5 + Math.random() * 0.4);
-      vip.group.rotation.y = Math.PI + (Math.random() - 0.5) * 0.6;
-      grp.add(vip.group);
+    // Keep guests above the rail, facing the floor.
+    let seat = 0;
+    for (let vx = -len / 2 + 1.6; vx < len / 2 - 0.6; vx += window.__lowPower ? 4.5 : 2.9) {
+      const vip = dancers[seat++ % dancers.length].clone();
+      vip.position.set(vx, 3.42, 0.55 + Math.random() * 0.32);
+      vip.rotation.y = (Math.random() - 0.5) * 0.6;
+      grp.add(vip);
     }
     scene.add(grp);
   }
-  mezzanine(28, 0, -9.9, 0);          // behind the stage
+  mezzanine(25, 0, 9.6, Math.PI);
   mezzanine(20, -13.9, 0, Math.PI / 2);   // left wall
   mezzanine(20, 13.9, 0, -Math.PI / 2);   // right wall
 
@@ -353,8 +446,11 @@ export async function miamiScene(game) {
   const stageSpot = new THREE.SpotLight(0xff4a9a, 90, 16, 0.4, 0.5);
   stageSpot.position.set(0, 6.4, -2.5);
   stageSpot.target.position.set(0, 1.2, -4.5);
-  scene.add(stageSpot);
-  scene.add(stageSpot.target);
+  if (!window.__lowPower) {
+    scene.add(stageSpot);
+    scene.add(stageSpot.target);
+  }
+  bounds.push({ minX: 0.84, maxX: 0.96, minZ: -4.56, maxZ: -4.44, tall: true });
   scene.add(stage);
 
   // --- realism pass: ceiling, truss rigs, VIP booths, bottle service, DJ booth ---
@@ -366,11 +462,12 @@ export async function miamiScene(game) {
   for (const tz of [-7, -3, 1, 5]) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(26, 0.22, 0.22), trussMat);
     bar.position.set(0, 6.6, tz);
-    scene.add(bar);
+    fittings.add(bar);
     for (const cx of [-10, -5, 0, 5, 10]) {
       const can = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.42, 8), mat(0x22222c));
       can.position.set(cx, 6.35, tz);
-      scene.add(can);
+      fittings.add(can);
+      panel(0.22, 0.035, 0.22, cx, 6.13, tz, cx % 10 ? blue : rose);
     }
   }
   // VIP booths along side walls: couches + tables with glowing bottles
@@ -405,15 +502,21 @@ export async function miamiScene(game) {
     const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xb8c0cc, roughness: 0.25, metalness: 0.9 }));
     bucket.position.set(0.32, 0.6, 1.1);
     grp.add(bucket);
-    scene.add(grp);
-    const pad = Math.abs(x) > 12 ? { minX: x - 2.4, maxX: x + 2.4, minZ: z - 1.9, maxZ: z + 1.9 } : null;
-    if (pad) bounds.push(pad);
+    // Vertical channels and a brass toe kick on each banquette.
+    for (let i = -6; i <= 6; i++) {
+      const channel = new THREE.Mesh(new THREE.CylinderGeometry(0.117, 0.117, 0.53, 8), mat(0x952351));
+      channel.position.set(i * 0.24, 0.92, -0.29);
+      grp.add(channel);
+    }
+    const toe = new THREE.Mesh(new THREE.BoxGeometry(3.21, 0.065, 1.12), brass);
+    toe.position.y = 0.08;
+    grp.add(toe);
+    fittings.add(grp);
+    bounds.push({ minX: x - 1.7, maxX: x + 1.7, minZ: z - 1.62, maxZ: z + 1.62 });
   }
   vipBooth(-13.2, -6, Math.PI / 2);
   vipBooth(-13.2, 2, Math.PI / 2);
   vipBooth(13.2, -6, -Math.PI / 2);
-  vipBooth(13.2, 2, -Math.PI / 2);
-  vipBooth(13.2, 7.5, -Math.PI / 2);
   vipBooth(-13.2, 7.5, Math.PI / 2);
   // DJ booth center-back on the platform: decks, mixer, dj figure nodding
   const djBooth = new THREE.Group();
@@ -432,7 +535,13 @@ export async function miamiScene(game) {
   const mixer = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.55), mat(0x1c1c26));
   mixer.position.set(0, 0.93, 0);
   djBooth.add(mixer);
-  scene.add(djBooth);
+  panel(3.6, 0.55, 2.35, 0, 0.275, -9.15, mat(0x281a44));
+  panel(3.58, 0.045, 0.06, 0, 0.48, -7.97, rose);
+  for (let i = -3; i <= 3; i++) {
+    panel(0.026, 0.03, 0.36, i * 0.065, 1.52, -8.6, brass);
+    panel(0.044, 0.052, 0.045, i * 0.065, 1.55, -8.6 + Math.sin(i) * 0.11, blue);
+  }
+  fittings.add(djBooth);
   const djChar = makePerson({ skin: 0xc98d64, hair: 0x14100c, hairStyle: 'short', top: 0x101010, bottom: 0x181818, height: 1.0 });
   djChar.group.position.set(0, 0.55, -9.3);
   scene.add(djChar.group);
@@ -440,7 +549,7 @@ export async function miamiScene(game) {
   headphones.position.set(0, 0.55 + 1.72 * 0.95, -9.3);
   headphones.rotation.z = Math.PI;
   scene.add(headphones);
-  bounds.push({ minX: -1.8, maxX: 1.8, minZ: -9.6, maxZ: -8.0 });
+  bounds.push({ minX: -1.8, maxX: 1.8, minZ: -10.9, maxZ: -8.0 });
   // light shafts: big soft additive cones under the moving heads for haze volume
   const shafts = [];
   for (let i = 0; i < 4; i++) {
@@ -448,7 +557,8 @@ export async function miamiScene(game) {
       new THREE.ConeGeometry(1.6, 6, 12, 1, true),
       new THREE.MeshBasicMaterial({ color: [0xff2a8a, 0x20c0ff, 0x9a40ff, 0x20ff80][i], transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
     );
-    cone.position.set(-6 + i * 4, 3.8, -2);
+    cone.geometry.translate(0, -3, 0);
+    cone.position.set(-9 + i * 6, 5.93, -2);
     scene.add(cone);
     shafts.push(cone);
   }
@@ -456,8 +566,8 @@ export async function miamiScene(game) {
   // collectibles hidden in this scene too
   const pickups = new Pickups(scene);
   const inv = inventory();
-  pickups.add(makeCameraMesh(), -11, 5.5, 'camera-miami', (id) => { inv.cameras++; showObjective('📷 vintage camera for Stacy!', 2500); });
-  pickups.add(makeRecordMesh(), 11.5, 6, 'record-miami', (id) => { inv.records++; showObjective('🎵 vinyl record — new sound unlocked!', 2500); });
+  pickups.add(makeCameraMesh(), -10, 5.5, 'camera-miami', (id) => { inv.cameras++; showObjective('📷 vintage camera for Stacy!', 2500); });
+  pickups.add(makeRecordMesh(), 11.2, 5.2, 'record-miami', (id) => { inv.records++; showObjective('🎵 vinyl record — new sound unlocked!', 2500); });
 
   // kitchen pass counter + bathroom sign — anchors for the flavor interactions
 {
@@ -473,24 +583,23 @@ export async function miamiScene(game) {
     lamp.position.set(-0.7 + hi * 0.7, 1.6, 0);
     pass.add(lamp);
   }
-  const heat = new THREE.PointLight(0xff8040, 6, 4);
-  heat.position.set(0, 1.5, 0);
-  pass.add(heat);
-  pass.position.set(-15, 0, 10);
-  pass.rotation.y = Math.PI / 2;
-  scene.add(pass);
-  const brC = document.createElement('canvas'); brC.width = 128; brC.height = 64;
+  pass.position.set(-7.5, 0, 10.3);
+  pass.rotation.y = Math.PI;
+  fittings.add(pass);
+  bounds.push({ minX: -8.75, maxX: -6.25, minZ: 9.9, maxZ: 11 });
+  const brC = document.createElement('canvas'); brC.width = 512; brC.height = 128;
   const brx = brC.getContext('2d');
-  brx.fillStyle = '#101018'; brx.fillRect(0, 0, 128, 64);
-  brx.fillStyle = '#ff6ad5'; brx.font = 'bold 24px Arial'; brx.textAlign = 'center';
-  brx.fillText('RESTROOMS →', 64, 40);
+  brx.fillStyle = '#101018'; brx.fillRect(0, 0, 512, 128);
+  brx.fillStyle = '#ff6ad5'; brx.font = 'bold 54px Arial'; brx.textAlign = 'center';
+  brx.fillText('RESTROOMS →', 256, 82);
   const brT = new THREE.CanvasTexture(brC);
-  const brSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: brT }));
-  brSign.position.set(0, 2.6, 13.5);
+  brT.colorSpace = THREE.SRGBColorSpace;
+  const brSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: brT }));
+  brSign.position.set(4.5, 2.6, 10.7);
   brSign.rotation.y = Math.PI;
   scene.add(brSign);
 }
-
+  batchClubMeshes(fittings);
   const interactions = new Interactions(scene);
   // ===== REAL E11EVEN MATCH: the 24/7 neon signage it is famous for =====
   const e24C = document.createElement('canvas');
@@ -507,16 +616,12 @@ export async function miamiScene(game) {
   const e24T = new THREE.CanvasTexture(e24C);
   e24T.colorSpace = THREE.SRGBColorSpace;
   const e24M = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), new THREE.MeshBasicMaterial({ map: e24T }));
-  e24M.position.set(0, 4.4, -11.5);
+  e24M.position.set(14.5, 3.3, 2);
+  e24M.rotation.y = -Math.PI / 2;
   scene.add(e24M);
-  const e24glow = new THREE.PointLight(0xff2a68, 3.5, 12);
-  e24glow.position.set(0, 4.0, -10.5);
-  scene.add(e24glow);
-
-  // THE DANCE-OFF — follow the moves in time with the bass. 12 rounds, tightening windows.
-  const doff = { active: false, round: 0, hits: 0, need: -1, windowEnd: 0, cooldown: 0 };
+  const doff = { active: false, round: 0, hits: 0, need: -1, remaining: 0, duration: 0 };
   window.__miamiDanceoff = doff;
-  const MOVES = ['wave', 'sway', 'pump', 'spin'];
+  const MOVES = ['Wave', 'Sway', 'Pump', 'Spin'];
   interactions.add({
     pos: new THREE.Vector3(0, 0, 9.5), radius: 2.6, label: 'Open 24 hours',
     action: async () => {
@@ -527,7 +632,7 @@ export async function miamiScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(12, 0, 2), radius: 1.5, label: 'Bottle service',
+    pos: new THREE.Vector3(11, 0, -5.5), radius: 2.1, label: 'Bottle service',
     action: async () => {
       await dialogue.play([
         { speaker: 'Christian', text: 'the sparklers. they bring the bottles out with actual sparklers like a tiny independence day marching through the club.' },
@@ -544,20 +649,11 @@ export async function miamiScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(0, 0, 0), radius: 3.0, label: 'DANCE-OFF!',
-    action: async () => {
-      if (doff.active || doff.cooldown > 0) return;
-      doff.active = true;
-      doff.round = 0;
-      doff.hits = 0;
-      doff.need = -1;
-      doff.cooldown = 20;
-      doff._lastPress = performance.now();
-      setObjective('DANCE-OFF — match the move before the beat drops!', 5000);
-    },
+    pos: new THREE.Vector3(0, 0, 0.65), radius: 3.2, label: 'DANCE-OFF!',
+    action: startDance,
   });
   interactions.add({
-    pos: new THREE.Vector3(-12, 0, -6), radius: 2.6, label: 'The visualizer wall',
+    pos: new THREE.Vector3(-6, 0, -9.3), radius: 2.6, label: 'The visualizer wall',
     action: async () => {
       await dialogue.play([
         { speaker: 'Christian', text: 'The wall is breathing with the bass. Somewhere an engineer is very proud of this wall. Correctly.' },
@@ -589,15 +685,15 @@ export async function miamiScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-13.4, 0, 2), radius: 2.4, label: 'Feel the lasers',
+    pos: new THREE.Vector3(-10.8, 0, 2), radius: 2.4, label: 'Feel the lasers',
     action: async () => {
       await dialogue.play([
         { speaker: 'Olivia', text: 'Careful bronco — you stare into the lasers, the lasers stare back.' },
       ]);
     },
   });
-interactions.add({
-    pos: new THREE.Vector3(13.4, 0, 2), radius: 1.5, label: 'Order a drink',
+  interactions.add({
+    pos: new THREE.Vector3(12.4, 0, 2), radius: 2, label: 'Order a drink',
     action: async () => {
       await dialogue.play([
         { speaker: 'Olivia', text: 'One water please. Hydration is the whole game at Eleven.' },
@@ -606,7 +702,7 @@ interactions.add({
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-15, 0, 10), radius: 2.3, label: 'The kitchen pass',
+    pos: new THREE.Vector3(-7.5, 0, 9.3), radius: 2.3, label: 'The kitchen pass',
     action: async () => {
       await dialogue.play([
         { speaker: 'Christian', text: 'A club kitchen. At 4am they serve actual food. Steak. In a nightclub. Miami does not believe in categories.' },
@@ -614,7 +710,7 @@ interactions.add({
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(0, 0, 12), radius: 2.3, label: 'The bathrooms line',
+    pos: new THREE.Vector3(4.5, 0, 9.6), radius: 2.3, label: 'The bathrooms line',
     action: async () => {
       await dialogue.play([
         { speaker: 'Olivia', text: 'The bathroom line at E11EVEN is its own ecosystem. Friendships form. Marriages end. Time works differently here.' },
@@ -622,7 +718,7 @@ interactions.add({
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(15, 0, -2), radius: 2.3, label: 'The DJ booth',
+    pos: new THREE.Vector3(0, 0, -7.4), radius: 2.3, label: 'The DJ booth',
     action: async () => {
       await dialogue.play([
         { speaker: 'Christian', text: 'The booth at E11EVEN. This man has watched more sunrises than a fisherman. None of them on purpose.' },
@@ -630,47 +726,141 @@ interactions.add({
     },
   });
 
-  // player dance control: press 1-4 for moves (wave / sway / pump / spin)
+  const objective = 'Start a dance-off at the center of the pink floor.';
+  const map = document.getElementById('map-overlay');
+  const paused = () => document.hidden || (map && map.style.display !== 'none');
   window.__danceMoveT = 0;
   window.__danceMove = -1;
-  const dmKeys = (e) => {
-    const n = { '1': 0, '2': 1, '3': 2, '4': 3 }[e.key];
-    if (n !== undefined) { window.__danceMove = n; window.__danceMoveT = performance.now(); }
-  };
-  window.addEventListener('keydown', dmKeys);
-
   window.__sceneHint = 'WASD — dance floor · 1/2/3/4 — dance moves · drag — camera';
 
-  // touch dance-move buttons — keyboard 1-4 is dead on phones
-  const moveBtns = [];
-  {
-    const moves = [['wave', 0], ['sway', 1], ['pump', 2], ['spin', 3]];
-    moves.forEach(([label, n], i) => {
-      const b = document.createElement('div');
-      moveBtns.push(b);
-      b.className = 'scene-dom-extra';
-      b.style.cssText = 'position:fixed;bottom:180px;right:' + (14 + i * 62) + 'px;width:56px;height:40px;border-radius:12px;background:rgba(224,48,138,.55);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;z-index:40;touch-action:none;user-select:none;font-family:Arial,sans-serif;cursor:pointer';
-      b.textContent = label;
-      b.addEventListener('pointerdown', (e) => {
-        window.__danceMove = n; window.__danceMoveT = performance.now();
-        b.style.background = 'rgba(255,214,99,.7)';
-        setTimeout(() => { b.style.background = 'rgba(224,48,138,.55)'; }, 350);
-        e.preventDefault();
-      }, { passive: false });
-      document.body.appendChild(b);
-    });
+  const controlStyle = clubControls();
+  const deck = document.createElement('div');
+  deck.className = 'scene-dom-extra';
+  deck.style.cssText = 'position:fixed;bottom:max(8px,env(safe-area-inset-bottom));right:8px;z-index:42;color:white;background:#110a24eb;border:1px solid #a45083;border-radius:16px;padding:6px;display:none;font:600 14px Arial,sans-serif;';
+  deck.innerHTML = `
+    <div data-round style="display:none;padding:2px 3px 9px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div><strong data-cue style="font-size:21px"></strong><div data-result style="font-size:13px;margin-top:2px"></div></div>
+        <button data-leave style="border:1px solid #87678b;color:white;background:#33243f;border-radius:12px;min-height:44px;padding:0 12px;touch-action:manipulation;cursor:pointer">Leave dance</button>
+      </div>
+      <div style="background:#452449;margin-top:8px"><div data-timer style="height:5px;transform-origin:left;background:#ff78b1"></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+      ${MOVES.map((move, i) => `<button data-move="${i}" style="min-height:46px;min-width:0;font:bold 12px Arial;border-radius:10px;border:1px solid #bc7da8;background:#49254e;color:white;cursor:pointer;touch-action:manipulation"><span style="display:block;font-size:14px">${i + 1}</span>${move}</button>`).join('')}
+    </div>`;
+  document.body.appendChild(deck);
+  const round = deck.querySelector('[data-round]');
+  const cue = deck.querySelector('[data-cue]');
+  const result = deck.querySelector('[data-result]');
+  const timer = deck.querySelector('[data-timer]');
+  const buttons = deck.querySelectorAll('[data-move]');
+  const scales = Array.from({ length: 101 }, (_, i) => 'scaleX(' + i / 100 + ')');
+  let lastScale = -1;
+  function layoutDeck() {
+    controlStyle.media = doff.active ? 'all' : 'not all';
+    deck.classList.toggle('club-panel', doff.active);
+    deck.style.width = doff.active ? 'min(94vw,380px)' : 'clamp(202px,52vw,284px)';
+    deck.style.right = doff.active ? '50%' : '8px';
+    deck.style.transform = doff.active ? 'translateX(50%)' : 'none';
+    round.style.display = doff.active ? 'block' : 'none';
+    for (const button of buttons) button.style.background = '#49254e';
   }
-  setTimeout(() => phoneText('Stacy ❤️', 'come home. the flight is two hours. you can still make the monument. come home'), 19000);
+  layoutDeck();
+
+  function startDance() {
+    if (doff.active || intro || dialogue.active) return;
+    input.consumeEscape();
+    doff.active = true;
+    doff.hits = doff.round = 0;
+    doff.need = -1;
+    doff.remaining = 0;
+    setObjective('Match each move before time runs out.');
+    layoutDeck();
+  }
+  function endDance(completed) {
+    if (!doff.active) return;
+    doff.active = false;
+    doff.need = -1;
+    layoutDeck();
+    input.clear();
+    setObjective(objective);
+    if (!completed) return;
+    const h = doff.hits;
+    player.frozen = true;
+    player.vel.set(0, 0, 0);
+    dialogue.play(h >= 9
+      ? [{ speaker: 'Olivia', text: 'BRONCO. ' + h + ' of 12. The floor is yours. Even the lasers stopped to watch.' }, { speaker: 'Tre', text: 'Philly fam has officially adopted him. There is no paperwork. It just happens.' }]
+      : h >= 5
+        ? [{ speaker: 'Olivia', text: h + ' of 12 — respectable! Miami respects effort almost as much as it respects neon.' }]
+        : [{ speaker: 'Olivia', text: h + ' of 12. Okay bronco. We drill at the swap. Again — feel the bass, BE the bass.' }]).then(() => { player.frozen = false; });
+    if (h >= 9) try { localStorage.setItem('cp-done-miami', '1'); } catch {}
+    setObjective('Dance again at center floor or explore the club.');
+  }
+  function scoreMove(index) {
+    const hit = index === doff.need;
+    if (hit) doff.hits++;
+    buttons[doff.need].style.background = '#49254e';
+    doff.need = -1;
+    doff.round++;
+    doff.remaining = 0.36;
+    cue.textContent = hit ? 'On beat!' : index < 0 ? 'Time up' : 'Miss';
+    cue.style.color = hit ? '#79ffbc' : '#ffaac6';
+    result.textContent = doff.hits + (doff.hits === 1 ? ' hit' : ' hits') + ' · ' + doff.round + ' / 12';
+    timer.style.transform = scales[0];
+    lastScale = -1;
+  }
+  function danceMove(index) {
+    if (dialogue.active || intro || paused() || player.frozen) return;
+    window.__danceMove = index;
+    window.__danceMoveT = performance.now();
+    if (doff.active && doff.need >= 0) scoreMove(index);
+  }
+  function dmKeys(e) {
+    if (!e.repeat && /^[1-4]$/.test(e.key)) danceMove(Number(e.key) - 1);
+  }
+  window.addEventListener('keydown', dmKeys);
+  buttons.forEach((button, i) => button.addEventListener('click', () => danceMove(i)));
+  deck.querySelector('[data-leave]').addEventListener('click', () => endDance(false));
+  function updateDance(dt) {
+    const pos = olivia.group.position;
+    if (input.consumeEscape() || Math.hypot(pos.x, pos.z - 0.65) > 6.8) {
+      endDance(false);
+      return;
+    }
+    doff.remaining -= dt;
+    if (doff.need < 0) {
+      if (doff.remaining > 0) return;
+      if (doff.round === 12) {
+        endDance(true);
+        return;
+      }
+      doff.need = Math.floor(Math.random() * MOVES.length);
+      doff.duration = 1.5 - doff.round * 0.045;
+      doff.remaining = doff.duration;
+      cue.textContent = (doff.need + 1) + ' · ' + MOVES[doff.need];
+      cue.style.color = '#fff';
+      result.textContent = 'Move ' + (doff.round + 1) + ' / 12 · ' + doff.hits + (doff.hits === 1 ? ' hit' : ' hits');
+      buttons[doff.need].style.background = '#af216b';
+    } else if (doff.remaining <= 0) {
+      scoreMove(-1);
+      return;
+    }
+    const scale = Math.ceil(100 * doff.remaining / doff.duration);
+    if (scale !== lastScale) timer.style.transform = scales[scale];
+    lastScale = scale;
+  }
+
+  const phoneTimer = setTimeout(() => phoneText('Stacy ❤️', 'come home. the flight is two hours. you can still make the monument. come home'), 19000);
   // aerial hoop performer — the cirque signature E11EVEN is famous for.
   // a ring hung from the ceiling slowly rotating, with a posed silhouette inside
   const aerialHoop = new THREE.Group();
   const hoopRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 8, 28), new THREE.MeshStandardMaterial({ color: 0xd0d0e0, metalness: 0.8, roughness: 0.3 }));
   aerialHoop.add(hoopRing);
-  const aerialist = makePerson({ top: 0xff40c0, bottom: 0x301040, hair: 0x201018, skin: 0xd0a080, party: true });
-  aerialist.group.scale.setScalar(0.9);
-  aerialist.group.position.set(0, -0.15, 0);
-  aerialist.group.rotation.z = 0.5;
-  aerialHoop.add(aerialist.group);
+  const aerialist = clubDancer({ top: 0xff40c0, bottom: 0x301040, hair: 0x201018, skin: 0xd0a080 }, 0);
+  aerialist.scale.setScalar(0.9);
+  aerialist.position.set(0.32, -0.77, 0);
+  aerialist.rotation.z = 0.5;
+  aerialHoop.add(aerialist);
   // suspension lines up into the dark ceiling
   const ropeMat = mat(0x505060);
   for (const rx of [-0.14, 0.14]) {
@@ -687,51 +877,41 @@ interactions.add({
 
   // confetti drops — E11EVEN blasts confetti over the crowd at peak moments.
   // a rolling burst every ~14s from above the dance floor
-  const burstColors = [0xff40c0, 0x40c0ff, 0xffe040, 0x60ff80, 0xff8040];
-  const burstPieces = [];
-  const burstGeo = new THREE.PlaneGeometry(0.09, 0.06);
-  function burstDrop() {
-    for (let i = 0; i < 40; i++) {
-      const cm = new THREE.Mesh(burstGeo, new THREE.MeshBasicMaterial({ color: burstColors[i % burstColors.length], side: THREE.DoubleSide }));
-      cm.position.set((Math.random() - 0.5) * 8, 6.2 + Math.random(), -4 + (Math.random() - 0.5) * 6);
-      cm.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-      scene.add(cm);
-      burstPieces.push({ m: cm, vy: -(0.5 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 0.5, vz: (Math.random() - 0.5) * 0.5, spin: 2 + Math.random() * 4, life: 9 });
-    }
-  }
+  const burst = new THREE.Points(confettiGeo.clone(), new THREE.PointsMaterial({ size: 0.12, vertexColors: true }));
+  burst.geometry.setDrawRange(0, 40);
+  burst.visible = false;
+  scene.add(burst);
   let burstT = 6;
-
-  setObjective('E11EVEN Miami — hit the dance floor, dance moves on the buttons.');
+  const promptEl = document.getElementById('interact-prompt');
+  const cameraTarget = new THREE.Vector3();
+  let lastPrompt, deckVisible = false;
+  setObjective(objective);
   return {
     update(dt) {
-      window.__sceneHooks = { interactions, player, christian: olivia, self: this };
+      if (window.__sceneHooks?.self !== this) window.__sceneHooks = { interactions, player, christian: olivia, self: this };
+      if (paused()) return;
       t += dt;
       // aerial hoops sway + rotate slowly like real circus rigging
       aerialHoop.rotation.y += dt * 0.35;
       aerialHoop.rotation.z = Math.sin(t * 0.5) * 0.09;
       hoop2.rotation.y -= dt * 0.28;
       hoop2.rotation.z = Math.sin(t * 0.42 + 2) * 0.08;
-      // confetti lifecycle: flutter down, fade out at the floor, then the next drop
       burstT -= dt;
-      if (burstT <= 0) { burstDrop(); burstT = 14; }
-      for (let i = burstPieces.length - 1; i >= 0; i--) {
-        const c = burstPieces[i];
-        c.life -= dt;
-        c.m.position.y += c.vy * dt;
-        c.m.position.x += c.vx * dt + Math.sin(t * 3 + i) * dt * 0.35;
-        c.m.position.z += c.vz * dt;
-        c.m.rotation.x += c.spin * dt;
-        c.m.rotation.z += c.spin * 0.7 * dt;
-        if (c.m.position.y < 0.03 || c.life <= 0) {
-          scene.remove(c.m);
-          burstPieces.splice(i, 1);
+      if (burstT <= 0) burstT = 14;
+      burst.visible = burstT > 7;
+      if (burst.visible) {
+        const elapsed = 14 - burstT;
+        const points = burst.geometry.attributes.position;
+        for (let i = 0; i < 40; i++) {
+          points.setXYZ(i, Math.sin(i * 8.4) * 4 + Math.sin(t + i), 6.6 - elapsed * (1 + i % 4 * 0.14), -4 + Math.cos(i * 5.3) * 3);
         }
+        points.needsUpdate = true;
       }
 
       // the player controls olivia — wasd/joystick walks her around the club
       player.update(dt);
       // sparklers flicker in waves — bottle service runs all night
-      for (const sk of (window.__e11sparklers || [])) {
+      for (const sk of sparklers) {
         const cyc2 = (t + sk.off) % 6;
         sk.grp.visible = cyc2 < 1.4;
         if (sk.grp.visible) {
@@ -743,100 +923,30 @@ interactions.add({
       // ambient crowd murmur under the music
       if (!this._amb) { try { this._amb = positionalLoop({ type: 'noise', freq: 260, x: 0, z: 0, maxDist: 30, gain: 0.05, rate: 4 }); } catch {} }
       if (this._amb) this._amb.update(player.person.group.position.x, player.person.group.position.z);
-      // interaction prompts (bar etc.)
-      const nearI = interactions.nearest(olivia.group.position);
-      const promptEl = document.getElementById('interact-prompt');
-      if (nearI && !player.frozen) {
-        promptEl.textContent = 'E — ' + nearI.label;
-        promptEl.classList.remove('hidden');
-      } else if (promptEl) {
-        promptEl.classList.add('hidden');
+      const pos = olivia.group.position;
+      pickups.update(dt, pos);
+      const available = !intro && !player.frozen && !dialogue.active;
+      const nearI = available && !doff.active ? interactions.nearest(pos) : null;
+      if (lastPrompt !== nearI) {
+        lastPrompt = nearI;
+        if (nearI) promptEl.textContent = 'E — ' + nearI.label;
+        promptEl.classList.toggle('hidden', !nearI);
       }
-      if (nearI && !player.frozen && input.consumeInteract()) nearI.action();
-      // dance-off game logic — match the prompted move inside the window
-      if (doff.cooldown > 0) doff.cooldown -= dt;
-      if (doff.active) {
-        if (!this._doffUi) {
-          const ui = document.createElement('div');
-          ui.className = 'scene-dom-extra';
-          ui.style.cssText = 'position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);font-size:44px;font-weight:bold;color:#fff;text-shadow:0 0 24px #ff2a68,0 2px 8px #000;z-index:45;pointer-events:none;font-family:Arial,sans-serif;text-align:center';
-          document.body.appendChild(ui);
-          this._doffUi = ui;
-          // timing ring — shrinks as the hit window closes, the rhythm-game tell
-          const ring = document.createElement('div');
-          ring.className = 'scene-dom-extra';
-          ring.style.cssText = 'position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);width:120px;height:120px;border:4px solid #ffd663;border-radius:50%;z-index:44;pointer-events:none;box-shadow:0 0 18px rgba(255,214,99,.5)';
-          document.body.appendChild(ring);
-          this._doffRing = ring;
-        }
-        const now = performance.now();
-        if (doff.need < 0 && doff.round < 12) {
-          doff.need = Math.floor(Math.random() * 4);
-          doff.windowLen = Math.max(950, 1500 - doff.round * 45);
-          doff.windowEnd = now + doff.windowLen;
-          this._doffUi.textContent = MOVES[doff.need].toUpperCase() + '!';
-          this._doffUi.style.opacity = '1';
-          showObjective((doff.round + 1) + '/12 — ' + MOVES[doff.need].toUpperCase() + '!', 1600);
-        } else if (doff.need >= 0) {
-          // ring closes in on the move text — hit when it's tight
-          if (this._doffRing) {
-            const frac = Math.max(0, (doff.windowEnd - now) / (doff.windowLen || 1500));
-            const sz = 70 + frac * 130;
-            this._doffRing.style.width = sz + 'px';
-            this._doffRing.style.height = sz + 'px';
-            this._doffRing.style.transform = 'translate(-50%,-50%)';
-            this._doffRing.style.opacity = '0.95';
-            this._doffRing.style.marginLeft = '0px';
-            this._doffRing.style.left = '50%';
-            this._doffRing.style.top = '32%';
-          }
-          const pressed = window.__danceMoveT > (doff._lastPress || 0);
-          if (pressed) {
-            doff._lastPress = window.__danceMoveT;
-            if (window.__danceMove === doff.need) {
-              doff.hits++;
-              this._doffUi.textContent = '✓';
-              this._doffUi.style.color = '#7dff9a';
-              setTimeout(() => { if (this._doffUi) this._doffUi.style.color = '#fff'; }, 250);
-            } else {
-              this._doffUi.textContent = '✗';
-              this._doffUi.style.color = '#ff5a5a';
-              setTimeout(() => { if (this._doffUi) this._doffUi.style.color = '#fff'; }, 250);
-            }
-            doff.need = -1;
-            doff.round++;
-          } else if (now > doff.windowEnd) {
-            doff.need = -1;
-            doff.round++;
-          }
-        } else if (this._doffRing) {
-          this._doffRing.style.opacity = '0';
-        }
-        if (doff.round >= 12 && doff.need < 0) {
-          doff.active = false;
-          if (this._doffUi) { this._doffUi.remove(); this._doffUi = null; }
-          if (this._doffRing) { this._doffRing.remove(); this._doffRing = null; }
-          const h = doff.hits;
-          player.frozen = true;
-          dialogue.play(h >= 9
-            ? [{ speaker: 'Olivia', text: 'BRONCO. ' + h + ' of 12. The floor is yours. Even the lasers stopped to watch.' }, { speaker: 'Tre', text: 'Philly fam has officially adopted him. There is no paperwork. It just happens.' }]
-            : h >= 5
-              ? [{ speaker: 'Olivia', text: h + ' of 12 — respectable! Miami respects effort almost as much as it respects neon.' }]
-              : [{ speaker: 'Olivia', text: h + ' of 12. Okay bronco. We drill at the swap. Again — feel the bass, BE the bass.' }]).then(() => { player.frozen = false; });
-          if (h >= 9) try { localStorage.setItem('cp-done-miami', '1'); } catch {}
-          setObjective('E11EVEN — dance-off at the floor, explore the club, find the vintage camera');
-        }
-      }
-      // dance-move buttons are contextual: only on/near the floor, never over dialogue
-      {
-        const fd = Math.hypot(olivia.group.position.x, olivia.group.position.z + 4.5);
-        const showBtns = fd < 7 && !dialogue.active;
-        for (const mb of moveBtns) mb.style.display = showBtns ? 'flex' : 'none';
+      if (!dialogue.active && input.consumeInteract() && nearI) nearI.action();
+      if (doff.active) updateDance(dt);
+      const showDeck = available && (doff.active || (Math.abs(pos.x) < 7.5 && pos.z > -7.2 && pos.z < 6.25));
+      if (showDeck !== deckVisible) {
+        deckVisible = showDeck;
+        deck.style.display = showDeck ? 'block' : 'none';
       }
       // the stage is a raised platform: ramp her up inside its circle
       const sd = Math.hypot(olivia.group.position.x, olivia.group.position.z + 4.5);
-      const groundY = sd < 2.8 ? 0.55 : 0;
-      if (player.grounded) olivia.group.position.y += (groundY - olivia.group.position.y) * Math.min(1, dt * 12);
+      const groundY = THREE.MathUtils.smoothstep(3.35 - sd, 0, 0.75) * 0.55;
+      if (!player.grounded && player.vy <= 0 && pos.y <= groundY) {
+        player.vy = 0;
+        player.grounded = true;
+      }
+      if (player.grounded) pos.y = groundY;
       const spd = Math.hypot(player.vel.x, player.vel.z);
       // custom choreography whenever she isn't walking — this is her night
       if (spd < 0.4 && player.grounded) {
@@ -876,10 +986,10 @@ interactions.add({
       }
 
       // fam cheers bouncing
-      fam.forEach((f) => {
-        f.p.group.position.y = Math.abs(Math.sin(t * 4 + f.phase)) * 0.18;
-        f.p.animateWalk(dt, 1.4);
-      });
+      for (const f of fam) {
+        f.group.position.y = f.y + Math.abs(Math.sin(t * 4 + f.phase)) * 0.18;
+        f.group.rotation.z = Math.sin(t * 3 + f.phase) * 0.08;
+      }
 
       // dj nods with the beat
       djChar.group.position.y = 0.55 + Math.abs(Math.sin(t * 3.6)) * 0.05;
@@ -891,27 +1001,14 @@ interactions.add({
       }
       // crowd dancing
       for (const c of crowd) {
-        c.p.group.position.y = Math.abs(Math.sin(t * c.rate * 2 + c.phase)) * 0.12;
-        c.p.group.rotation.y += Math.sin(t * c.rate + c.phase) * dt * 0.8;
-        c.p.animateWalk(dt, 1.2);
-        // dance variety: ravers pump arms overhead, swayers lean side to side
-        if (c.armsUp) {
-          const pump = Math.sin(t * c.rate * 2.4 + c.phase) * 0.35;
-          c.p.armL.rotation.x = -2.6 + pump;
-          c.p.armR.rotation.x = -2.6 - pump;
-          c.p.armL.rotation.z = 0.5;
-          c.p.armR.rotation.z = -0.5;
-        } else if (c.sway) {
-          c.p.armL.rotation.x = -1.4 + Math.sin(t * c.rate + c.phase) * 0.4;
-          c.p.armR.rotation.x = -1.4 - Math.sin(t * c.rate + c.phase) * 0.4;
-        }
+        c.group.position.y = Math.abs(Math.sin(t * c.rate * 2 + c.phase)) * 0.12;
+        c.group.rotation.y += Math.sin(t * c.rate + c.phase) * dt * 0.8;
+        c.group.rotation.z = Math.sin(t * c.rate + c.phase) * 0.085;
       }
-
-
 
       // lasers sweep
       for (let i = 0; i < lasers.length; i++) {
-        lasers[i].rotation.z = Math.sin(t * 0.9 + i * 0.8) * 0.7;
+        lasers[i].rotation.y = Math.sin(t * 0.9 + i * 0.8) * 0.7;
         lasers[i].material.opacity = 0.35 + Math.sin(t * 4 + i) * 0.2;
       }
 
@@ -922,33 +1019,35 @@ interactions.add({
         h.sp.intensity = 45 + Math.sin(t * 6 + h.phase) * 20;
       }
 
-      const __nowMs = performance.now();
-      if (window.__texLast && __nowMs - window.__texLast < 66) { /* throttle texture upload */ } else {
-      window.__texLast = __nowMs;
-      // LED wall visualizer bars
-      ledCtx.fillStyle = '#0a0612';
-      ledCtx.fillRect(0, 0, 256, 96);
-      for (let b = 0; b < 32; b++) {
-        const hgt = 20 + Math.abs(Math.sin(t * 5 + b * 0.9)) * 60 * Math.random() * 0.3 + Math.abs(Math.sin(t * 2.2 + b)) * 40;
-        const hue = (t * 0.15 + b / 32) % 1;
-        ledCtx.fillStyle = `hsl(${hue * 360},90%,55%)`;
-        ledCtx.fillRect(b * 8, 96 - hgt, 6, hgt);
-      }
-      ledTex.needsUpdate = true;
-      }
+      ledWall.material.color.setScalar(0.9 + Math.sin(t * 3.7) * 0.1);
+      sheen.material.opacity = 0.26 + Math.sin(t * 3.7) * 0.035;
 
       // confetti drifts down, swirls
-      const pos = confetti.geometry.attributes.position;
+      const particles = confetti.geometry.attributes.position;
       for (let i = 0; i < confettiCount; i++) {
-        pos.array[i * 3 + 1] -= dt * (0.5 + (i % 5) * 0.12);
-        pos.array[i * 3] += Math.sin(t * 2 + i) * dt * 0.4;
-        if (pos.array[i * 3 + 1] < 0) pos.array[i * 3 + 1] = 8;
+        particles.array[i * 3 + 1] -= dt * (0.5 + (i % 5) * 0.12);
+        particles.array[i * 3] += Math.sin(t * 2 + i) * dt * 0.4;
+        if (particles.array[i * 3 + 1] < 0) particles.array[i * 3 + 1] = 8;
       }
-      pos.needsUpdate = true;
+      particles.needsUpdate = true;
 
       // third-person follow — you ARE olivia on the floor now
-      followCam.update(dt, olivia.group.position);
+      // Track the floor height so choreography doesn't shake the camera.
+      cameraTarget.set(pos.x, player.grounded ? groundY : pos.y, pos.z);
+      followCam.update(dt, cameraTarget);
+      clearClubView(crowd, camera.position, pos);
+      clearClubView(fam, camera.position, pos);
     },
-    dispose() {},
+    dispose() {
+      disposed = true;
+      clearTimeout(introTimer);
+      clearTimeout(phoneTimer);
+      deck.remove();
+      controlStyle.remove();
+      window.removeEventListener('keydown', dmKeys);
+      delete window.__miamiDanceoff;
+      delete window.__danceMove;
+      delete window.__danceMoveT;
+    },
   };
 }

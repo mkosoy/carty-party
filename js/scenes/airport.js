@@ -1,11 +1,12 @@
 import { positionalLoop } from '../engine/sfx.js';
 import * as THREE from 'three';
-import { npcFacePlayer, Pickups, phoneText } from '../engine/core.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Pickups, phoneText } from '../engine/core.js';
 import { inventory, makeCameraMesh, makeRecordMesh } from '../engine/collectibles.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { surface } from '../engine/finish.js';
 import { snowSprite } from '../engine/textures.js';
-import { FollowCam, PlayerController, Interactions, showObjective, setObjective, phoneOverlay, choice, GuideMarker } from '../engine/core.js';
+import { FollowCam, PlayerController, Interactions, showObjective, setObjective, phoneOverlay, GuideMarker } from '../engine/core.js';
 import { makeChatter } from '../engine/collectibles.js';
 
 // Scene 1 — Washington Dulles. Long concourse, big windows looking at snow,
@@ -19,7 +20,7 @@ export async function airportScene(game) {
 
   // lighting: cool terminal light + warm spots
   scene.add(new THREE.HemisphereLight(0xdde8ff, 0x8a8078, 0.5));
-  scene.add(new THREE.AmbientLight(0xc8d4e8, 0.55));
+  scene.add(new THREE.AmbientLight(0xdde8fa, 1.03));
   const sun = new THREE.DirectionalLight(0xffca91, 1.12);
   sun.position.set(-6, 6, -12);
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 12, bottom: -12 });
@@ -37,14 +38,21 @@ export async function airportScene(game) {
     bounds.push({ minX: b.min.x - pad, maxX: b.max.x + pad, minZ: b.min.z - pad, maxZ: b.max.z + pad });
   };
 
-    // designed lighting: cool diffuse terminal wash + warm pools at the coffee counter
-  const termWash = new THREE.DirectionalLight(0xc8d8f0, 0.5);
-  termWash.position.set(0, 8, -10);
-  scene.add(termWash);
-  for (const [px, pz, col] of [[-8, -2, 0xffd9a0], [8, -2, 0xffd9a0], [0, -8, 0xbcd0ff]]) {
-    const pool = new THREE.PointLight(col, 2.6, 9, 1.8);
-    pool.position.set(px, 3.4, pz);
-    scene.add(pool);
+  // Batch repeated architectural details by finish, including brushed door trim.
+  const metal = new THREE.MeshStandardMaterial({ color: 0xbfc6d0, roughness: .38, metalness: .68 });
+  const steelParts = [], lamps = [], upholstery = [];
+  const part = new THREE.Object3D();
+  function detail(list, x, y, z, w, h, d, tilt = 0) {
+    part.position.set(x, y, z);
+    part.rotation.x = tilt;
+    part.scale.set(w, h, d);
+    part.updateMatrix();
+    list.push(part.matrix.clone());
+  }
+  function install(parts, material, geometry = new THREE.BoxGeometry()) {
+    const batch = new THREE.InstancedMesh(geometry, material, parts.length);
+    parts.forEach((matrix, i) => batch.setMatrixAt(i, matrix));
+    scene.add(batch);
   }
   // floor: polished terrazzo-ish
   const floor = new THREE.Mesh(new THREE.BoxGeometry(60, 0.2, 26), new THREE.MeshStandardMaterial({ map: surface('terrazzo_tiles', 15, 6.5), roughness: 0.52, metalness: 0.04 }));
@@ -60,19 +68,19 @@ export async function airportScene(game) {
     { top: 0x4a6a4a, bottom: 0x3a3a44, hair: 0x6a5a4a, skin: 0xc89878 },
     { top: 0x5a5a6a, bottom: 0x2c2c34, hair: 0x8a8078, skin: 0xd8a878 },
   ];
-  const seatedSpots = [[-9, -2], [-9, 1], [0, 0], [0, 3], [9, -1]];
+  const seatedSpots = [[-10, -2], [0, 1], [9, -1], [-10, 1], [0, -2]];
   const travelers = [];
-  seatedSpots.forEach(([rx, si], ti) => {
+  seatedSpots.slice(0, window.__lowPower ? 3 : 5).forEach(([rx, si], ti) => {
     const p = travelerPalettes[ti % travelerPalettes.length];
     const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: ti % 2 ? 'short' : 'long', party: true });
-    tr.group.position.set(rx - 2 + (si + 2) * 1.05, 0, -7);
+    tr.group.position.set(rx + si * .76, 0, -7);
     tr.group.rotation.y = Math.PI;
     scene.add(tr.group);
-    tr.sit(0.9);
+    tr.sit(.51);
     travelers.push({ tr, ph: ti * 1.7, seated: true });
   });
   // two standing travelers chatting near the kiosk
-  for (const [tx, tz, ry] of [[-13.5, 4, 0.8], [-12.6, 4.6, -2.2]]) {
+  for (const [tx, tz, ry] of [[-13.5, 5.8, 0.8], [-12.6, 6.3, -2.2]]) {
     const p = travelerPalettes[Math.floor(Math.random() * travelerPalettes.length)];
     const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: 'short', party: true });
     tr.group.position.set(tx, 0, tz);
@@ -81,46 +89,44 @@ export async function airportScene(game) {
     travelers.push({ tr, ph: tx, seated: false });
   }
 
-  // mid-concourse seating pods — real terminals are dense with facing seat rows.
-  // most seats empty (flights just boarded), a few holding bags + one dozing traveler
-  function seatPod(cx, cz, ry) {
-    const pod = new THREE.Group();
-    for (const side of [-1, 1]) {
-      // connected bench row: seat slab + back slab + end legs
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.07, 0.55), new THREE.MeshStandardMaterial({ color: 0x4a5a6e, roughness: 0.4, metalness: 0.5 }));
-      seat.position.set(0, 0.46, side * 0.75);
-      pod.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 0.07), new THREE.MeshStandardMaterial({ color: 0x445468, roughness: 0.4, metalness: 0.5 }));
-      back.position.set(0, 0.72, side * 0.75 + side * 0.26);
-      pod.add(back);
-      for (const lx of [-1.55, 1.55]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.4), new THREE.MeshStandardMaterial({ color: 0x2c2c34, roughness: 0.5, metalness: 0.6 }));
-        leg.position.set(lx, 0.23, side * 0.75);
-        pod.add(leg);
+  // Paired padded chairs with common rails, footplates and armrests.
+  function seatRow(cx, cz, count, facing) {
+    const width = count * .76;
+    for (let i = 0; i < count; i++) {
+      const x = cx + (i - (count - 1) / 2) * .76;
+      detail(upholstery, x, .45, cz, .67, .12, .64);
+      detail(upholstery, x, .81, cz - .31 * facing, .67, .69, .095, -.13 * facing);
+      for (const dx of [-.33, .33]) {
+        detail(steelParts, x + dx, .65, cz, .045, .047, .57);
+        detail(steelParts, x + dx, .49, cz + .23, .045, .3, .05);
       }
     }
-    pod.position.set(cx, 0, cz);
-    pod.rotation.y = ry;
-    scene.add(pod);
-    bounds.push({ minX: cx - 1.9, maxX: cx + 1.9, minZ: cz - 1.2, maxZ: cz + 1.2 });
-    return pod;
+    detail(steelParts, cx, .34, cz, width - .1, .1, .18);
+    for (const side of [-1, 1]) {
+      const x = cx + side * (width / 2 - .43);
+      detail(steelParts, x, .18, cz, .11, .36, .13);
+      detail(steelParts, x, .06, cz, .15, .06, .7);
+    }
+    bounds.push({ minX: cx - width / 2, maxX: cx + width / 2, minZ: cz - .42, maxZ: cz + .42 });
   }
-  // three pods filling the midfield concourse
-  seatPod(-4, 5.5, 0);
-  seatPod(6, 5.5, 0);
-  seatPod(-15, -1.5, Math.PI / 2);
+  for (const x of [-10, 0, 9]) seatRow(x, -7, 7, -1);
+  for (const x of [-15, 15, 24]) seatRow(x, -7.5, 5, 1);
+  for (const x of [-13, 13]) seatRow(x, 4.5, 6, 1);
+  for (const x of [-2, 6]) {
+    seatRow(x, 4.75, 5, -1);
+    seatRow(x, 5.65, 5, 1);
+  }
   // bags holding seats — the most airport detail there is
-  for (const [bx, bz, bc] of [[-4.8, 4.75, 0x8a4a3a], [5.3, 6.25, 0x3a3a44], [-15.9, -2.3, 0x6a5a3a]]) {
+  for (const [bx, bz, bc] of [[-2.76, 4.75, 0x8a4a3a], [5.24, 5.65, 0x3a3a44], [-14.24, -7.5, 0x6a5a3a]]) {
     const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.24), new THREE.MeshStandardMaterial({ color: bc, roughness: 0.7 }));
     bag.position.set(bx, 0.75, bz);
     scene.add(bag);
   }
   // one dozing traveler mid-concourse
   const dz = makePerson({ top: 0x5a6a7a, bottom: 0x3a3a44, hair: 0x2a1a10, skin: 0xc89878, hairStyle: 'short', party: true });
-  dz.group.position.set(6.8, 0, 6.25);
-  dz.group.rotation.y = Math.PI;
+  dz.group.position.set(6.76, 0, 5.65);
   scene.add(dz.group);
-  dz.sit(0.9);
+  dz.sit(.51);
   travelers.push({ tr: dz, ph: 2.2, seated: true });
   // overhead wayfinding sign — the big yellow-on-black airport classic
   const wfC = document.createElement('canvas');
@@ -143,10 +149,10 @@ export async function airportScene(game) {
 
   // walking travelers pulling rolling suitcases — the concourse should feel in motion
   const walkers = [];
-  for (let wi = 0; wi < 4; wi++) {
+  for (let wi = 0; wi < (window.__lowPower ? 2 : 4); wi++) {
     const wp = travelerPalettes[(wi + 2) % travelerPalettes.length];
     const wtr = makePerson({ top: wp.top, bottom: wp.bottom, hair: wp.hair, skin: wp.skin, hairStyle: wi % 2 ? 'long' : 'short', party: true });
-    wtr.group.position.set(-20 + wi * 11, 0, 2.4 - (wi % 2) * 5);
+    wtr.group.position.set(-20 + wi * 11, 0, 1.4 + wi * .65);
     scene.add(wtr.group);
     // rolling suitcase trailing behind
     const caseCol = [0x3a5f8a, 0x8a3a3a, 0x3a3a3a, 0x6a4a8a][wi];
@@ -155,7 +161,7 @@ export async function airportScene(game) {
     handle.position.set(0, 0.42, 0.1);
     caseM.add(handle);
     scene.add(caseM);
-    walkers.push({ tr: wtr, caseM, ph: wi * 2.3, dir: wi % 2 ? 1 : -1, lane: 2.4 - (wi % 2) * 5, speed: 1.1 + wi * 0.15 });
+    walkers.push({ tr: wtr, caseM, ph: wi * 2.3, dir: wi % 2 ? 1 : -1, lane: 1.4 + wi * .65, speed: 1.1 + wi * 0.15 });
   }
   // trash bins + departures kiosk fill the empty concourse middle
   for (const bx of [-8, 6]) {
@@ -198,6 +204,7 @@ export async function airportScene(game) {
   infoKiosk.add(kioskScreen2);
   infoKiosk.position.set(0, 0, -1.5);
   scene.add(infoKiosk);
+  solid(infoKiosk);
 
 
     // a jet taking off beyond the windows, looping — the reason airports feel alive
@@ -222,15 +229,13 @@ export async function airportScene(game) {
     scene.add(arch);
   }
 
-  // ceiling slab + glowing light strips (instant airport feel)
-  const ceilSlab = new THREE.Mesh(new THREE.BoxGeometry(60, 0.3, 26), mat(0x2c3242));
+  const ceilSlab = new THREE.Mesh(new THREE.BoxGeometry(60, .3, 26), mat(0x919ba7));
   ceilSlab.position.y = 7;
   scene.add(ceilSlab);
-  for (const lz of [-6, 0, 6]) {
-    for (let lx = -26; lx <= 26; lx += 4) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.8), new THREE.MeshBasicMaterial({ color: 0xfff4dc }));
-      strip.position.set(lx, 6.8, lz);
-      scene.add(strip);
+  for (const z of [-9, -5, 0, 5, 9]) {
+    for (let x = -26; x <= 26; x += 4) {
+      detail(steelParts, x, 6.77, z, 3.55, .14, .65);
+      detail(lamps, x, 6.69, z, 3.38, .035, .48);
     }
   }
   const hallGlow = new THREE.PointLight(0xfff0d8, 30, 40, 1.2);
@@ -251,16 +256,6 @@ export async function airportScene(game) {
     // registered for camera occlusion — a leaning column must never eat the frame during story beats
     bounds.push({ minX: cx - 0.5, maxX: cx + 0.5, minZ: -12.7, maxZ: -11.7, tall: true });
     bounds.push({ minX: cx - 0.5, maxX: cx + 0.5, minZ: 11.7, maxZ: 12.7, tall: true });
-  }
-  // the swooping curved ceiling — segments sag between columns like the real catenary slab
-  const roofMat = new THREE.MeshLambertMaterial({ color: 0x9a9288 });
-  for (let rx = -27; rx <= 27; rx += 6) {
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 6, 10, 1, true, Math.PI, Math.PI), roofMat);
-    seg.rotation.z = Math.PI / 2;
-    seg.rotation.y = Math.PI / 2;
-    seg.position.set(rx - 3, 8.2, 0);
-    seg.scale.set(1, 1, 3.4);
-    scene.add(seg);
   }
   // united gate signage — dulles is a united hub
   function iadGateSign(text, x, z) {
@@ -339,12 +334,13 @@ export async function airportScene(game) {
     ctx.font = `bold ${font}px Georgia`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, c.width / 2, c.height / 2);
+    ctx.fillText(text, c.width / 2, c.height / 2, c.width - 28);
     const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
     return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
   }
 
-  const sign = textSign('Washington Dulles International', 12, 1.4);
+  const sign = textSign('Washington Dulles International', 12, 1.4, '#14253b', '#ffe29c', 40);
   sign.position.set(0, 5.4, 12.55);
   sign.rotation.y = Math.PI;
   scene.add(sign);
@@ -355,23 +351,27 @@ export async function airportScene(game) {
   scene.add(gateSign);
 
   const bagSign = textSign('← Baggage Claim', 5, 1, '#182130', '#ffffff');
-  bagSign.position.set(12, 4.6, 12.55);
+  bagSign.position.set(13, 4.6, 12.55);
   bagSign.rotation.y = Math.PI;
   scene.add(bagSign);
 
-  // ceiling with glowing light strips
-  const ceil = new THREE.Mesh(new THREE.BoxGeometry(60, 0.3, 26), mat(0xd4d9e4));
-  ceil.position.y = 7;
-  scene.add(ceil);
-  for (let x = -26; x <= 26; x += 6.5) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 24), new THREE.MeshBasicMaterial({ color: 0xfff4d8 }));
-    strip.position.set(x, 6.82, 0);
-    scene.add(strip);
-    const pl = new THREE.PointLight(0xfff0d0, 8, 18);
-    pl.position.set(x, 6.2, 0);
-    scene.add(pl);
+  // Frosted automatic doors, threshold and illuminated curbside wayfinding.
+  const glass = new THREE.MeshStandardMaterial({ color: 0x42617a, metalness: .48, roughness: .19 });
+  for (const x of [12.1, 13.9]) {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.78, 3.05, .1), glass);
+    door.position.set(x, 1.525, 12.47);
+    scene.add(door);
+    detail(steelParts, x, .17, 12.37, 1.8, .3, .12);
+    detail(steelParts, x, 1.24, 12.37, 1.8, .1, .12);
+    detail(lamps, x, 1.59, 12.39, 1.76, .04, .08);
   }
-
+  for (const x of [11.2, 13, 14.8]) detail(steelParts, x, 1.52, 12.37, .095, 3.04, .18);
+  detail(steelParts, 13, 3.27, 12.4, 3.9, .51, .22);
+  detail(lamps, 13, 3, 12.3, 3.84, .04, .14);
+  const exitSign = textSign('EXIT   /   Ground Transportation', 3.8, .45, '#135141', '#ffffff', 39);
+  exitSign.position.set(13, 3.27, 12.26);
+  exitSign.rotation.y = Math.PI;
+  scene.add(exitSign);
   // departures board: flipping-flight-info look
   const boardCanvas = document.createElement('canvas');
   boardCanvas.width = 512; boardCanvas.height = 256;
@@ -407,21 +407,6 @@ export async function airportScene(game) {
   kioskSign.position.set(-16, 2.9, 6);
   scene.add(kioskSign);
 
-  // seating rows: banks of blue airport chairs
-  for (const rowX of [-9, 0, 9]) {
-    for (let i = 0; i < 5; i++) {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x24448f));
-      seat.scale.set(1, 0.9, 0.9);
-      seat.position.set(rowX - 2 + i * 1.05, 0.45, -7);
-      scene.add(seat);
-    }
-    const rowBound = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1, 1), mat(0x24448f));
-    rowBound.position.set(rowX, 0.5, -7);
-    rowBound.visible = false;
-    scene.add(rowBound);
-    solid(rowBound);
-  }
-
   // check-in counters on the east side
   for (let i = 0; i < 3; i++) {
     const counter = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.2, 1.4), mat(0xb8bcc8));
@@ -435,12 +420,15 @@ export async function airportScene(game) {
   tvCanvas.width = 512; tvCanvas.height = 288;
   const tvCtx = tvCanvas.getContext('2d');
   const tvTex = new THREE.CanvasTexture(tvCanvas);
-  const tv = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.9), new THREE.MeshBasicMaterial({ map: tvTex }));
-  tv.position.set(-6, 3.4, 12.5);
+  tvTex.colorSpace = THREE.SRGBColorSpace;
+  tvTex.generateMipmaps = false;
+  tvTex.minFilter = THREE.LinearFilter;
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.475), new THREE.MeshBasicMaterial({ map: tvTex }));
+  tv.position.set(-6, 3.1, 12.44);
   tv.rotation.y = Math.PI;
   scene.add(tv);
-  const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(3.7, 2.2, 0.15), mat(0x111111));
-  tvFrame.position.set(-6, 3.4, 12.58);
+  const tvFrame = new THREE.Mesh(new THREE.BoxGeometry(4.57, 2.65, .15), mat(0x111111));
+  tvFrame.position.set(-6, 3.1, 12.54);
   scene.add(tvFrame);
   let tvTimer = 0;
   function drawTV(t) {
@@ -473,9 +461,6 @@ export async function airportScene(game) {
     tvCtx.strokeStyle = '#ffe060';
     tvCtx.lineWidth = 2;
     tvCtx.beginPath(); tvCtx.arc(Math.min(492, ballX), 144 + Math.sin(t * 3) * 10, 11, 0, Math.PI * 2); tvCtx.stroke();
-    const __nowMs = performance.now();
-    if (window.__texLast && __nowMs - window.__texLast < 66) { /* throttle texture upload */ } else {
-    window.__texLast = __nowMs;
     // scoreboard
     tvCtx.fillStyle = '#000000cc';
     tvCtx.fillRect(96, 8, 320, 44);
@@ -489,11 +474,10 @@ export async function airportScene(game) {
     tvCtx.font = 'italic 20px Georgia';
     tvCtx.fillText('THE BIG GAME — live', 256, 272);
     tvTex.needsUpdate = true;
-    }
   }
   drawTV(0);
 
-  // players (dot players) on the TV field are just moving noise — skip for perf
+
 
   // snow particles outside
   const snowGeo = new THREE.BufferGeometry();
@@ -508,50 +492,12 @@ export async function airportScene(game) {
   const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, map: snowSprite(), transparent: true, opacity: 0.9, depthWrite: false }));
   scene.add(snow);
 
-  // warmth pass: soft warm pools of light down the concourse
-  for (const lx of [-14, 0, 14]) {
-    const pl = new THREE.PointLight(0xffe2b8, 22, 22);
-    pl.position.set(lx, 5.6, 0);
-    scene.add(pl);
-  }
-
-  // ---- density pass: detailed seating, gate counters, ads, travelers ----
-  function seatRow(x, z, count, facing = 1) {
-    const grp = new THREE.Group();
-    for (let i = 0; i < count; i++) {
-      const seat = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.6), mat(0x24448f));
-      base.position.y = 0.48;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.09), mat(0x24448f));
-      back.position.set(0, 0.82, -0.26 * facing);
-      const legs = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.08), mat(0x2a2e3a));
-      legs.position.y = 0.22;
-      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.55), mat(0x1a1e28));
-      armL.position.set(-0.31, 0.56, 0);
-      const armR = armL.clone();
-      armR.position.x = 0.31;
-      seat.add(base, back, legs, armL, armR);
-      seat.position.x = i * 0.68;
-      if (facing < 0) seat.rotation.y = Math.PI;
-      grp.add(seat);
-    }
-    grp.position.set(x, 0, z);
-    scene.add(grp);
-    return grp;
-  }
-  // rows facing each other across the concourse
-  seatRow(-14, -6.5, 8, 1);
-  seatRow(-14, -4.2, 8, -1);
-  seatRow(2, -6.5, 8, 1);
-  seatRow(2, -4.2, 8, -1);
-  seatRow(-6, 3.5, 7, 1);
-  seatRow(8, 3.5, 7, 1);
-
   // gate podium counters along the window
   for (const gx of [-18, 6, 20]) {
     const counter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 0.6), mat(0x39404f));
     counter.position.set(gx, 0.55, -10.5);
     scene.add(counter);
+    solid(counter);
     const screen = textSign('C' + (8 + Math.floor(Math.random() * 20)), 1.2, 0.8, '#101826', '#7fd0ff', 90);
     screen.position.set(gx, 2.6, -10.5);
     scene.add(screen);
@@ -575,6 +521,7 @@ export async function airportScene(game) {
     ctx.textAlign = 'center';
     ctx.fillText(title, 128, 340);
     const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
     const boxM = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.7, 0.18), new THREE.MeshBasicMaterial({ map: tex }));
     boxM.position.set(x, 2.2, 12.55);
     scene.add(boxM);
@@ -608,8 +555,8 @@ export async function airportScene(game) {
     { x: 15, z: -9.5, top: 0x777770, hair: 0x54382a, hairStyle: 'receding', skin: 0xe0b088, bagColor: 0x8a2f2f },
     { x: -20, z: 1, top: 0x4a6a4a, hair: 0x0e0c0a, hairStyle: 'curly', skin: 0xb87a50, bagColor: 0x2c3140 },
   ];
-  for (const look of staticLooks) {
-    const p = makePerson(look);
+  for (const look of window.__lowPower ? staticLooks.slice(2) : staticLooks) {
+    const p = makePerson({ ...look, party: true });
     p.group.position.set(look.x, 0, look.z);
     p.group.rotation.y = Math.random() * Math.PI * 2;
     scene.add(p.group);
@@ -644,7 +591,7 @@ export async function airportScene(game) {
     cx2.font = 'bold 52px Arial';
     cx2.textAlign = 'center';
     cx2.fillStyle = '#f0e8c8';
-    cx2.fillText(text, 256, 84);
+    cx2.fillText(text, 256, 84, 470);
     const tex = new THREE.CanvasTexture(cnv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const grp = new THREE.Group();
@@ -661,7 +608,7 @@ export async function airportScene(game) {
   }
   hangingSign('BAGGAGE CLAIM →', 10, 8, -0.5);
   hangingSign('← GATES C', -8, 2, 0.4);
-  hangingSign('BAGGAGE CLAIM →', 13, 11, -0.2);
+  hangingSign('← EXIT   /   CAR PICKUP', 4, 9, 1.25);
 
   // player: Christian, arriving near baggage claim
   // --- richness pass: columns with holiday wreaths, hanging garlands, coffee kiosk, extra seating ---
@@ -679,10 +626,11 @@ export async function airportScene(game) {
     bow.position.set(0, -0.52, 0.1);
     w.add(bow);
     w.position.set(x, y, z);
+    w.rotation.y = Math.PI;
     scene.add(w);
   }
   // structural columns down the hall with wreaths
-  for (const cx of [-18, -6, 6, 18]) {
+  for (const cx of [-20, -9, 9, 20]) {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 7, 12), mat(0xb8bcc8));
     col.position.set(cx, 3.5, 6.5);
     scene.add(col);
@@ -721,66 +669,36 @@ export async function airportScene(game) {
   klight.position.set(-2, 2.4, -3.5);
   scene.add(klight);
   bounds.push({ minX: -3.5, maxX: -0.5, minZ: -4.4, maxZ: -2.6 });
-  // extra seating rows facing the windows
-  for (const sx of [14, 22, -14]) {
-    for (let si = 0; si < 4; si++) {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.6), mat(0x24355e));
-      seat.position.set(sx + si * 0.75, 0.28, -7.5);
-      scene.add(seat);
-      const sback = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.65, 0.12), mat(0x1d2c4e));
-      sback.position.set(sx + si * 0.75, 0.68, -7.85);
-      scene.add(sback);
-    }
-    bounds.push({ minX: sx - 0.4, maxX: sx + 2.9, minZ: -8.1, maxZ: -7.1 });
-  }
+  install(upholstery, new THREE.MeshStandardMaterial({ color: 0x243e68, roughness: .53 }), new RoundedBoxGeometry(1, 1, 1, 1, .09));
+  install(steelParts, metal);
+  install(lamps, new THREE.MeshBasicMaterial({ color: 0xfff0d2 }));
   const christian = makePerson({
     photo: faces.christian, top: 0x5a6b42, bottom: 0x3a3a44, hair: 0x6a4a2e, hairStyle: 'short', jacket: true, skin: 0xe0b088, ...playerIdentity(faces),
   });
-  christian.group.position.set(1.5, 0, 2);
+  christian.group.position.set(-6, 0, .3);
   christian.group.rotation.y = 0;
-  christian.group.rotation.y = Math.PI;
+  window.__playerFacing = 0;
+  window.__camYaw = Math.PI;
   scene.add(christian.group);
 
   // a couple of background travelers walking with rolling bags
   const npcs = [];
-  for (let i = 0; i < 4; i++) {
-    const n = makePerson({ top: [0x7a4a4a, 0x4a7a5a, 0x5a4a7a, 0x777770][i], bottom: 0x333340, hair: [0x2a1a12, 0x54382a, 0x14100c, 0x8a6a3a][i], hairStyle: i % 2 ? 'long' : 'short', skin: [0xe8c098, 0xb87a50, 0xd8a878, 0x8a5a3a][i], height: [0.95, 1.04, 0.98, 1.0][i] });
-    n.group.position.set(-20 + i * 9, 0, 3 - (i % 2) * 5);
+  for (let i = 0; i < (window.__lowPower ? 1 : 3); i++) {
+    const n = makePerson({ party: true, top: [0x7a4a4a, 0x4a7a5a, 0x5a4a7a, 0x777770][i], bottom: 0x333340, hair: [0x2a1a12, 0x54382a, 0x14100c, 0x8a6a3a][i], hairStyle: i % 2 ? 'long' : 'short', skin: [0xe8c098, 0xb87a50, 0xd8a878, 0x8a5a3a][i], height: [0.95, 1.04, 0.98, 1.0][i] });
+    n.group.position.set(-16 + i * 9, 0, 8.2 + i * .75);
     scene.add(n.group);
     npcs.push({ p: n, dir: i % 2 ? 1 : -1, speed: 1 + Math.random() });
   }
-  // three more travelers crossing the hall at different depths
-  for (let i = 0; i < 3; i++) {
-    const n = makePerson({ top: [0x8a6a3a, 0x3a6a7a, 0x7a3a5a][i], bottom: 0x333340, hair: [0x2a1a12, 0x14100c, 0x54382a][i], hairStyle: i % 2 ? 'short' : 'long', skin: [0xd8a878, 0xe8c098, 0xb87a50][i] });
-    n.group.position.set(-14 + i * 11, 0, 7 - (i % 2) * 3);
-    scene.add(n.group);
-    npcs.push({ p: n, dir: i % 2 ? -1 : 1, speed: 0.8 + Math.random() });
-  }
-  // foreground seating bank near the windows so the hall doesn't read empty
-  for (const rowX of [-14, 14]) {
-    for (let i = 0; i < 4; i++) {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x24448f));
-      seat.scale.set(1, 0.9, 0.9);
-      seat.position.set(rowX - 1.5 + i * 1.05, 0.45, 4.5);
-      scene.add(seat);
-    }
-    const rb = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1, 1), mat(0x24448f));
-    rb.position.set(rowX, 0.5, 4.5);
-    rb.visible = false;
-    scene.add(rb);
-    solid(rb);
-  }
-
   const followCam = new FollowCam(camera);
-  followCam.setRoom(-29, 29, -11.8, 11.8, 7);
+  followCam.setRoom(-29.4, 29.4, -12.4, 12.4, 5.6);
   followCam.snap(christian.group.position, christian.group.rotation.y);
-  const player = new PlayerController(christian, input, [
-    ...bounds,
+  bounds.push(
     { minX: -30, maxX: 30, minZ: 12.4, maxZ: 13 },   // back wall
     { minX: -30, maxX: 30, minZ: -13, maxZ: -12.4 }, // window wall
     { minX: 29.4, maxX: 30, minZ: -13, maxZ: 13 },
     { minX: -30, maxX: -29.4, minZ: -13, maxZ: 13 },
-  ]);
+  );
+  const player = new PlayerController(christian, input, bounds);
   // security line stanchions + moving walkway strip
 {
   const stM = new THREE.MeshLambertMaterial({ color: 0x505860 });
@@ -808,7 +726,7 @@ export async function airportScene(game) {
 
   const interactions = new Interactions(scene);
   const guide = new GuideMarker(scene);
-  guide.setTarget(-6, 10.8);
+  guide.setTarget(-6, 9.7);
 
   // story state
   let phase = 'explore';
@@ -831,9 +749,9 @@ export async function airportScene(game) {
       ]);
     },
   });
-  interactions.add({
-    pos: new THREE.Vector3(-6, 0, 10.8),
-    radius: 3.6,
+  const watchTV = interactions.add({
+    pos: new THREE.Vector3(-6, 0, 9.7),
+    radius: 2.7,
     label: 'Watch TV',
     once: true,
     action: async () => {
@@ -912,7 +830,7 @@ export async function airportScene(game) {
 
   // exit door trigger — active only after the phone call finishes
   const exitInteract = interactions.add({
-    pos: new THREE.Vector3(14, 0, 12),
+    pos: new THREE.Vector3(13, 0, 10.4),
     radius: 2.6,
     label: 'Head to the car',
     once: true,
@@ -928,10 +846,14 @@ export async function airportScene(game) {
   });
   exitInteract.hidden = true;
 
-  const chatter = makeChatter(scene, travelers, ['✈️','🧳','☕','😴','🎄']);
-  setTimeout(() => phoneText('Stacy ❤️', 'landed?? tell me you didn&#39;t miss the swap season poster at baggage claim'), 14000);
+  const chatter = makeChatter(scene, travelers.map(({ tr }) => tr), ['✈️','🧳','☕','😴','🎄']);
+  const stacyText = setTimeout(() => !dialogue.active && phase !== 'ringing' && phoneText('Stacy ❤️', 'landed?? tell me you didn&#39;t miss the swap season poster at baggage claim'), 14000);
   setObjective('You just landed at Dulles — follow the gold beacon and catch the game on the terminal TV.');
 
+  let disposed = false;
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const prompt = document.getElementById('interact-prompt');
+  let previousPrompt;
   let phoneTimer = -1;
   let elapsed = 0;
   let jetT = 0;
@@ -943,7 +865,7 @@ export async function airportScene(game) {
   pickups.add(makeCameraMesh(), -8, -9, 'camera--8--14', (id) => { inv.cameras++; showObjective((id.startsWith('camera') ? '📷 vintage camera for Stacy!' : '🎵 vinyl record — new sound unlocked!') + ' (' + inv.cameras + ')', 2500); });
   pickups.add(makeCameraMesh(), 9, -5, 'camera-9--18', (id) => { inv.cameras++; showObjective((id.startsWith('camera') ? '📷 vintage camera for Stacy!' : '🎵 vinyl record — new sound unlocked!') + ' (' + inv.cameras + ')', 2500); });
   pickups.add(makeRecordMesh(), -12, -6, 'record--12--8', (id) => { inv.records++; showObjective((id.startsWith('camera') ? '📷 vintage camera for Stacy!' : '🎵 vinyl record — new sound unlocked!') + ' (' + inv.records + ')', 2500); });
-  pickups.add(makeRecordMesh(), 6, -10, 'record-12--12', (id) => { inv.records++; showObjective((id.startsWith('camera') ? '📷 vintage camera for Stacy!' : '🎵 vinyl record — new sound unlocked!') + ' (' + inv.records + ')', 2500); });
+  pickups.add(makeRecordMesh(), 7.5, -10, 'record-12--12', (id) => { inv.records++; showObjective((id.startsWith('camera') ? '📷 vintage camera for Stacy!' : '🎵 vinyl record — new sound unlocked!') + ' (' + inv.records + ')', 2500); });
 
   // concourse carpet runners — dark blue walking lanes like real terminals
   for (const rz of [-4, 4]) {
@@ -994,7 +916,7 @@ export async function airportScene(game) {
   });
 
   interactions.add({
-    pos: new THREE.Vector3(0, 0, 10.5),
+    pos: new THREE.Vector3(6, 0, 10.5),
     radius: 2.6,
     label: 'Check the departure board',
     action: async () => {
@@ -1007,7 +929,7 @@ export async function airportScene(game) {
   });
 
   interactions.add({
-    pos: new THREE.Vector3(14, 0, 2),
+    pos: new THREE.Vector3(14, 0, -10.5),
     radius: 2.2,
     label: 'Watch the plane',
     action: async () => {
@@ -1019,7 +941,7 @@ export async function airportScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-9, 0, 8.5),
+    pos: new THREE.Vector3(-16, 0, 7.6),
     radius: 2.0,
     label: 'Overpriced coffee',
     action: async () => {
@@ -1063,7 +985,7 @@ export async function airportScene(game) {
 
   return {
     update(dt) {
-      window.__sceneHooks = { interactions: typeof interactions !== "undefined" ? interactions : null, player: typeof player !== "undefined" ? player : null, christian: typeof christian !== "undefined" ? christian : null, self: this };
+      if (window.__sceneHooks?.self !== this) window.__sceneHooks = { interactions, player, christian, self: this };
       elapsed += dt;
       player.update(dt);
       if (!this._murmur) {
@@ -1079,8 +1001,10 @@ export async function airportScene(game) {
       const jt = (jetT % 24) / 24;
       jet.position.set(-40 + jt * 95, 2 + jt * jt * 26, -20 - jt * 6);
       jet.rotation.z = 0.12 + jt * 0.2;
-      travelers.forEach((tw) => { if (tw.seated) { if (tw.tr.torso) tw.tr.torso.position.y += Math.sin(elapsed * 1.4 + tw.ph) * 0.0004; } else tw.tr.animateIdle(elapsed + tw.ph); });
-      walkers.forEach((w) => {
+      for (const tw of travelers) {
+        if (!tw.seated) tw.tr.animateIdle(elapsed + tw.ph);
+      }
+      for (const w of walkers) {
         w.tr.group.position.x += w.dir * w.speed * dt;
         if (w.tr.group.position.x > 22) w.dir = -1;
         if (w.tr.group.position.x < -22) w.dir = 1;
@@ -1089,7 +1013,7 @@ export async function airportScene(game) {
         // suitcase trails a step behind with a little lag sway
         const back = w.dir > 0 ? -0.55 : 0.55;
         w.caseM.position.set(w.tr.group.position.x + back + Math.sin(elapsed * 3 + w.ph) * 0.04, 0.26, w.lane);
-      });
+      }
       followCam.update(dt, christian.group.position);
 
       // snow fall
@@ -1103,8 +1027,8 @@ export async function airportScene(game) {
       // npcs pace the concourse
       for (const n of npcs) {
         n.p.group.position.x += n.dir * n.speed * dt;
-        if (n.p.group.position.x > 27) n.dir = -1;
-        if (n.p.group.position.x < -27) n.dir = 1;
+        if (n.p.group.position.x > 25) n.dir = -1;
+        if (n.p.group.position.x < -17) n.dir = 1;
         n.p.group.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
         n.p.animateWalk(dt, 0.7);
       }
@@ -1118,30 +1042,34 @@ export async function airportScene(game) {
       // (the TV area — exactly where the game sends you) fires the flavor
       // dialogue instead of answering, the phone rings forever, and chapter 1
       // can never be completed. this was the real Dulles soft-lock.
-      const near = interactions.nearest(christian.group.position);
-      const prompt = document.getElementById('interact-prompt');
-      if (phase === 'ringing') {
-        prompt.textContent = 'E';
-        prompt.classList.remove('hidden');
-      } else if (near && !near.hidden && !player.frozen) {
-        prompt.textContent = 'E — ' + (near.label || 'interact');
-        prompt.classList.remove('hidden');
-        if (input.consumeInteract()) {
-          if (near.once) near.done = true;
-          prompt.classList.add('hidden');
-          near.action();
-        }
-      } else {
+      const playerPos = christian.group.position;
+      const target = phase === 'explore' ? watchTV : exitInteract;
+      let near = null;
+      if (!player.frozen && !dialogue.active && phase !== 'phoneSoon' && phase !== 'ringing') {
+        near = !target.hidden && !target.done && playerPos.distanceTo(target.pos) < target.radius
+          ? target : interactions.nearest(playerPos);
+        if (near?.hidden) near = null;
+      }
+      const label = phase === 'ringing' ? 'Answer Stacy' : near?.label;
+      if (label !== previousPrompt) {
+        previousPrompt = label;
+        if (label) prompt.textContent = (touch ? 'Tap · ' : 'E · ') + label;
+        prompt.classList.toggle('hidden', !label);
+      }
+      if (phase !== 'ringing' && input.consumeInteract() && near) {
+        if (near.once) near.done = true;
         prompt.classList.add('hidden');
+        previousPrompt = undefined;
+        near.action();
       }
 
       // phone call sequence
       if (phase === 'phoneSoon') {
-        if (phoneTimer < 0) phoneTimer = elapsed + 1.5;
+        if (phoneTimer < 0) phoneTimer = elapsed + .75;
         if (elapsed > phoneTimer) {
           phase = 'ringing';
           phoneOverlay('Stacy ❤️', true);
-          showObjective('ontouchstart' in window ? 'Your phone is ringing — tap to answer.' : 'Your phone is ringing — press E to answer.', 0);
+          setObjective(touch ? 'Your phone is ringing — tap to answer.' : 'Your phone is ringing — press E to answer.');
         }
       }
       if (phase === 'ringing' && input.consumeInteract()) {
@@ -1157,13 +1085,20 @@ export async function airportScene(game) {
             { speaker: 'Christian', text: 'No problem.' },
             { speaker: 'Stacy', text: 'Drive safe, it’s snowing! See you at the swap ❤️' },
           ]);
-          setObjective('Head to the car — the exit is by baggage claim, on the right.');
+          if (disposed) return;
+          setObjective('Follow the gold marker to the exit under Baggage Claim.');
           exitInteract.hidden = false;
-          guide.setTarget(14, 12);
+          guide.setTarget(13, 10.4);
           player.frozen = false;
         })();
       }
     },
-    dispose() {},
+    dispose() {
+      disposed = true;
+      clearTimeout(stacyText);
+      if (phase === 'ringing') phoneOverlay('', false);
+      guide.clear();
+      guide.edgeEl?.remove();
+    },
   };
 }

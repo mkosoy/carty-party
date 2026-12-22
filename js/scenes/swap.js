@@ -1,11 +1,42 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { positionalLoop } from '../engine/sfx.js';
 import { runDJMinigame } from '../engine/djbooth.js';
 import { Pickups, phoneText } from '../engine/core.js';
 import { makeChatter, inventory, makeCameraMesh, makeRecordMesh } from '../engine/collectibles.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
-import { brickWall, concrete } from '../engine/textures.js';
+import { brickWall, woodFloor } from '../engine/textures.js';
 import { FollowCam, PlayerController, Interactions, showObjective, setObjective, choice, GuideMarker } from '../engine/core.js';
+
+// Bake the individual hanger wires, buttons, sleeves and other fixed props once.
+// Keep signage, fabric prints, characters and the four quest pieces independent.
+function batchFixtures(group) {
+  group.updateMatrixWorld(true);
+  const solid = new Map(), luminous = [], parts = [];
+  group.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.geometry.index) return;
+    const m = mesh.material;
+    if (m.map || m.transparent || !(m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return;
+    const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    const colors = new Float32Array(geo.attributes.position.count * 3);
+    for (let i = 0; i < colors.length; i += 3) m.color.toArray(colors, i);
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    if (m.isMeshBasicMaterial) {
+      luminous.push(geo);
+    } else {
+      // Cull distant racks as a unit instead of submitting the entire hall.
+      const pos = mesh.matrixWorld.elements;
+      const cell = Math.floor((pos[12] + 4) / 8) + 10 * Math.floor((pos[14] + 4) / 8);
+      if (!solid.has(cell)) solid.set(cell, []);
+      solid.get(cell).push(geo);
+    }
+    parts.push(mesh);
+  });
+  for (const mesh of parts) mesh.removeFromParent();
+  const fabric = new THREE.MeshLambertMaterial({ vertexColors: true });
+  for (const batch of solid.values()) group.add(new THREE.Mesh(mergeGeometries(batch), fabric));
+  if (luminous.length) group.add(new THREE.Mesh(mergeGeometries(luminous), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+}
 
 // Scene 4 — the swap. A Baltimore brewery venue: brick + string lights +
 // shade sails outside the window, clothing racks everywhere, DJ booth,
@@ -15,37 +46,47 @@ export async function swapScene(game) {
   const { scene, camera, input, dialogue, faces } = game;
 
   scene.background = new THREE.Color(0x241d18);
-  scene.add(new THREE.AmbientLight(0xffd9b0, 1.0));
-  const warm = new THREE.PointLight(0xffc080, 90, 60);
-  scene.add(new THREE.PointLight(0xffd0a0, 40, 45));
-  scene.children[scene.children.length-1].position.set(-10, 4.5, 5);
-  warm.position.set(0, 5, 0);
-  scene.add(warm);
-
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const actionKey = touch ? 'Tap' : 'E';
   const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
   const bounds = [];
+  const fixtures = new THREE.Group();
+  scene.add(fixtures);
+  const timber = (x, y, z, w, h, d, color) => {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+    beam.position.set(x, y, z);
+    fixtures.add(beam);
+    return beam;
+  };
 
-    // designed lighting: warm edison pools down the rack aisles, cool fill from the harbor windows
-  for (const [lx2, lz2] of [[-8, -4], [0, -4], [8, -4], [-4, 4], [4, 4]]) {
-    const edison = new THREE.PointLight(0xffc887, 2.4, 8, 1.8);
-    edison.position.set(lx2, 3.6, lz2);
-    scene.add(edison);
-  }
-  const harborFill = new THREE.DirectionalLight(0x7088b8, 0.3);
+  scene.add(new THREE.HemisphereLight(0xffe3c1, 0xd7a187, 0.83));
+  const warm = new THREE.PointLight(0xffcb92, 60, 22);
+  warm.position.set(-1, 5, 4);
+  scene.add(warm);
+  const harborFill = new THREE.DirectionalLight(0x92bafa, 0.52);
   harborFill.position.set(0, 4, -14);
   scene.add(harborFill);
-// big open brewery floor: brick walls, industrial windows, string lights
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 24), new THREE.MeshStandardMaterial({ map: concrete('#6e6a66', 5, 3.5), roughness: 0.9 }));
+
+  // Reclaimed timber with warm pendant pools and contact shadows baked into
+  // the floor vertices. This also lights the aisles without mobile point lights.
+  const floorDensity = window.__lowPower ? 2 : 3;
+  const floorGeo = new THREE.PlaneGeometry(34, 24, 34 * floorDensity, 24 * floorDensity);
+  floorGeo.rotateX(-Math.PI / 2);
+  const floor = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({
+    map: woodFloor(null, 6.8, 4.8), color: 0xcfaa8e, roughness: 0.58, vertexColors: true,
+  }));
   floor.receiveShadow = true;
   scene.add(floor);
-  const wallN = new THREE.Mesh(new THREE.BoxGeometry(34, 6, 0.4), new THREE.MeshStandardMaterial({ map: brickWall('#7a4436', 5, 1.2), roughness: 0.95 }));
+  const brick = new THREE.MeshStandardMaterial({ map: brickWall(null, 7, 1.25), roughness: 0.89 });
+  const sideBrick = new THREE.MeshStandardMaterial({ map: brickWall(null, 5, 1.25), roughness: 0.89 });
+  const wallN = new THREE.Mesh(new THREE.BoxGeometry(34, 6, 0.4), brick);
   wallN.position.set(0, 3, -12);
   scene.add(wallN);
-  const wallS = new THREE.Mesh(new THREE.BoxGeometry(34, 6, 0.4), new THREE.MeshStandardMaterial({ map: brickWall('#7a4436', 5, 1.2), roughness: 0.95 }));
+  const wallS = new THREE.Mesh(new THREE.BoxGeometry(34, 6, 0.4), brick);
   wallS.position.set(0, 3, 12);
   scene.add(wallS);
   for (const sx of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 24), new THREE.MeshStandardMaterial({ map: brickWall('#74402f', 3.5, 1.2), roughness: 0.95 }));
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 24), sideBrick);
     w.position.set(sx * 17, 3, 0);
     scene.add(w);
   }
@@ -55,6 +96,22 @@ export async function swapScene(game) {
     { minX: -17.5, maxX: -16.7, minZ: -12, maxZ: 12 },
     { minX: 16.7, maxX: 17.5, minZ: -12, maxZ: 12 },
   );
+
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(34, 0.18, 24),
+    new THREE.MeshStandardMaterial({ map: woodFloor(null, 6.8, 4.8), color: 0x725043 }));
+  ceiling.position.y = 6;
+  scene.add(ceiling);
+  for (let x = -15.4; x <= 15.5; x += 4.4) {
+    timber(x, 5.65, 0, 0.2, 0.46, 24, 0x473129);
+    for (const z of [-11.62, 11.62]) {
+      timber(x, 2.7, z, 0.24, 5.45, 0.25, 0x45322a);
+      timber(x, 5.13, z - Math.sign(z) * 0.52, 0.16, 0.18, 1.55, 0x292526).rotation.x = -Math.sign(z) * 0.72;
+      timber(x, 0.29, z, 0.32, 0.58, 0.32, 0x342f2c);
+    }
+  }
+  for (const z of [-8.8, -4.4, 0, 4.4, 8.8]) {
+    timber(0, 5.36, z, 34, 0.15, 0.16, 0x282633);
+  }
 
   // industrial windows along the north wall (harbor dusk behind glass)
   // window glass painted with the harbor dusk: water, skyline, lit cranes
@@ -89,18 +146,30 @@ export async function swapScene(game) {
     const win = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.4), new THREE.MeshBasicMaterial({ map: slice }));
     win.position.set(i * 4.4, 3.4, -11.78);
     scene.add(win);
+    timber(i * 4.4, 2.13, -11.67, 3.28, 0.14, 0.32, 0x805b42);
+    for (const dx of [-1.53, -0.76, 0.76, 1.53]) timber(i * 4.4 + dx, 3.4, -11.75, 0.048, 2.4, 0.06, 0x2a2520);
     // window mullion frames
     const frame = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.5, 0.06), mat(0x2a2520));
-    frame.position.set(i * 4.4, 3.4, -11.84);
-    scene.add(frame);
+    frame.position.set(i * 4.4, 3.4, -11.815);
+    fixtures.add(frame);
     const mull = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.04), mat(0x2a2520));
     mull.position.set(i * 4.4, 3.4, -11.76);
-    scene.add(mull);
+    fixtures.add(mull);
     const mullH = new THREE.Mesh(new THREE.BoxGeometry(3, 0.08, 0.04), mat(0x2a2520));
     mullH.position.set(i * 4.4, 3.4, -11.76);
-    scene.add(mullH);
+    fixtures.add(mullH);
   }
-  // string lights zigzag
+  // Edison lights with socket hardware and soft lens glow in a single points draw.
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 64;
+  const glowCtx = glowCanvas.getContext('2d');
+  const halo = glowCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  halo.addColorStop(0, '#fff9e2');
+  halo.addColorStop(0.24, '#ffc26666');
+  halo.addColorStop(1, '#ff792000');
+  glowCtx.fillStyle = halo;
+  glowCtx.fillRect(0, 0, 64, 64);
+  const glowPoints = [];
   for (let row = -2; row <= 2; row++) {
     const pts = [];
     for (let x = -14; x <= 14; x += 1) {
@@ -109,56 +178,82 @@ export async function swapScene(game) {
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x554433 })));
     for (let x = -13; x <= 14; x += 2.2) {
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 5, 4), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
       bulb.position.set(x, 5 + Math.sin(x * 0.8) * 0.25 - 0.12, row * 4.4);
-      scene.add(bulb);
+      fixtures.add(bulb);
+      glowPoints.push(bulb.position);
+      timber(bulb.position.x, bulb.position.y + 0.14, bulb.position.z, 0.065, 0.19, 0.065, 0x211d1f);
     }
   }
 
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(glowPoints),
+    new THREE.PointsMaterial({ size: 0.85, map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+
   // dig-through bins in the open floor — the heart of a real swap: big bins heaped with clothes
   const binPalette = [0xd06060, 0x6080c0, 0x60a060, 0xc0a050, 0x9060b0, 0xe0e0d8, 0x406080, 0xc07040];
-  for (const [bx, bz] of [[-2.5, 1.5], [1.5, 2.5], [-4.5, 3.5], [4.5, 0.5]]) {
+  for (const [bx, bz] of [[-2.5, -0.9], [0, -6.6], [-5, 4], [6, -0.9]]) {
     const bin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 0.9), mat(0x3a5a8a));
     bin.position.set(bx, 0.28, bz);
-    scene.add(bin);
+    fixtures.add(bin);
     const rim = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.06, 0.98), mat(0x2a4a7a));
     rim.position.set(bx, 0.56, bz);
-    scene.add(rim);
+    fixtures.add(rim);
     // heaped clothes spilling over the rim
     for (let hi = 0; hi < 5; hi++) {
-      const heap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 6), mat(binPalette[(hi + Math.floor(bx)) % binPalette.length]));
+      const heap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 7, 6), mat(binPalette[(hi + Math.floor(Math.abs(bx))) % binPalette.length]));
       heap.scale.set(1.1, 0.55, 0.9);
       heap.position.set(bx - 0.4 + (hi % 3) * 0.38, 0.6, bz - 0.2 + Math.floor(hi / 3) * 0.4);
-      scene.add(heap);
+      fixtures.add(heap);
     }
     // one garment draped over the bin edge
-    const draped = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.06), mat(binPalette[(Math.floor(bz) + 3) % binPalette.length]));
+    const draped = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.06), mat(binPalette[(Math.floor(Math.abs(bz)) + 3) % binPalette.length]));
     draped.position.set(bx + 0.5, 0.42, bz + 0.44);
     draped.rotation.x = 0.35;
-    scene.add(draped);
+    fixtures.add(draped);
     bounds.push({ minX: bx - 0.75, maxX: bx + 0.75, minZ: bz - 0.55, maxZ: bz + 0.55 });
   }
   // canvas tote bags dropped on the floor by shoppers
-  for (const [tx, tz, tc] of [[-1.5, 4.5, 0xf0e8d8], [3.0, 3.8, 0x8a6a4a], [-6.0, 0.5, 0xd8c8a8]]) {
+  for (const [tx, tz, tc] of [[-2.9, 3.1, 0xf0e8d8], [3.0, 3.8, 0x8a6a4a], [-6.0, 0.5, 0xd8c8a8]]) {
     const tote = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.4, 0.15), mat(tc));
     tote.position.set(tx, 0.2, tz);
     tote.rotation.y = tx;
-    scene.add(tote);
+    fixtures.add(tote);
     for (const hs of [-1, 1]) {
       const strap = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 10, Math.PI), mat(tc));
       strap.position.set(tx + hs * 0.08 * Math.cos(tx), 0.42, tz);
       strap.rotation.y = tx;
-      scene.add(strap);
+      fixtures.add(strap);
     }
   }
 
   // brewing tanks in the back corner (it's a brewery)
-  for (let i = 0; i < 3; i++) {
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3.4, 14), mat(0xb8bcc4));
-    tank.position.set(12.5 + i * 2.6, 1.7, -9.5);
-    scene.add(tank);
-    bounds.push({ minX: tank.position.x - 1.3, maxX: tank.position.x + 1.3, minZ: -10.8, maxZ: -8.2 });
+  const stainless = new THREE.MeshStandardMaterial({ color: 0xc9ced0, roughness: 0.37, metalness: 0.82 });
+  for (const x of [12.5, 15.1]) {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 2.55, 22), stainless);
+    tank.position.set(x, 1.93, -9.5);
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(1.08, 22, 6, 0, Math.PI * 2, 0, Math.PI / 2), stainless);
+    lid.position.set(x, 3.2, -9.5);
+    lid.scale.y = 0.52;
+    scene.add(tank, lid);
+    for (const y of [0.66, 1.4, 2.52, 3.2]) {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.11, 1.11, 0.065, 22), mat(0x53505a));
+      band.position.set(x, y, -9.5);
+      fixtures.add(band);
+    }
+    for (const dx of [-0.65, 0.65]) timber(x + dx, 0.34, -9.02, 0.14, 0.68, 0.14, 0x45434b);
+    timber(x, 3.94, -9.5, 0.16, 0.55, 0.16, 0x99552e);
+    const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.18, 14), mat(0x625752));
+    hatch.rotation.x = Math.PI / 2;
+    hatch.position.set(x, 1.95, -8.43);
+    fixtures.add(hatch);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.045, 6, 14), mat(0xd2ab72));
+    rim.position.set(x, 1.95, -8.33);
+    fixtures.add(rim);
+    bounds.push({ minX: x - 1.15, maxX: x + 1.15, minZ: -10.65, maxZ: -8.35, tall: true });
   }
+  timber(14.65, 4.15, -9.5, 4.4, 0.16, 0.16, 0x99552e);
 
   // ---- REAL swap season branding + authentic details (swapseason.org) ----
   // the actual logo banner over the entrance wall
@@ -231,7 +326,7 @@ export async function swapScene(game) {
   checkin.add(sheet);
   checkin.position.set(-13, 0, 7.5);
   checkin.rotation.y = 0.5;
-  scene.add(checkin);
+  fixtures.add(checkin);
   bounds.push({ minX: -14.4, maxX: -11.6, minZ: 6.6, maxZ: 8.4 });
 
   // THE CURATED RACK — their real premium section: gold-accented rack with tagged items
@@ -280,7 +375,7 @@ export async function swapScene(game) {
   curated.add(curSign);
   curated.position.set(10.5, 0, -4);
   curated.rotation.y = -0.5;
-  scene.add(curated);
+  fixtures.add(curated);
   bounds.push({ minX: 8.6, maxX: 12.4, minZ: -5.2, maxZ: -2.8 });
 
   // MATCHA POP-UP — their real collab detail: little green drink cart
@@ -313,10 +408,10 @@ export async function swapScene(game) {
     cup.position.set(-0.5 + ci2 * 0.33, 1.07, 0);
     matcha.add(cup);
   }
-  matcha.position.set(-5, 0, 7.8);
+  matcha.position.set(-10.5, 0, -7.6);
   matcha.rotation.y = -0.3;
-  scene.add(matcha);
-  bounds.push({ minX: -6.2, maxX: -3.8, minZ: 7.0, maxZ: 8.6 });
+  fixtures.add(matcha);
+  bounds.push({ minX: -11.7, maxX: -9.3, minZ: -8.4, maxZ: -6.8 });
 
   // partner posters on the wall — reunion + echostage, the kind of cross-promo real events do
   function poster(cfg, x, y, z, ry2) {
@@ -365,13 +460,13 @@ export async function swapScene(game) {
   // community board — cork board of thank-you notes from past swappers
   const cork = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.06), mat(0x9a7a4a));
   cork.position.set(-8, 2.0, -9.72);
-  scene.add(cork);
+  fixtures.add(cork);
   const noteColors = [0xfff0b0, 0xffc0d0, 0xc0e8ff, 0xd0ffc0, 0xffe0c0, 0xf0d0ff];
   for (let ni = 0; ni < 12; ni++) {
     const note = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), new THREE.MeshStandardMaterial({ color: noteColors[ni % 6], roughness: 0.95 }));
     note.position.set(-8 - 0.85 + (ni % 4) * 0.56 + (Math.random() - 0.5) * 0.08, 2.0 - 0.45 + Math.floor(ni / 4) * 0.44 + (Math.random() - 0.5) * 0.06, -9.68);
     note.rotation.z = (Math.random() - 0.5) * 0.2;
-    scene.add(note);
+    fixtures.add(note);
   }
   // 'make it a vibe' — the site's best line, in warm neon over the dj corner
   const vibeC = document.createElement('canvas');
@@ -410,21 +505,21 @@ export async function swapScene(game) {
   }
   mend.position.set(-13.2, 0, 1.5);
   mend.rotation.y = 0.6;
-  scene.add(mend);
+  fixtures.add(mend);
   bounds.push({ minX: -14.3, maxX: -12.2, minZ: 0.5, maxZ: 2.4 });
 
   // mirror corner — swaps always need somewhere to check the fit
   const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.08), mat(0xc8a040));
   mirrorFrame.position.set(15.8, 1.35, -1);
   mirrorFrame.rotation.y = -Math.PI / 4;
-  scene.add(mirrorFrame);
+  fixtures.add(mirrorFrame);
   const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.9), new THREE.MeshStandardMaterial({ color: 0xbfd4de, roughness: 0.05, metalness: 0.9 }));
   mirror.position.set(15.76, 1.35, -0.96);
   mirror.rotation.y = -Math.PI / 4;
   scene.add(mirror);
 
   // folding tables with stacked folded clothes — how real swaps handle the overflow
-  for (const [fx, fz, fr] of [[-8, 6.5, 0.2], [3, 6.8, -0.15]]) {
+  for (const [fx, fz, fr] of [[-8, 6.5, 0.2], [10.5, 7.8, -0.15]]) {
     const ftable = new THREE.Group();
     const ftop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 1.0), mat(0xd8d0c0));
     ftop.position.y = 0.78;
@@ -448,7 +543,7 @@ export async function swapScene(game) {
     }
     ftable.position.set(fx, 0, fz);
     ftable.rotation.y = fr;
-    scene.add(ftable);
+    fixtures.add(ftable);
     bounds.push({ minX: fx - 1.4, maxX: fx + 1.4, minZ: fz - 0.7, maxZ: fz + 0.7 });
   }
 
@@ -462,17 +557,19 @@ export async function swapScene(game) {
     sx.fillStyle = '#1e3828';
     sx.font = 'bold 44px Georgia';
     sx.textAlign = 'center';
-    sx.fillText(text, 128, 62);
+    sx.fillText(text, 128, 62, 236);
     const st = new THREE.CanvasTexture(sc);
     st.colorSpace = THREE.SRGBColorSpace;
-    const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.41), new THREE.MeshBasicMaterial({ map: st, side: THREE.DoubleSide }));
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.41), new THREE.MeshBasicMaterial({ map: st }));
     sm.position.set(x, 2.45, z);
-    scene.add(sm);
+    const reverse = sm.clone();
+    reverse.rotation.y = Math.PI;
+    scene.add(sm, reverse);
     // hanging wires up to the ceiling — real swap signage hangs
     for (const wx of [-0.45, 0.45]) {
       const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 3.2, 4), mat(0x222222));
       wire.position.set(x + wx, 4.25, z);
-      scene.add(wire);
+      fixtures.add(wire);
     }
   }
   sectionSign('TOPS', -8, -4);
@@ -489,7 +586,7 @@ export async function swapScene(game) {
     const shade = (hex, f) => new THREE.Color(hex).multiplyScalar(f).getHex();
     // wire hanger: hook + triangle shoulders
     const hookMat = mat(0xb8bcc4, 0.4);
-    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 10, Math.PI * 1.4), hookMat);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 4, 7, Math.PI * 1.4), hookMat);
     hook.position.y = 0.06;
     gm.add(hook);
     const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.36, 4), hookMat);
@@ -523,7 +620,7 @@ export async function swapScene(game) {
         gm.add(lapel);
       }
       for (let bi = 0; bi < 3; bi++) {
-        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), mat(0x2a2a2a, 0.4));
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 5, 3), mat(0x2a2a2a, 0.4));
         btn.position.set(0, -0.4 - bi * 0.12, 0.045);
         gm.add(btn);
       }
@@ -538,7 +635,7 @@ export async function swapScene(game) {
         sleeve.rotation.z = side * 0.35;
         gm.add(sleeve);
       }
-      const collar2 = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 10), mat(shade(color, 0.78)));
+      const collar2 = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 4, 8), mat(shade(color, 0.78)));
       collar2.position.y = -0.12;
       collar2.rotation.x = Math.PI / 2;
       gm.add(collar2);
@@ -577,18 +674,18 @@ export async function swapScene(game) {
       rack.add(item);
     }
     rack.position.set(rx, 0, rz);
-    scene.add(rack);
+    fixtures.add(rack);
     bounds.push({ minX: rx - 2.4, maxX: rx + 2.4, minZ: rz - 0.5, maxZ: rz + 0.5 });
   }
 
   // DJ booth east side
   const booth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.2), mat(0x1c1c24));
   booth.position.set(14, 0.55, 3);
-  scene.add(booth);
+  fixtures.add(booth);
   bounds.push({ minX: 12.7, maxX: 15.3, minZ: 2.4, maxZ: 3.6 });
   const djGlow = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 0.1), new THREE.MeshBasicMaterial({ color: 0x50ffd0 }));
   djGlow.position.set(14, 1.25, 2.4);
-  scene.add(djGlow);
+  fixtures.add(djGlow);
   const dj = makePerson({ top: 0x222228, bottom: 0x222228, skin: 0x8a5a3a, hair: 0x111111 });
   dj.group.position.set(14, 0, 4.2);
   dj.group.rotation.y = Math.PI;
@@ -599,7 +696,7 @@ export async function swapScene(game) {
   for (let i = 0; i < 4; i++) {
     const ym = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 2), mat([0xc0526a, 0x5a8ac0, 0x7ab06a, 0x9a6ac0][i]));
     ym.position.set(-14 + (i % 2) * 1.4, 0.02, -6 + Math.floor(i / 2) * 2.6);
-    scene.add(ym);
+    fixtures.add(ym);
   }
 
   // NPCs milling around the racks
@@ -614,10 +711,12 @@ export async function swapScene(game) {
   ];
   for (let i = 0; i < 6; i++) {
     const n = makePerson(npcLooks[i]);
-    const home = rackPositions[i % rackPositions.length];
-    n.group.position.set(home[0] + (Math.random() - 0.5) * 2, 0, home[1] + 1.4 + Math.random());
+    const home = rackPositions[i];
+    // Keep browsers on the rack side of each aisle, clear of the entry path.
+    n.group.position.set(home[0] + (i % 2 ? -1 : 1), 0, home[1] + 1.03);
+    n.group.rotation.y = Math.PI;
     scene.add(n.group);
-    npcs.push({ p: n, t: Math.random() * 10 });
+    npcs.push({ p: n, t: Math.random() * 4, home });
   }
   const chatter = makeChatter(scene, npcs.map(o => o.p), ['🧥','👗','🎶','🧦','🛍']);
 
@@ -664,21 +763,23 @@ export async function swapScene(game) {
   // bar area along south wall with stools + string of pennant flags
   const barTop = new THREE.Mesh(new THREE.BoxGeometry(8, 0.12, 1.0), mat(0x6a4a2e));
   barTop.position.set(-8, 1.05, 10.6);
-  scene.add(barTop);
+  fixtures.add(barTop);
+  for (let i = 0; i < 32; i++) timber(-11.87 + i * 0.25, 0.5, 10.16, 0.22, 0.96, 0.055, i % 3 ? 0x794625 : 0x884f31);
+  timber(-8, 0.18, 10.07, 8, 0.055, 0.065, 0xb99351);
   const barBase = new THREE.Mesh(new THREE.BoxGeometry(8, 1.0, 0.85), mat(0x3a2e22));
   barBase.position.set(-8, 0.5, 10.6);
-  scene.add(barBase);
+  fixtures.add(barBase);
   bounds.push({ minX: -12.2, maxX: -3.8, minZ: 10.0, maxZ: 11.2 });
   for (let i = 0; i < 4; i++) {
     const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.7, 10), mat(0x8a6a4a));
     stool.position.set(-11 + i * 2, 0.35, 9.6);
-    scene.add(stool);
+    fixtures.add(stool);
   }
   // beer taps on the bar
   for (let i = 0; i < 3; i++) {
     const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.5, 8), mat(0xb89858));
     tap.position.set(-9.5 + i * 1.2, 1.35, 10.6);
-    scene.add(tap);
+    fixtures.add(tap);
   }
   // pennant bunting across the room
   const flagColors = [0xc0526a, 0xe8c060, 0x5a8ac0, 0x7ab06a, 0xd07ac0];
@@ -687,30 +788,38 @@ export async function swapScene(game) {
     flag.rotation.x = Math.PI;
     const t = i / 15;
     flag.position.set(-15 + t * 30, 4.6 - Math.sin(t * Math.PI) * 0.5, 7 - t * 14);
-    scene.add(flag);
+    fixtures.add(flag);
   }
   // DJ booth detail: turntables + speakers
   for (const dx of [-0.7, 0.7]) {
     const tt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 20), mat(0x111116));
     tt.position.set(14 + dx, 1.13, 3);
-    scene.add(tt);
+    fixtures.add(tt);
     const vinyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.055, 20), mat(0x050508));
     vinyl.position.set(14 + dx, 1.13, 3);
-    scene.add(vinyl);
+    fixtures.add(vinyl);
   }
   for (const spx of [12.6, 15.4]) {
     const spk = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 0.5), mat(0x14141c));
     spk.position.set(spx, 0.55, 2.2);
-    scene.add(spk);
+    fixtures.add(spk);
     const cone1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 12), mat(0x2a2a38));
     cone1.rotation.x = Math.PI / 2;
     cone1.position.set(spx, 0.75, 1.94);
-    scene.add(cone1);
+    fixtures.add(cone1);
   }
   // christmas corner: small tree + holiday photo backdrop (very swap.season)
   const miniTree = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.6, 9), mat(0x2e5230));
-  miniTree.position.set(15.5, 0.8, -8.5);
-  scene.add(miniTree);
+  miniTree.position.set(14.8, 0.8, -4.56);
+  fixtures.add(miniTree);
+  for (let i = 0; i < 24; i++) {
+    const t = i / 24;
+    const bauble = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffdf82 : 0xf25755 }));
+    const radius = (1 - t) * 0.7;
+    bauble.position.set(14.8 + radius * Math.cos(i), 0.1 + t * 1.48, -4.56 + radius * Math.sin(i));
+    fixtures.add(bauble);
+  }
+  bounds.push({ minX: 14.2, maxX: 15.85, minZ: -7.1, maxZ: -4 });
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.4), new THREE.MeshStandardMaterial({ color: 0x8a2a3a, roughness: 0.9 }));
   backdrop.position.set(15.6, 1.3, -5.5);
   backdrop.rotation.y = -Math.PI / 2 - 0.3;
@@ -719,29 +828,31 @@ export async function swapScene(game) {
   const disco = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc0c8d8, roughness: 0.15, metalness: 0.95 }));
   disco.position.set(4, 5.0, 0);
   scene.add(disco);
-  // more colored mood lighting
-  const magenta = new THREE.PointLight(0xd050a0, 10, 14);
-  magenta.position.set(-8, 4.5, -4);
-  scene.add(magenta);
+  // Colored mood lighting
   const teal = new THREE.PointLight(0x30c0b0, 10, 14);
   teal.position.set(9, 4.5, 5);
   scene.add(teal);
 
   // player + Stacy (filming a tiktok with her friend near the entrance)
   const christian = makePerson({ photo: faces.christian, top: 0x5a6b42, bottom: 0x3a3a44, hair: 0x6a4a2e, hairStyle: 'short', jacket: true, skin: 0xe0b088, ...playerIdentity(faces) });
-  christian.group.position.set(0, 0, 4);
+  christian.group.position.set(-1.5, 0, 4.1);
+  christian.group.rotation.y = Math.atan2(-2.5, 3.9);
+  window.__playerFacing = christian.group.rotation.y;
   scene.add(christian.group);
 
   const stacy = makePerson({ outfit: 'dress', photo: faces.stacy, top: 0x4a7a52, bottom: 0x2c2c34, hair: 0x2e1e14, hairStyle: 'long', skin: 0xe8c098, name: 'Stacy', });
   stacy.group.position.set(-4, 0, 8);
+  stacy.group.rotation.y = 2.6;
   scene.add(stacy.group);
   const friend = makePerson({ top: 0xd0a0b8, skin: 0xd8a878, hair: 0x5a3a1a, hairStyle: 'long' });
   friend.group.position.set(-5.4, 0, 8.3);
+  friend.group.rotation.y = 2.1;
   scene.add(friend.group);
 
   const followCam = new FollowCam(camera);
-  followCam.offset.set(0, 2.8, 4.6);
-  followCam.setRoom(-16.5, 16.5, -11.5, 11.5);
+  followCam.offset.set(0, 3.05, 4.6);
+  followCam.lookOffset.y = 1.5;
+  followCam.setRoom(-16.5, 16.5, -11.5, 11.5, 4.08);
   followCam.snap(christian.group.position, christian.group.rotation.y);
   const player = new PlayerController(christian, input, bounds);
   
@@ -776,51 +887,40 @@ export async function swapScene(game) {
   scene.add(neonGlow);
 
   // poster viewer overlay — tap a poster, see it big, tap anywhere/✕ to close
-  let posterOverlayOpen = false;
-  let posterClosedAt = 0;
+  let disposed = false;
+  let cancelActivity = null;
+  function onEscape(event) {
+    if (!cancelActivity || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    cancelActivity();
+  }
+  window.addEventListener('keydown', onEscape, true);
+
   function showPosterOverlay(url, title) {
-    if (posterOverlayOpen) return;
-    if (performance.now() - posterClosedAt < 1200) return;
-    posterOverlayOpen = true;
+    player.frozen = true;
     const ov = document.createElement('div');
     ov.className = 'scene-dom-extra';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(10,6,10,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:1100;background:rgba(10,6,10,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none';
     const img = document.createElement('img');
+    img.alt = title;
     img.src = url;
     img.style.cssText = 'max-width:88vw;max-height:74vh;border-radius:8px;box-shadow:0 0 60px rgba(255,74,200,.35)';
     const cap = document.createElement('div');
     cap.textContent = title;
     cap.style.cssText = 'color:#ffd8f2;font-family:Georgia,serif;font-size:18px;margin-top:14px;text-shadow:0 0 12px #ff4ac8';
-    const closeB = document.createElement('div');
+    const closeB = document.createElement('button');
     closeB.textContent = '✕ close';
-    closeB.style.cssText = 'position:absolute;top:16px;right:16px;color:#fff;background:rgba(255,74,200,.4);border:1.5px solid rgba(255,255,255,.5);border-radius:14px;padding:10px 18px;font-family:Arial;font-size:16px';
+    closeB.style.cssText = 'position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;min-height:44px;cursor:pointer;color:#fff;background:rgba(255,74,200,.4);border:1.5px solid rgba(255,255,255,.5);border-radius:14px;padding:10px 18px;font-family:Arial;font-size:16px';
     ov.appendChild(img); ov.appendChild(cap); ov.appendChild(closeB);
-    const close = () => {
-      posterOverlayOpen = false;
-      posterClosedAt = performance.now();
-      try { document.body.removeChild(ov); } catch {}
-      window.removeEventListener('touchstart', close, true);
-      window.removeEventListener('click', close, true);
+    cancelActivity = () => {
+      ov.remove();
+      cancelActivity = null;
+      input.clear();
+      player.frozen = false;
     };
-    closeB.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); close(); }, { passive: false });
-    closeB.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+    ov.addEventListener('click', cancelActivity, { once: true });
     document.body.appendChild(ov);
-    // arm tap-anywhere close after a beat so the opening tap can't instantly close it
-    setTimeout(() => {
-      if (!posterOverlayOpen) return;
-      window.addEventListener('touchstart', close, true);
-      window.addEventListener('click', close, true);
-    }, 450);
-    player.frozen = true;
-    const unfreeze = () => { player.frozen = false; };
-    // unfreeze when overlay is gone — poll since close is event-driven
-    const chk = setInterval(() => {
-      if (!ov.parentNode) {
-        try { input.consumeInteract(); } catch {}
-        player.frozen = false;
-        clearInterval(chk);
-      }
-    }, 300);
   }
   const eventPosters = [
     ['assets/frames/swap-fall.jpg', 'SWAP INTO FALL — Right Proper Brewing, DC'],
@@ -840,7 +940,7 @@ export async function swapScene(game) {
     // thin cream frame
     const pf = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.1, 0.05), mat(0xe8e0d0));
     pf.position.set(px, 2.15, 11.78);
-    scene.add(pf);
+    fixtures.add(pf);
   interactions.add({
       pos: new THREE.Vector3(px, 0, 10.9), radius: 1.6, label: 'Poster: ' + title.split(' — ')[0],
       action: () => { showPosterOverlay(url, title); },
@@ -880,7 +980,7 @@ export async function swapScene(game) {
   for (let ms = 0; ms < 3; ms++) {
     const marbleSteps = new THREE.Mesh(new THREE.BoxGeometry(1.8 - ms * 0.15, 0.22, 0.55), new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.25 }));
     marbleSteps.position.set(-8, 0.11 + ms * 0.22, 11.4 + ms * 0.4);
-    scene.add(marbleSteps);
+    fixtures.add(marbleSteps);
   }
   // formstone-ish brick facade texture strip visible through the entry — baltimore rowhouse signature
   const fsC = document.createElement('canvas');
@@ -943,12 +1043,8 @@ export async function swapScene(game) {
   for (let li = 0; li < 14; li++) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: li % 2 ? 0x7030c0 : 0xff7020 }));
     bulb.position.set(-6 + li * 1.0, 3.5 + Math.sin(li * 1.2) * 0.15, -9.7);
-    scene.add(bulb);
+    fixtures.add(bulb);
   }
-  const baltGlow1 = new THREE.PointLight(0x8040e0, 1.6, 8);
-  baltGlow1.position.set(-2, 3, -8.5);
-  scene.add(baltGlow1);
-
   interactions.add({
     pos: new THREE.Vector3(9.5, 0, -9), radius: 2.0, label: 'Natty Boh poster',
     action: async () => {
@@ -961,7 +1057,7 @@ export async function swapScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-8, 0, 11), radius: 2.0, label: 'The marble steps',
+    pos: new THREE.Vector3(-8, 0, 9.6), radius: 1.7, label: 'The marble steps',
     action: async () => {
       player.frozen = true;
       await dialogue.play([
@@ -994,8 +1090,39 @@ export async function swapScene(game) {
     action: async () => {
       player.frozen = true;
       await dialogue.play([{ speaker: 'DJ', text: 'Yo — you want a turn on the decks? The booth is yours, bronco. Make something.' }]);
-      const recs = (window.__inventory && window.__inventory.records) || 0;
-      const res = await runDJMinigame(recs);
+      if (disposed) return;
+      // Reopening the sequencer takes over from a previously published loop.
+      if (window.__djLoop) {
+        clearInterval(window.__djLoop.timer);
+        window.__djLoop.AC.close().catch(() => {});
+        window.__djLoop = null;
+        state.djPerforming = false;
+      }
+      const session = runDJMinigame(inventory().records);
+      const exit = document.getElementById('dj-exit');
+      const boothUI = exit?.parentElement;
+      if (boothUI) {
+        boothUI.classList.add('swap-booth');
+        // The shared pads prefix each name with a platform-specific emoji.
+        for (const pad of boothUI.querySelectorAll('#dj-pads button')) {
+          const name = pad.querySelector('span');
+          if (name) pad.replaceChildren(name);
+        }
+        cancelActivity = () => exit.click();
+      }
+      let res;
+      try {
+        res = await session;
+      } catch {
+        showObjective('The decks are unavailable. You can keep exploring.', 3000);
+        player.frozen = false;
+        return;
+      } finally {
+        boothUI?.remove();
+        cancelActivity = null;
+        input.clear();
+      }
+      if (disposed) return;
       if (res.perform) {
         state.djPerforming = true;
         showObjective('🎤 your set is live — the crowd is coming over. Walk away whenever, the music keeps spinning.', 5000);
@@ -1010,7 +1137,43 @@ export async function swapScene(game) {
     },
   });
 
-  const state = { met: false, hung: 0, dancing: false, danceScore: 0, djPerforming: false };
+  const styles = document.createElement('style');
+  styles.textContent = `
+    .swap-booth {
+      overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain;
+      padding:max(72px,calc(env(safe-area-inset-top) + 58px)) 10px max(20px,env(safe-area-inset-bottom));
+      text-align:center; justify-content:safe center !important; z-index:1100 !important;
+    }
+    .swap-booth > * { flex-shrink:0; max-width:100%; }
+    .swap-booth #dj-exit {
+      position:fixed !important; top:max(10px,env(safe-area-inset-top)) !important;
+      left:max(12px,env(safe-area-inset-left)) !important; min-height:44px;
+    }
+    .swap-booth #dj-pads { grid-template-columns:repeat(auto-fit,minmax(56px,1fr)) !important; width:min(92vw,640px); }
+    .swap-booth #dj-pads button { width:100% !important; padding:2px; }
+    .swap-booth #dj-pads span {
+      background:#140b23e0; color:white !important; padding:4px; border-radius:6px;
+      font:bold 13px Arial,sans-serif !important; text-transform:capitalize;
+    }
+    .swap-booth #dj-grid + div { flex-wrap:wrap; justify-content:center; }
+    .swap-booth #dj-grid + div button { padding:10px !important; min-height:44px; }
+    .swap-booth #dj-status { height:auto !important; }
+    .swap-booth #dj-grid > div { gap:2px !important; max-width:100%; }
+    #choice-box.swap-yoga {
+      top:50%; bottom:auto; transform:translateY(-50%); background:#15241ff5; color:#ffebbf;
+      margin:auto; width:min(92vw,420px); border-radius:20px; padding:14px; z-index:90;
+      max-height:96dvh; overflow:auto; touch-action:pan-y; text-align:center;
+    }
+    #choice-box.swap-yoga::before { content:attr(data-pose); font:bold 18px Georgia,serif; }
+    #choice-box.swap-yoga button { min-height:44px; width:100%; flex-shrink:0; }
+    @media (max-height:440px) {
+      #choice-box.swap-yoga { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+      #choice-box.swap-yoga::before, #choice-box.swap-yoga button:last-child { grid-column:1 / -1; }
+      #choice-box.swap-yoga button { min-width:0; padding:6px; font-size:15px; }
+    }`;
+  document.head.appendChild(styles);
+  const state = { hung: 0, djPerforming: false };
+  const freeTime = 'Dance at the DJ booth, try yoga, or meet Stacy for DC.';
 
   // --- Stacy ---
   interactions.add({
@@ -1036,7 +1199,7 @@ export async function swapScene(game) {
         if (inv2.cameras >= 5) camLines.push({ speaker: 'Stacy', text: 'Full collection energy. TikTok is going to lose its mind.' });
         await dialogue.play(camLines);
       }
-      state.met = true;
+      if (disposed) return;
       guide.setTarget(6, 8);
       setObjective('Hang the clothes on the marked rack — 4 pieces.');
       hangInt.hidden = false;
@@ -1044,7 +1207,7 @@ export async function swapScene(game) {
     },
   });
 
-  // --- hang-clothes minigame: walk to the drop rack, press E 4 times with timing ---
+  // Each piece stays on the rack if the player walks away halfway through.
   const dropRack = new THREE.Group();
   const drBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.4, 8), mat(0xcca050));
   drBar.rotation.z = Math.PI / 2;
@@ -1059,82 +1222,125 @@ export async function swapScene(game) {
   scene.add(dropRack);
   bounds.push({ minX: 3.6, maxX: 8.4, minZ: 7.5, maxZ: 8.5 });
 
-  const hungItems = [];
+
   const hangInt = interactions.add({
-    pos: new THREE.Vector3(6, 0, 8), radius: 2.4, label: 'Hang clothes',
+    pos: new THREE.Vector3(6, 0, 8), radius: 2.6, label: 'Hang clothes · 0/4',
     action: async () => {
       player.frozen = true;
       state.hung++;
       const c = clothColors[(state.hung * 3) % clothColors.length];
       const item = makeGarment(c, ['shirt', 'coat', 'dress', 'shirt'][state.hung % 4]);
-      item.position.set(-1.5 + state.hung * 0.85, 1.66, 0);
+      batchFixtures(item);
+      item.position.set((state.hung - 2.5) * 0.95, 1.66, 0);
       dropRack.add(item);
-      hungItems.push(item);
+      hangInt.label = `Hang clothes · ${state.hung}/4`;
       if (state.hung >= 4) {
         try { localStorage.setItem('cp-done-swap', '1'); } catch {}
         await dialogue.play([
           { speaker: 'Christian', text: 'That’s everything — even Tre’s blanket-cardigan. May it find a loving home.' },
           { speaker: 'Stacy', text: 'You’re the best. Okay — enjoy the party! DJ’s actually good tonight.' },
         ]);
-        hangInt.done = true;
+        if (disposed) return;
+        hangInt.hidden = true;
         // keep the beacon on Stacy — she IS the exit to DC, and nothing else marks her
         guide.setTarget(-4, 8);
         danceInt.hidden = false;
         yogaInt.hidden = false;
         stacy2Int.hidden = false;
-        setObjective('The swap is yours — dance, do yoga, or talk to Stacy when ready for DC.');
+        setObjective(freeTime);
       } else {
-        showObjective(`Hung ${state.hung}/4 — press E again for the next piece.`, 2500);
+        setObjective(`Hung ${state.hung}/4 · ${actionKey} to hang another piece`);
       }
       player.frozen = false;
     },
   });
   hangInt.hidden = true;
 
-  // --- dance minigame: rhythm-free "press E in the glow window" ---
-  const danceInt = interactions.add({
-    pos: new THREE.Vector3(12.6, 0, 3), radius: 2.4, label: 'Dance at the DJ booth',
-    action: async () => {
-      if (state.dancing) return;
-      state.dancing = true;
-      player.frozen = true;
-      await dialogue.play([{ speaker: 'DJ', text: 'Y’all ready?? Match the beat — hit E when the ring closes!' }]);
-      // simple beat game: 6 beats, ring shrinks, press E in window
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:30;pointer-events:none';
-      overlay.classList.add('scene-dom-extra');
-      document.body.appendChild(overlay);
-      let hits = 0;
-      for (let beat = 0; beat < 6; beat++) {
-        const ring = document.createElement('div');
-        ring.style.cssText = 'width:120px;height:120px;border:5px solid #ffd663;border-radius:50%;margin:auto;transition:transform .05s linear';
-        overlay.appendChild(ring);
-        const t0 = performance.now();
-        const dur = 1100 - beat * 90;
-        let hit = false, missed = false;
-        await new Promise((resolve) => {
-          const step = () => {
-            const t = (performance.now() - t0) / dur;
-            ring.style.transform = `scale(${Math.max(0.15, 1 - t * 0.85)})`;
-            if (!hit && input.consumeInteract()) {
-              if (t > 0.72) { hit = true; ring.style.borderColor = '#50ff70'; } else { missed = true; ring.style.borderColor = '#ff5050'; }
-              resolve();
-              return;
-            }
-            if (t >= 1.15) resolve();
-            else requestAnimationFrame(step);
-          };
-          step();
-        });
-        if (hit) hits++;
-        ring.remove();
+  // A real tap target on the beat, with a fixed inner ring to time against.
+  function playBeats() {
+    const panel = document.createElement('div');
+    panel.className = 'scene-dom-extra';
+    panel.style.cssText = 'position:fixed;inset:0;z-index:1100;background:#120923cd;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:white;font:bold 18px Georgia;text-align:center;touch-action:none';
+    panel.innerHTML = `
+      <div aria-live="polite"></div>
+      <button aria-label="Hit the beat" style="position:relative;display:grid;place-items:center;width:min(54vh,230px);aspect-ratio:1;border:0;border-radius:50%;background:#241b35;cursor:pointer;color:#ffdfa1;font:bold 17px Georgia">
+        <span style="position:absolute;inset:0;border-radius:50%;border:6px solid #ffd663"></span>
+        <span style="position:absolute;inset:29%;border:2px dashed currentColor;border-radius:50%"></span>
+        <strong style="z-index:1"></strong>
+      </button>
+      <div>Tap on green${touch ? '' : ' or press E'}</div>
+      <button style="min-height:46px;padding:8px 22px;border-radius:24px;color:white;background:#462e50;border:1px solid #ffdfa1;cursor:pointer;font:16px Georgia">Leave dance</button>`;
+    document.body.appendChild(panel);
+    const beatButton = panel.querySelector('button');
+    const ring = panel.querySelector('span');
+    const feedback = panel.querySelector('strong');
+    const score = panel.firstElementChild;
+    input.clear();
+    return new Promise(resolve => {
+      let beat = 0, hits = 0, start = performance.now(), frame;
+      let judging = false, tapped = false;
+      function finish(result) {
+        cancelAnimationFrame(frame);
+        panel.remove();
+        cancelActivity = null;
+        input.clear();
+        resolve(result);
       }
-      overlay.remove();
-      state.danceScore = hits;
-      await dialogue.play([
-        { speaker: 'DJ', text: hits >= 4 ? 'Ayy — some MOVES over here! Baltimore appreciates you.' : hits >= 2 ? 'Not bad, not bad. The floor forgives you.' : 'Bless your heart. Keep practicing, bronco.' },
-      ]);
-      state.dancing = false;
+      cancelActivity = () => finish(null);
+      panel.lastElementChild.onclick = cancelActivity;
+      function step(now) {
+        const elapsed = now - start;
+        const pressed = input.consumeInteract() || tapped;
+        tapped = false;
+        if (judging) {
+          if (elapsed >= 270) {
+            if (++beat === 6) return finish(hits);
+            judging = false;
+            start = now;
+          }
+        } else {
+          const t = elapsed / (1100 - beat * 90);
+          const ready = t >= 0.72 && t <= 1.15;
+          const color = ready ? '#62fcb1' : '#ffdb85';
+          const label = ready ? 'HIT' : String(beat + 1);
+          if (feedback.textContent !== label) {
+            feedback.textContent = label;
+            ring.style.borderColor = feedback.style.color = color;
+            score.textContent = `Beat ${beat + 1} of 6 · ${hits} hits`;
+          }
+          ring.style.transform = `scale(${Math.max(0.22, 1 - t * 0.65)})`;
+          if (pressed || t > 1.15) {
+            if (ready) hits++;
+            feedback.textContent = ready ? 'Nice!' : t < 0.72 ? 'Early' : 'Miss';
+            feedback.style.color = ready ? '#62fcb1' : '#ffa7ac';
+            judging = true;
+            start = now;
+          }
+        }
+        frame = requestAnimationFrame(step);
+      }
+      beatButton.onpointerdown = e => {
+        e.preventDefault();
+        if (!judging) tapped = true;
+      };
+      frame = requestAnimationFrame(step);
+    });
+  }
+
+  const danceInt = interactions.add({
+    pos: new THREE.Vector3(11.6, 0, 3), radius: 2.2, label: 'Dance at the DJ booth',
+    action: async () => {
+      player.frozen = true;
+      await dialogue.play([{ speaker: 'DJ', text: 'Y’all ready?? Match the beat — tap when the ring turns green!' }]);
+      if (disposed) return;
+      const hits = await playBeats();
+      if (disposed) return;
+      if (hits !== null) {
+        showObjective(`Dance score · ${hits}/6`, 3200);
+        await dialogue.play([
+          { speaker: 'DJ', text: hits >= 4 ? 'Ayy — some MOVES over here! Baltimore appreciates you.' : hits >= 2 ? 'Not bad, not bad. The floor forgives you.' : 'Bless your heart. Keep practicing, bronco.' },
+        ]);
+      }
       player.frozen = false;
     },
   });
@@ -1145,17 +1351,23 @@ export async function swapScene(game) {
     pos: new THREE.Vector3(-13.5, 0, -5), radius: 2.6, label: 'Join the yoga lesson',
     action: async () => {
       player.frozen = true;
-      const poses = ['🧘 downward dog', '🌳 tree pose', '🦅 eagle pose', '🪷 lotus'];
+      const poses = ['Downward dog', 'Tree pose', 'Eagle pose', 'Lotus'];
       const sequence = [];
       for (let i = 0; i < 3; i++) sequence.push(poses[Math.floor(Math.random() * poses.length)]);
       let score = 0;
       await dialogue.play([{ speaker: 'Instructor', text: 'Welcome in. I’ll call a pose — pick it before the breath ends. And remember: the swap clothes are watching.' }]);
-      for (const target of sequence) {
+      for (const [round, target] of sequence.entries()) {
+        if (disposed) return;
         const opts = [...poses].sort(() => Math.random() - 0.5);
-        showObjective(`Instructor calls: ${target.toUpperCase()}`, 2600);
-        const idx = await choice(opts);
-        if (idx === -1) {
-          await dialogue.play([{ speaker: 'Instructor', text: 'Leaving mid-breath… bold. Namaste anyway.' }]);
+        const box = document.getElementById('choice-box');
+        box.classList.add('swap-yoga');
+        box.dataset.pose = `Pose ${round + 1}/3 · ${target}`;
+        const idx = await choice([...opts, 'Leave yoga']);
+        box.classList.remove('swap-yoga');
+        delete box.dataset.pose;
+        if (disposed) return;
+        if (idx < 0 || idx === opts.length) {
+          input.clear();
           player.frozen = false;
           return;
         }
@@ -1185,12 +1397,12 @@ export async function swapScene(game) {
         { speaker: 'Stacy', text: 'Good. Then let’s go — they’re already down there!' },
       ]);
       const { dcScene } = await import('./dc.js');
-      game.switchScene(dcScene);
+      if (!disposed) game.switchScene(dcScene);
     },
   });
   stacy2Int.hidden = true;
 
-  setObjective('The swap! Find Stacy — she’s filming near the entrance.');
+  setObjective('Meet Stacy by the bar.');
 
 
   // collectibles: vintage cameras for Stacy + vinyl records
@@ -1237,11 +1449,12 @@ export async function swapScene(game) {
     const cr = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), mat(0x7a5c38));
     cr.position.set(x, 0.55, z);
     cr.rotation.y = ry;
-    scene.add(cr);
+    fixtures.add(cr);
     const cr2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), mat(0x8a6a42));
     cr2.position.set(x + 0.3, 1.55, z - 0.2);
     cr2.rotation.y = ry + 0.4;
-    scene.add(cr2);
+    fixtures.add(cr2);
+    bounds.push({ minX: x - 0.62, maxX: x + 0.76, minZ: z - 0.74, maxZ: z + 0.62 });
   }
   crate(-14.5, -8, 0.3);
   crate(14.8, -6.5, -0.2);
@@ -1249,11 +1462,12 @@ export async function swapScene(game) {
   for (const [bx, bz] of [[-15, 2], [-14.6, 3.6]]) {
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.3, 12), mat(0x5a4a34));
     barrel.position.set(bx, 0.65, bz);
-    scene.add(barrel);
+    fixtures.add(barrel);
+    bounds.push({ minX: bx - 0.5, maxX: bx + 0.5, minZ: bz - 0.5, maxZ: bz + 0.5 });
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.03, 6, 16), mat(0x3a3a3a));
     band.rotation.x = Math.PI / 2;
     band.position.set(bx, 0.9, bz);
-    scene.add(band);
+    fixtures.add(band);
   }
   // seating nook: couch + coffee table corner
   const nook = new THREE.Group();
@@ -1262,12 +1476,13 @@ export async function swapScene(game) {
   const nback = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 0.3), mat(0x6a3a4a));
   nback.position.set(0, 1.0, -0.4);
   nook.add(nc, nback);
-  nook.position.set(-13.5, 0, 8.5);
-  nook.rotation.y = Math.PI / 4;
-  scene.add(nook);
+  nook.position.set(10.3, 0, -0.5);
+  nook.rotation.y = 0;
+  fixtures.add(nook);
   const ctable = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.45, 10), mat(0x4a3a2c));
-  ctable.position.set(-11.8, 0.22, 7.2);
-  scene.add(ctable);
+  ctable.position.set(10.3, 0.22, 0.93);
+  bounds.push({ minX: 9, maxX: 11.6, minZ: -1, maxZ: 0 }, { minX: 9.7, maxX: 10.9, minZ: 0.33, maxZ: 1.53 });
+  fixtures.add(ctable);
 
   // record crate digging flavor interaction
   interactions.add({
@@ -1298,7 +1513,7 @@ export async function swapScene(game) {
     },
   });
   interactions.add({
-    pos: new THREE.Vector3(-5, 0, 7.8),
+    pos: new THREE.Vector3(-10.5, 0, -6.7),
     radius: 2.2,
     label: 'Grab a matcha',
     action: async () => {
@@ -1312,7 +1527,7 @@ export async function swapScene(game) {
   });
 
   interactions.add({
-    pos: new THREE.Vector3(13.2, 0, 5.5), radius: 1.2, label: 'The DJ booth',
+    pos: new THREE.Vector3(15.5, 0, 4.7), radius: 1.2, label: 'The DJ booth',
     action: async () => {
       await dialogue.play([
         { speaker: 'Stacy', text: 'The DJ is a local small-business collab — she does the vintage shop on weekends and decks at swaps. The vibe is the whole point. Nobody swaps in silence.' },
@@ -1338,24 +1553,47 @@ export async function swapScene(game) {
     rack.add(cl);
   }
   rack.position.set(2.5, 0, -2);
-  scene.add(rack);
+  fixtures.add(rack);
   bounds.push({ minX: 0.9, maxX: 4.1, minZ: -3.6, maxZ: -0.4 });
 
-  setTimeout(() => phoneText('Stacy ❤️', 'ten items max!! don&#39;t embarrass me at my own event'), 6000);
-  setTimeout(() => phoneText('Mom', 'be nice to everyone. swapping is a gift economy'), 12500);
+  batchFixtures(fixtures);
+  const positions = floorGeo.attributes.position;
+  const colors = new Float32Array(positions.count * 3);
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), z = positions.getZ(i);
+    let distance = 1;
+    for (const b of bounds) {
+      const dx = Math.max(b.minX - x, x - b.maxX, 0);
+      const dz = Math.max(b.minZ - z, z - b.maxZ, 0);
+      distance = Math.min(distance, dx * dx + dz * dz);
+    }
+    const shade = 0.55 + 0.45 * Math.min(1, Math.sqrt(distance));
+    const pool = 0.24 * (1 + Math.cos(x * 1.43)) * (1 + Math.cos(z * 1.43));
+    colors[i * 3] = shade * (0.92 + pool);
+    colors[i * 3 + 1] = shade * (0.91 + pool * 0.68);
+    colors[i * 3 + 2] = shade * (0.98 + pool * 0.25);
+  }
+  floorGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const stacyText = setTimeout(() => phoneText('Stacy ❤️', 'ten items max!! don&#39;t embarrass me at my own event'), 8000);
+  const momText = setTimeout(() => phoneText('Mom', 'be nice to everyone. swapping is a gift economy'), 12500);
+  const prompt = document.getElementById('interact-prompt');
+  const hooks = { interactions, player, christian };
+  let lastLabel;
   return {
     update(dt) {
-    if (!this._posLoops) {
-      this._posLoops = [];
-      try {
-        this._posLoops.push(positionalLoop({ type: 'noise', freq: 2400, x: -5, z: 7.8, maxDist: 5, gain: 0.06, rate: 1.5 }));
-        this._posLoops.push(positionalLoop({ type: 'sawtooth', freq: 55, x: 14, z: 4.2, maxDist: 11, gain: 0.12 }));
-      } catch {}
-    }
-    if (this._posLoops && typeof christian !== 'undefined') {
+      if (!this._posLoops) {
+        this._posLoops = [];
+        try {
+          this._posLoops.push(positionalLoop({ type: 'noise', freq: 2400, x: -5, z: 7.8, maxDist: 5, gain: 0.06, rate: 1.5 }));
+          this._posLoops.push(positionalLoop({ type: 'sawtooth', freq: 55, x: 14, z: 4.2, maxDist: 11, gain: 0.12 }));
+        } catch {}
+      }
       for (const pl of this._posLoops) pl.update(christian.group.position.x, christian.group.position.z);
-    }
-      window.__sceneHooks = { interactions: typeof interactions !== "undefined" ? interactions : null, player: typeof player !== "undefined" ? player : null, christian: typeof christian !== "undefined" ? christian : null, self: this };
+      if (window.__sceneHooks !== hooks) {
+        hooks.self = this;
+        window.__sceneHooks = hooks;
+      }
       player.update(dt);
       if (typeof chatter !== 'undefined') chatter.update(dt);
       pickups.update(dt, christian.group.position);
@@ -1391,11 +1629,15 @@ export async function swapScene(game) {
           }
           continue;
         }
+        if (n.danceSpot) {
+          n.p.group.position.y = 0;
+          n.t = 5;
+        }
         if (n.t > 4) {
           n.t = 0;
-          const home = rackPositions[Math.floor(Math.random() * rackPositions.length)];
-          n.tx = home[0] + (Math.random() - 0.5) * 3;
-          n.tz = home[1] + 1.2 + Math.random() * 1.2;
+          n.tx = n.home[0] + (Math.random() - 0.5) * 3.2;
+          n.tz = n.home[1] + 1.03;
+          n.danceSpot = false;
         }
         if (n.tx !== undefined) {
           const dx = n.tx - n.p.group.position.x;
@@ -1407,6 +1649,7 @@ export async function swapScene(game) {
             n.p.group.rotation.y = Math.atan2(dx, dz);
             n.p.animateWalk(dt, 0.5);
           } else {
+            n.p.group.rotation.y = Math.PI;
             n.p.animateIdle(n.t);
           }
         }
@@ -1415,15 +1658,17 @@ export async function swapScene(game) {
       dj.animateWalk(dt, 0.4);
       stacy.animateIdle(performance.now() / 1000);
 
-      const near = [...interactions.items].filter((i) => !i.hidden && !(i.once && i.done));
       let best = null, bestD = Infinity;
-      for (const it of near) {
-        const d = christian.group.position.distanceTo(it.pos);
-        if (d < it.radius && d < bestD) { best = it; bestD = d; }
+      for (const it of interactions.items) {
+        if (it.hidden || (it.once && it.done)) continue;
+        const d = christian.group.position.distanceToSquared(it.pos);
+        if (d < it.radius * it.radius && d < bestD) { best = it; bestD = d; }
       }
-      const prompt = document.getElementById('interact-prompt');
-      if (best && !player.frozen && !state.dancing) {
-        prompt.textContent = 'E — ' + (best.label || 'interact');
+      if (best && !player.frozen && !dialogue.active) {
+        if (lastLabel !== best.label) {
+          lastLabel = best.label;
+          prompt.textContent = actionKey + ' — ' + best.label;
+        }
         prompt.classList.remove('hidden');
         if (input.consumeInteract()) {
           if (best.once) best.done = true;
@@ -1431,10 +1676,22 @@ export async function swapScene(game) {
           best.action();
         }
       } else {
+        if (!player.frozen && !dialogue.active) input.consumeInteract();
         prompt.classList.add('hidden');
       }
     },
     dispose() {
+      disposed = true;
+      guide.clear();
+      guide.edgeEl?.remove();
+      window.removeEventListener('keydown', onEscape, true);
+      clearTimeout(stacyText);
+      clearTimeout(momText);
+      cancelActivity?.();
+      styles.remove();
+      document.getElementById('choice-box').classList.remove('swap-yoga');
+      for (const loop of this._posLoops || []) loop.stop();
+      prompt.classList.add('hidden');
       document.getElementById('objective-banner').classList.add('hidden');
     },
   };

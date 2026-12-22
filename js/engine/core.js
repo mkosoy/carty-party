@@ -1,5 +1,6 @@
 import { sfxCamera, sfxVinyl, sfxStep } from './sfx.js';
 import * as THREE from 'three';
+import { saveInventory } from './collectibles.js';
 
 // Third-person follow camera with soft damping.
 export class FollowCam {
@@ -268,14 +269,11 @@ export class GuideMarker {
     // toward the target whenever it's offscreen — works through walls, unlike the 3D beacon
     const el = document.createElement('div');
     el.style.cssText = 'position:fixed;z-index:55;pointer-events:none;display:none;font-size:44px;color:#ffd663;text-shadow:0 0 12px rgba(255,214,99,1),0 0 4px rgba(255,214,99,1),0 2px 4px #000;font-family:Arial,sans-serif;background:rgba(8,8,16,.55);width:58px;height:58px;border-radius:50%;display:none;align-items:center;justify-content:center;line-height:1';
-    if (!document.getElementById('edgepulse-style')) {
-      const st = document.createElement('style');
-      st.id = 'edgepulse-style';
-      st.textContent = '@keyframes edgepulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}';
-      document.head.appendChild(st);
-    }
+    el.className = 'scene-dom-extra guide-direction';
+    el.setAttribute('aria-hidden','true');
     el.textContent = '\u27A4';
     document.body.appendChild(el);
+    el.style.top = el.style.left = '0';
     this.edgeEl = el;
     this._pv = new THREE.Vector3();
   }
@@ -341,20 +339,19 @@ export class GuideMarker {
         if (onscreen) {
           this.edgeEl.style.display = 'none';
         } else {
-          let ang = Math.atan2(-ny, nx);
-          if (nz > 1) ang += Math.PI; // target behind camera — flip
-          const cx2 = window.innerWidth / 2, cy2 = window.innerHeight / 2;
-          const rx = cx2 - 44, ry = cy2 - 70;
-          let ex = cx2 + Math.cos(ang) * rx;
-          let ey = cy2 + Math.sin(ang) * ry;
-          // keep clear of the bottom-left joystick zone — the arrow is useless
-          // if it sits under the player's thumb
-          const jx = 130, jy = window.innerHeight - 150;
-          if (Math.hypot(ex - jx, ey - jy) < 130) ey = Math.min(ey, jy - 130);
+          const direction = nz > 1 ? -1 : 1;
+          const angle = Math.atan2(-ny * direction, nx * direction);
+          const cx = innerWidth / 2, cy = innerHeight / 2;
+          const dx = Math.cos(angle) * (cx - 38);
+          const dy = Math.sin(angle) * Math.max(20, cy - 80);
+          const x = cx + dx, y = cy + dy;
+          // Keep the guide clear of both thumb controls and point along
+          // the screen-space displacement after accounting for aspect.
+          const atControls = document.body.classList.contains('touch')
+            && (x < 130 || x > innerWidth - 130) && y > cy;
+          const top = atControls ? Math.min(y, Math.max(cy, innerHeight - 270)) : y;
           this.edgeEl.style.display = 'flex';
-          this.edgeEl.style.left = (ex - 29) + 'px';
-          this.edgeEl.style.top = (ey - 29) + 'px';
-          this.edgeEl.style.transform = 'rotate(' + (-ang) + 'rad)';
+          this.edgeEl.style.transform = 'translate3d(' + (x - 29) + 'px,' + (top - 29) + 'px,0) rotate(' + Math.atan2(dy, dx) + 'rad)';
         }
       } else if (this.edgeEl) {
         this.edgeEl.style.display = 'none';
@@ -401,7 +398,7 @@ export class Pickups {
       const dy = playerPos.y - it.mesh.position.y;
       if (dx * dx + dz * dz < 0.95 && dy < 1.2) {
         it.taken = true;
-        this.scene.remove(it.mesh);
+        it.mesh.visible = false;
         if (it.persist !== false) {
           try {
             const ids = JSON.parse(localStorage.getItem('cp-collected') || '[]');
@@ -420,6 +417,7 @@ export class Pickups {
         this.bursts.push({ m: ring, t: 0 });
         try { (it.id || '').startsWith('camera') ? sfxCamera() : sfxVinyl(); } catch {}
         if (it.onPick) it.onPick(it.id);
+        if (it.persist) saveInventory();
       }
     }
   }
@@ -618,7 +616,7 @@ export class Interactions {
   nearest(pos, canReach) {
     let best = null, bestD = Infinity;
     for (const it of this.items) {
-      if (it.done && it.once) continue;
+      if (it.hidden || (it.done && it.once)) continue;
       const d = pos.distanceTo(it.pos);
       if (d < it.radius && d < bestD && (!canReach || canReach(pos, it.pos))) { best = it; bestD = d; }
     }
@@ -627,7 +625,7 @@ export class Interactions {
     // selected, keep it until it's out of radius or a rival is CLEARLY closer —
     // the prompt stays stable while still switching when you mean it to.
     const last = this._lastNear;
-    if (last && !(last.done && last.once)) {
+    if (last && !last.hidden && !(last.done && last.once)) {
       const ld = pos.distanceTo(last.pos);
       if (ld < last.radius && best && last !== best && ld < bestD * 1.45 && (!canReach || canReach(pos, last.pos))) {
         return last;
@@ -742,7 +740,10 @@ let __persistentObjective = '';
 export function clearObjective() {
   __persistentObjective = '';
   const el = document.getElementById('objective-banner');
-  if (el) el.classList.add('hidden');
+  if (el) {
+    clearTimeout(el._t);
+    el.classList.add('hidden');
+  }
 }
 export function setObjective(text) {
   __persistentObjective = text;
@@ -778,14 +779,14 @@ export function phoneText(sender, text, ms = 5200) {
   if (!box) {
     box = document.createElement('div');
     box.id = 'phone-text-toast';
-    box.style.cssText = 'position:fixed;top:158px;left:50%;transform:translate(-50%,-260px);background:rgba(20,24,34,0.94);border:1px solid rgba(255,255,255,0.25);border-radius:14px;padding:8px 14px;max-width:250px;z-index:60;transition:transform 0.35s ease;color:#fff;font-family:inherit;box-shadow:0 4px 18px rgba(0,0,0,0.5);cursor:pointer;';
+    box.style.cssText = 'position:fixed;top:158px;left:50%;transform:translate(-50%,calc(-100% - 180px));background:rgba(20,24,34,0.94);border:1px solid rgba(255,255,255,0.25);border-radius:14px;padding:8px 14px;width:min(88vw,330px);z-index:60;transition:transform 0.35s ease;color:#fff;font-family:inherit;box-shadow:0 4px 18px rgba(0,0,0,0.5);cursor:pointer;';
     document.body.appendChild(box);
-    box.addEventListener('click', () => { box.style.transform = 'translate(-50%,-260px)'; });
+    box.addEventListener('click', () => { box.style.transform = 'translate(-50%,calc(-100% - 180px))'; });
   }
   if (window.__ptTimer) clearTimeout(window.__ptTimer);
   box.innerHTML = '<div style="font-size:11px;color:#8fd0ff;font-weight:700;margin-bottom:2px;">💬 ' + sender + '</div><div style="font-size:13px;line-height:1.35;">' + text + '</div>';
   requestAnimationFrame(() => { box.style.transform = 'translate(-50%,0)'; });
-  window.__ptTimer = setTimeout(() => { box.style.transform = 'translate(-50%,-260px)'; }, ms);
+  window.__ptTimer = setTimeout(() => { box.style.transform = 'translate(-50%,calc(-100% - 180px))'; }, ms);
   if (window.__sfxBuzz) window.__sfxBuzz();
 }
 
@@ -799,20 +800,25 @@ export function choice(options) {
       const b = document.createElement('button');
       b.className = 'choice-btn';
       b.textContent = label;
-      b.onclick = () => {
-        box.classList.add('hidden');
-        box.innerHTML = '';
-        resolve(i);
-      };
+      b.onclick = () => finish(i);
       box.appendChild(b);
     });
+    let closed = false;
+    function finish(result) {
+      if (closed) return;
+      window.__gameInput?.clear();
+      closed = true;
+      window.removeEventListener('keydown', keyHandler);
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      resolve(result);
+    }
     const keyHandler = (ev) => {
       const n = parseInt(ev.key, 10);
-      if (n >= 1 && n <= options.length) {
-        window.removeEventListener('keydown', keyHandler);
-        box.classList.add('hidden');
-        box.innerHTML = '';
-        resolve(n - 1);
+      if (n >= 1 && n <= options.length) finish(n - 1);
+      if (ev.key === 'Escape') {
+        window.__gameInput?.consumeEscape?.();
+        finish(-1);
       }
     };
     window.addEventListener('keydown', keyHandler);
@@ -822,7 +828,8 @@ export function choice(options) {
     let walkT = 0;
     let lastT = performance.now() / 1000;
     const cancelTick = () => {
-      if (box.classList.contains('hidden')) return; // already resolved
+      if (closed) return;
+      if (box.classList.contains('hidden')) return finish(-1);
       const inp = window.__gameInput;
       if (!inp) { requestAnimationFrame(cancelTick); return; }
       // eat interact presses while the menu is open — same re-trigger
@@ -833,15 +840,10 @@ export function choice(options) {
       const dtT = Math.min(0.1, nowT - lastT);
       lastT = nowT;
       const jp = Math.hypot(inp.joyX || 0, inp.joyY || 0);
-      const kb = inp.keys.has('KeyW') || inp.keys.has('KeyA') || inp.keys.has('KeyS') || inp.keys.has('KeyD');
+      const kb = inp.keys.has('KeyW') || inp.keys.has('KeyA') || inp.keys.has('KeyS') || inp.keys.has('KeyD')
+        || inp.keys.has('ArrowUp') || inp.keys.has('ArrowDown') || inp.keys.has('ArrowLeft') || inp.keys.has('ArrowRight');
       if (jp > 0.62 || kb) walkT += dtT; else walkT = 0;
-      if (walkT > 0.38) {
-        window.removeEventListener('keydown', keyHandler);
-        box.classList.add('hidden');
-        box.innerHTML = '';
-        resolve(-1);
-        return;
-      }
+      if (walkT > 0.38) return finish(-1);
       requestAnimationFrame(cancelTick);
     };
     requestAnimationFrame(cancelTick);

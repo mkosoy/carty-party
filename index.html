@@ -17,6 +17,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
 </head>
 <body>
+<div id="travel" role="status" hidden></div>
 <div id="game-container"></div>
 
 <button id="menu-button" class="hidden" onclick="window.location.href=window.location.pathname">✕ exit to menu</button>
@@ -40,8 +41,8 @@
 
 <div id="touch-controls">
   <div id="joystick-zone"><div id="joystick-ghost"><div id="joystick-ghost-nub"></div><span>move</span></div><div id="joystick-base"><div id="joystick-stick"></div></div></div>
-  <div id="action-button">E</div>
-  <div id="jump-button">⤒</div>
+  <button id="action-button" aria-label="Interact">✦</button>
+  <button id="jump-button" aria-label="Jump">⤒</button>
 </div>
 
 <div id="title-screen">
@@ -80,18 +81,24 @@
         <button class="mg-btn lvl" data-scene="dc"><span>5 · DC Finale</span></button>
       </div>
     </div>
+    <p class="mg-title">Holiday visits</p>
+    <div id="visits-row">
+      <button class="mg-btn" data-scene="stacyhouse">Stacy’s House</button>
+      <button class="mg-btn" data-scene="bendavid">Bensimon Casa</button>
+      <button class="mg-btn" data-scene="backyard">Santa Shootout</button>
+    </div>
     <div id="minigames-section">
       <p class="mg-title">Minigames</p>
       <div id="minigames-row">
-        <button class="mg-btn" data-scene="dentist"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f9b7.png" alt="tooth"><span>Dr. Fritz's Office</span></button>
-        <button class="mg-btn" data-scene="runclub"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f3c3.png" alt="run"><span>Kylie's Run Club</span></button>
-        <button class="mg-btn" data-scene="miami"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1faa9.png" alt="disco"><span>E11EVEN Miami</span></button>
-        <button class="mg-btn" data-scene="swap"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f3a7.png" alt="dj"><span>DJ at the Swap</span></button>
-        <button class="mg-btn" data-scene="echostage"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f378.png" alt="cocktail"><span>Echostage Bar Shift</span></button>
-        <button class="mg-btn" data-scene="shopping"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f6cd.png" alt="bags"><span>Kylie's Shopping Run</span></button>
-        <button class="mg-btn" data-scene="museum"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f680.png" alt="rocket"><span>Air & Space w/ Mark</span></button>
-        <button class="mg-btn" data-scene="hopkins"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f9ea.png" alt="test tube"><span>Hopkins w/ Stacy</span></button>
-        <button class="mg-btn" data-scene="yogi"><img class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f363.png" alt="sushi"><span>Yo Yogi Sushi</span></button>
+        <button class="mg-btn" data-scene="dentist"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f9b7.png" alt="tooth"><span>Dr. Fritz's Office</span></button>
+        <button class="mg-btn" data-scene="runclub"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f3c3.png" alt="run"><span>Kylie's Run Club</span></button>
+        <button class="mg-btn" data-scene="miami"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1faa9.png" alt="disco"><span>E11EVEN Miami</span></button>
+        <button class="mg-btn" data-scene="swap"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f3a7.png" alt="dj"><span>DJ at the Swap</span></button>
+        <button class="mg-btn" data-scene="echostage"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f378.png" alt="cocktail"><span>Echostage Bar Shift</span></button>
+        <button class="mg-btn" data-scene="shopping"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f6cd.png" alt="bags"><span>Kylie's Shopping Run</span></button>
+        <button class="mg-btn" data-scene="museum"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f680.png" alt="rocket"><span>Air & Space w/ Mark</span></button>
+        <button class="mg-btn" data-scene="hopkins"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f9ea.png" alt="test tube"><span>Hopkins w/ Stacy</span></button>
+        <button class="mg-btn" data-scene="yogi"><img loading="lazy" class="mg-emoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/1f363.png" alt="sushi"><span>Yo Yogi Sushi</span></button>
       </div>
     </div>
     <p class="title-sub">

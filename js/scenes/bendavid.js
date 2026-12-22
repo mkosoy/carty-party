@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { batchFittings } from './interiors.js';
 import { sfxChime } from '../engine/sfx.js';
 import { makePerson, playerIdentity } from '../engine/character.js';
 import { PlayerController, Interactions, showObjective, setObjective, GuideMarker } from '../engine/core.js';
@@ -1909,62 +1909,19 @@ export async function bendavidScene(game) {
 
 
   // ============================================================
-  // mobile perf: hundreds of static micro-spheres (garland lights, ornaments, candle
-  // flames, string bulbs) each cost a draw call — merge them into one mesh per material.
-  // world z < 40 only: the basement sim ball and everything runtime stays dynamic.
-  {
-    scene.updateMatrixWorld(true);
-    const buckets = new Map();
-    const kill = [];
-    const nearInter = (wx, wz) => interactions.items ? interactions.items.some((it) => it.pos && Math.hypot(it.pos.x - wx, it.pos.z - wz) < 1.3) : false;
-    const people = new Set([mikeyP, jocelinP, kylieP, treP, oliviaP, stacyP, hectorP, carmenP].map(p => p.group));
-    for (const root of [ex, IN]) {
-      root.traverse((o) => {
-        if (!o.isMesh || !o.geometry) return;
-        for (let a = o.parent; a; a = a.parent) if (a === window.__treeRef || people.has(a)) return;
-        if (!o.geometry.index || o.material.map || o.material.transparent || o.matrixWorld.determinant() < 0) return;
-        const gt = o.geometry.type;
-        if (gt !== 'SphereGeometry' && gt !== 'BoxGeometry' && gt !== 'CylinderGeometry') return;
-        const prm = o.geometry.parameters;
-        if (gt === 'SphereGeometry' && prm.radius > 0.12) return;
-        if (gt === 'BoxGeometry' && (prm.width > 0.55 || prm.height > 0.55 || prm.depth > 0.55)) return;
-        if (gt === 'CylinderGeometry' && ((prm.radiusTop || prm.radiusBottom) > 0.15 || prm.height > 0.6)) return;
-        const wp2 = new THREE.Vector3();
-        o.getWorldPosition(wp2);
-        if (wp2.z >= 40) return;
-        if (gt !== 'SphereGeometry' && nearInter(wp2.x, wp2.z)) return;
-        const m = o.material;
-        const key = [m.type, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.emissiveIntensity, m.transparent, m.opacity].join('|');
-        if (!buckets.has(key)) buckets.set(key, { mat: m, geos: [] });
-        buckets.get(key).geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
-        kill.push(o);
-      });
-    }
-    for (const o of kill) o.parent && o.parent.remove(o);
-    for (const { mat: m2, geos } of buckets.values()) {
-      const merged = new THREE.Mesh(mergeGeometries(geos, false), m2);
-      merged.frustumCulled = true;
-      scene.add(merged);
-    }
-    window.__mergedSpheres = kill.length;
-  }
+  // Batch the rigid rooms by area, keeping both minigames and all guests live.
+  const guests = [mikeyP, jocelinP, kylieP, treP, oliviaP, stacyP, hectorP, carmenP];
+  batchFittings(ex);
+  batchFittings(IN, [window.__treeRef, ...guests.map(person => person.group)]);
+  batchFittings(BSMT, [simBallMesh]);
+  batchFittings(window.__treeRef);
 
-  return {
+  const api = {
     update(dt) {
       ripples.offset.x += dt * .022;
       ripples.offset.y += dt * .014;
-      window.__sceneHooks = { interactions, player, christian: hero, self: this, ex, IN, cam: camera, followCam, guide, scene };
 
       const pos = hero.group.position;
-      if (!this.lights) {
-        this.lights = [];
-        scene.traverse(o => { if (o.isPointLight) this.lights.push({ light: o, point: o.getWorldPosition(new THREE.Vector3()) }); });
-      }
-      if (!this.lastLightCheck || pos.distanceToSquared(this.lastLightCheck) > 1) {
-        this.lastLightCheck = pos.clone();
-        this.lights.sort((a,b) => a.point.distanceToSquared(pos) - b.point.distanceToSquared(pos));
-        this.lights.forEach(({light}, index) => { light.visible = index < 6; });
-      }
       player.update(dt);
       followCam.update(dt, hero.group.position);
       player.updateVisibility(false);
@@ -2024,4 +1981,6 @@ export async function bendavidScene(game) {
       window.__treeRef = null;
     },
   };
+  window.__sceneHooks = { interactions, player, christian: hero, self: api, ex, IN, cam: camera, followCam, guide, scene };
+  return api;
 }

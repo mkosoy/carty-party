@@ -1,10 +1,12 @@
+import { inventory } from './engine/collectibles.js';
 // world map overlay — a painted winter map of the region, geographically
 // accurate relative positions, pins jump into scenes, character picker.
-  const TW = { '🎄': '1f384', '🪩': '1faa9', '🥂': '1f942', '⛳': '26f3', '🧥': '1f9e5', '🏠': '1f3e0', '🏡': '1f3e1', '🏃': '1f3c3', '✈️': '2708', '🛍️': '1f6cd', '⛸️': '26f8', '🎧': '1f3a7', '🍣': '1f363', '🦷': '1f9b7', '🧪': '1f9ea', '🚀': '1f680', '🌴': '1f334' };
+  const TW = { '🚗': '1f697', '⚽': '26bd', '🎄': '1f384', '🪩': '1faa9', '🥂': '1f942', '⛳': '26f3', '🧥': '1f9e5', '🏠': '1f3e0', '🏡': '1f3e1', '🏃': '1f3c3', '✈️': '2708', '🛍️': '1f6cd', '⛸️': '26f8', '🎧': '1f3a7', '🍣': '1f363', '🦷': '1f9b7', '🧪': '1f9ea', '🚀': '1f680', '🌴': '1f334' };
   const twimg = (emoji, px) => `<img src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/${TW[emoji] || '2753'}.png" style="width:${px}px;height:${px}px;vertical-align:middle" alt="">`;
 const PLACES = [
 
-  // id matches scene key; lng/lat real; emoji pin label
+  { id: 'drive', name: 'The Drive', lng: -77.32, lat: 38.97, emoji: '🚗', sub: 'Take the holiday wagon to Columbia' },
+  { id: 'backyard', name: 'Santa Shootout', lng: -77.17, lat: 39.04, emoji: '⚽', sub: 'Beat Santa in goal' },
   { id: 'swap',     name: 'The Swap — Baltimore',        lng: -76.61, lat: 39.29, emoji: '🧥', sub: 'swap season, more taste less waste' },
   { id: 'house',    name: "Olivia's — Columbia",         lng: -76.86, lat: 39.20, emoji: '🏠', sub: 'two olivias. somehow.' },
   { id: 'runclub',  name: "Kylie's Run Club — Rockville",lng: -77.15, lat: 39.08, emoji: '🏃', sub: 'wootton track, marathon prep' },
@@ -33,12 +35,15 @@ const LNG0 = -77.52, LNG1 = -76.50, LAT0 = 38.84, LAT1 = 39.33;
 export async function initMapScreen() {
   const el = document.createElement('div');
   el.id = 'map-overlay';
-  el.style.cssText = 'position:fixed;inset:0;z-index:90;display:none;background:rgba(4,6,12,.92);backdrop-filter:blur(6px);font-family:Arial,sans-serif';
+  el.setAttribute('role','dialog');
+  el.setAttribute('aria-modal','true');
+  el.setAttribute('aria-label','MoCo Holiday Map');
+  el.style.cssText = 'position:fixed;inset:0;z-index:90;display:none;background:rgba(4,6,12,.92);backdrop-filter:blur(6px);font-family:DM Sans,Arial,sans-serif';
   el.innerHTML = `
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:2vh 3vw">
       <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap;justify-content:center;max-width:92vw">
-        <div style="color:#d4af69;font:bold clamp(11px,3.9vw,22px) Georgia;letter-spacing:1px;white-space:nowrap">MOCo HOLIDAY MAP</div>
-        <div id="map-close" style="color:#fff;opacity:.75;cursor:pointer;font-size:14px;text-decoration:underline">close ✕</div>
+        <div style="color:#d4af69;font:bold clamp(11px,3.9vw,22px) Georgia;letter-spacing:1px;white-space:nowrap">MoCo Holiday Map</div>
+        <button id="map-close">Close ×</button>
       </div>
       <div id="map-cast" style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center"></div>
       <div style="position:relative;flex:1;width:100%;max-width:980px;min-height:0;overflow:auto">
@@ -46,30 +51,20 @@ export async function initMapScreen() {
         <div id="map-pins" style="position:absolute;inset:0"></div>
       </div>
       <div id="cp-map-collection" style="color:#e8b64c;font-size:13px;margin-top:6px"></div>
-      <div style="color:#889;font-size:12px;margin-top:4px">tap a pin to travel — roads are real: I-270 · I-95 · I-495</div>
+      <div style="color:#889;font-size:12px;margin-top:4px">Choose a character, then a destination</div>
     </div>`;
-  try {
-    const { inventory } = await import('./engine/collectibles.js');
-    const inv = inventory();
-    const cl = el.querySelector('#cp-map-collection');
-    if (cl) cl.textContent = (inv.cameras || inv.records) ? `collection — 📷 ${inv.cameras} vintage camera${inv.cameras === 1 ? '' : 's'} · 🎵 ${inv.records} record${inv.records === 1 ? '' : 's'}` : 'find 📷 vintage cameras and 🎵 records hidden around the county';
-  } catch {}
   document.body.appendChild(el);
-  const styleEl = document.createElement('style');
-  styleEl.textContent = '@keyframes cpPinPulse { 0%,100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(255,220,150,.35)); } 50% { transform: scale(1.12); filter: drop-shadow(0 0 10px rgba(255,220,150,.8)); } }';
-  document.head.appendChild(styleEl);
   el.querySelector('#map-close').addEventListener('click', hide);
 
   // character picker
   const castRow = el.querySelector('#map-cast');
   let chosen = localStorage.getItem('cp-character') || 'christian';
   for (const c of CAST) {
-    const chip = document.createElement('div');
+    const chip = document.createElement('button');
     chip.style.cssText = 'cursor:pointer;padding:4px 10px;border-radius:20px;font-size:12px;color:#dde;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06)';
     chip.innerHTML = `<img src="assets/portraits/${c.id}.png" style="width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:5px" onerror="this.style.display='none'">${c.name}`;
     chip.addEventListener('click', () => {
       chosen = c.id;
-      localStorage.setItem('cp-character', c.id);
       paintChips();
     });
     chip.dataset.cid = c.id;
@@ -77,6 +72,7 @@ export async function initMapScreen() {
   }
   function paintChips() {
     castRow.querySelectorAll('[data-cid]').forEach((ch) => {
+      ch.setAttribute('aria-pressed', String(ch.dataset.cid === chosen));
       ch.style.background = ch.dataset.cid === chosen ? 'rgba(212,175,105,.35)' : 'rgba(255,255,255,.06)';
       ch.style.borderColor = ch.dataset.cid === chosen ? '#d4af69' : 'rgba(255,255,255,.2)';
     });
@@ -98,8 +94,8 @@ export async function initMapScreen() {
     // Reserve disjoint tap areas even in landscape and when the cast wraps.
     // Small screens can scroll the map vertically instead of losing a venue.
     const width = pinsEl.parentElement.clientWidth;
-    const columns = Math.max(3, Math.floor(width / 106));
-    const minHeight = Math.ceil(PLACES.length / columns) * 52;
+    const columns = Math.max(2, Math.floor(width / 117));
+    const minHeight = Math.ceil(PLACES.length / columns) * 62;
     cv.style.minHeight = pinsEl.style.minHeight = minHeight + 'px';
     const r = cv.getBoundingClientRect();
     cv.width = r.width * 2; cv.height = r.height * 2;
@@ -213,7 +209,7 @@ export async function initMapScreen() {
       x.beginPath(); x.arc(dx, dy, W * 0.006, 0, 6.29); x.fill();
     }
     // Give each destination the nearest free slot to its map coordinates.
-    const rows = Math.max(Math.ceil(PLACES.length / columns), Math.floor(r.height / 52));
+    const rows = Math.max(Math.ceil(PLACES.length / columns), Math.floor(r.height / 62));
     const slots = Array.from({ length: rows * columns }, (_, index) => ({
       x: (index % columns + .5) * r.width / columns,
       y: (Math.floor(index / columns) + .5) * r.height / rows,
@@ -232,75 +228,55 @@ export async function initMapScreen() {
       x.stroke();
       const pin = document.createElement('button');
       pin.dataset.scene = p.id;
-      pin.style.cssText = `position:absolute;left:${slot.x}px;top:${slot.y}px;transform:translate(-50%,-50%);cursor:pointer;text-align:center;z-index:5;background:none;border:none;width:${r.width / columns - 4}px;height:48px`;
+      pin.style.left = slot.x + 'px';
+      pin.style.top = slot.y + 'px';
+      pin.style.width = (r.width / columns - 6) + 'px';
       const done = localStorage.getItem('cp-done-' + p.id);
-      pin.innerHTML = `<div style="filter:drop-shadow(0 2px 4px #000)">${twimg(p.emoji, 26)}</div><div style="font-size:10px;color:#ffe;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:8px;white-space:nowrap;margin-top:1px;max-width:100%;margin-inline:auto;width:fit-content;overflow:hidden;text-overflow:ellipsis">${p.name.split('—')[0]}${done ? ' <span style="color:#6f6">✓</span>' : ''}</div>`;
-      if (!done) {
-        pin.firstElementChild.style.animation = 'cpPinPulse 2.2s ease-in-out infinite';
-      }
-      // you-are-here: the venue you're standing in gets a gold ring
-      if (window.__currentScene === p.id) {
-        pin.firstElementChild.style.animation = 'cpPinPulse 1.6s ease-in-out infinite';
-        const ring = pin.querySelector('div');
-        if (ring) ring.style.filter = 'drop-shadow(0 0 8px #ffd76a) drop-shadow(0 2px 4px #000)';
-        const tag = pin.querySelectorAll('div')[1];
-        if (tag) tag.innerHTML = '◈ you are here';
-      }
+      pin.innerHTML = twimg(p.emoji, 23) + '<span>' + p.name.split('—')[0] + (done ? ' ✓' : '') + '</span>';
+      if (window.__currentScene === p.id) pin.setAttribute('aria-current','location');
       pin.setAttribute('aria-label', p.name);
       pin.title = p.sub;
       pin.addEventListener('click', () => {
+        localStorage.setItem('cp-character', chosen);
         hide();
-        // travel card — feels like a journey, not a teleport
-        const card = document.createElement('div');
-        card.style.cssText = 'position:fixed;inset:0;z-index:95;background:#060810;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Georgia,serif;opacity:0;transition:opacity .45s';
-        card.innerHTML = `<div style="margin-bottom:12px">${twimg(p.emoji, 46)}</div><div style="color:#d4af69;font-size:22px;letter-spacing:1.5px">${p.name}</div><div style="color:#778;font-style:italic;font-size:14px;margin-top:6px">${p.sub}</div><div style="color:#556;font-size:12px;margin-top:18px;letter-spacing:2px">traveling…</div>`;
-        document.body.appendChild(card);
-        requestAnimationFrame(() => card.style.opacity = '1');
-        setTimeout(() => {
-          if (window.__startGame) window.__startGame(p.id);
-          setTimeout(() => { card.style.opacity = '0'; setTimeout(() => card.remove(), 500); }, 700);
-        }, 1100);
+        if (window.__currentScene === p.id && chosen === characterAtOpen) return;
+        // A new document retires pending conversations and scene-specific
+        // timers when fast-travelling during a quest or a minigame.
+        if (window.__game) {
+          const status = document.getElementById('travel');
+          status.hidden = false;
+          status.textContent = 'Travelling to ' + p.name + '…';
+          location.replace('?scene=' + p.id);
+        } else {
+          window.__startGame(p.id);
+        }
       });
       pinsEl.appendChild(pin);
     }
   }
-  // gentle snow drifting across the map while it is open
-  let snowRaf = null;
-  function snowLoop() {
-    if (el.style.display === 'none') { snowRaf = null; cv._base = null; return; }
-    const x = cv.getContext('2d');
-    // cache the painted base once per open, blit it every frame, draw snow over
-    if (!cv._base) {
-      draw();
-      cv._base = document.createElement('canvas');
-      cv._base.width = cv.width; cv._base.height = cv.height;
-      cv._base.getContext('2d').drawImage(cv, 0, 0);
-    }
-    if (!cv._snowFlakes) cv._snowFlakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: 0.4 + Math.random() * 1.6, v: 0.0002 + Math.random() * 0.0006 }));
-    x.drawImage(cv._base, 0, 0);
-    for (const f of cv._snowFlakes) {
-      x.fillStyle = 'rgba(255,255,255,0.65)';
-      x.beginPath(); x.arc(f.x * cv.width, f.y * cv.height, f.s * 1.6, 0, 6.29); x.fill();
-      f.y += f.v * 16;
-      f.x += Math.sin(f.y * 30) * 0.0004;
-      if (f.y > 1) { f.y = -0.01; f.x = Math.random(); }
-    }
-    snowRaf = requestAnimationFrame(snowLoop);
-  }
+  let characterAtOpen;
+  let previousFocus;
   function show() {
+    window.__gameInput.reset();
+    document.body.classList.add('map-open');
+    previousFocus = document.activeElement;
+    characterAtOpen = chosen = localStorage.getItem('cp-character') || 'christian';
+    paintChips();
+    const {cameras, records} = inventory();
+    el.querySelector('#cp-map-collection').textContent =
+      `${cameras} vintage camera${cameras === 1 ? '' : 's'}  ·  ${records} record${records === 1 ? '' : 's'}`;
     // hector is a session unlock — earn the mustache at stacy's house. checked
     // live on every open since the unlock happens long after boot.
     try {
       const unlocked = sessionStorage.getItem('cp-hector-unlocked');
       const hasChip = !!castRow.querySelector('[data-cid="hector"]');
       if (unlocked && !hasChip) {
-        const chip = document.createElement('div');
+        const chip = document.createElement('button');
         chip.style.cssText = 'cursor:pointer;padding:4px 10px;border-radius:20px;font-size:12px;color:#dde;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06)';
         chip.innerHTML = `<img src="assets/portraits/hector.png" style="width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:5px" onerror="this.style.display='none'">Hector`;
         chip.dataset.cid = 'hector';
         chip.addEventListener('click', () => {
           chosen = 'hector';
-          localStorage.setItem('cp-character', 'hector');
           paintChips();
         });
         castRow.appendChild(chip);
@@ -309,13 +285,34 @@ export async function initMapScreen() {
     } catch {}
     el.style.display = 'block';
     const mb = document.getElementById('menu-button'); if (mb) mb.style.visibility = 'hidden';
-    cv._base = null;
-    if (!snowRaf) snowRaf = requestAnimationFrame(snowLoop);
+    draw();
+    el.querySelector('#map-close').focus();
   }
-  function hide() { el.style.display = 'none'; const mb = document.getElementById('menu-button'); if (mb) mb.style.visibility = ''; }
-  window.addEventListener('resize', () => { cv._base = null; });
+  function hide() {
+    el.style.display = 'none';
+    document.body.classList.remove('map-open');
+    document.getElementById('menu-button').style.visibility = '';
+    window.__gameInput.reset();
+    previousFocus?.focus();
+  }
+  window.addEventListener('keydown', event => {
+    if (el.style.display === 'none') return;
+    if (event.key === 'Escape') hide();
+    if (event.key === 'Tab') {
+      const buttons = el.querySelectorAll('button');
+      const first = buttons[0], last = buttons[buttons.length-1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    event.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('resize', () => {
+    if (el.style.display !== 'none') draw();
+  });
   // floating map button — always available
-  const btn = document.createElement('div');
+  const btn = document.createElement('button');
   btn.id = 'world-map';
   btn.textContent = 'Map';
   btn.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:80;background:rgba(10,12,24,.8);color:#ffd;border:1px solid rgba(212,175,105,.5);border-radius:10px;padding:9px 14px;font:bold 14px Arial;cursor:pointer;backdrop-filter:blur(4px)';

@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+
+// Keep text and controls at the browser's native resolution. Change only
+// the WebGL drawing buffer, and only after sustained pressure or headroom.
+export function renderScale(renderer) {
+  let scale = 1;
+  let elapsed = 0, frames = 0, fastWindows = 0;
+  function resize() {
+    const pixels = innerWidth * innerHeight;
+    const ceiling = window.__lowPower ? 890000 : 3200000;
+    const ratio = Math.min(devicePixelRatio || 1, window.__lowPower ? 1.4 : 1.75, Math.sqrt(ceiling / pixels));
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio * scale);
+    elapsed = frames = 0;
+  }
+  function sample(dt) {
+    if (!window.__lowPower || dt <= 0) return;
+    // A single tab resume shouldn't trigger a resize, but a sustained
+    // series of very slow frames still needs a lower resolution.
+    elapsed += Math.min(dt, .25);
+    frames++;
+    if (elapsed < 1.5) return;
+    const fps = frames / elapsed;
+    elapsed = frames = 0;
+    fastWindows = fps > 54 ? fastWindows + 1 : 0;
+    if (fps < 40 && scale > .7) {
+      scale = Math.max(.7, scale - .15);
+      resize();
+    } else if (fastWindows >= 3 && scale < 1) {
+      fastWindows = 0;
+      scale = Math.min(1, scale + .1);
+      resize();
+    }
+  }
+  resize();
+  return { resize, sample };
+}
+
+// The shader cost of every point light is paid at every lit pixel. Keep
+// a fixed number of slots across rooms to avoid recompiling on stairs.
+export function localLighting(scene) {
+  const budget = window.__lowPower ? 4 : 8;
+  const sources = [];
+  scene.traverse(light => {
+    if (light.isPointLight && light.layers.isEnabled(0)) sources.push({light, pos:new THREE.Vector3(), score:0});
+  });
+  if (sources.length <= budget) return null;
+  for (const {light} of sources) light.layers.disable(0);
+  const slots = Array.from({length:budget}, () => {
+    const light = new THREE.PointLight(0xffffff,0);
+    scene.add(light);
+    return light;
+  });
+  const focus = new THREE.Vector3();
+  return camera => {
+    camera.getWorldDirection(focus).multiplyScalar(3).add(camera.position);
+    for (const source of sources) {
+      const {light,pos} = source;
+      source.score = 0;
+      let node = light;
+      while (node && node.visible && node !== scene) node = node.parent;
+      if (node !== scene) continue;
+      light.getWorldPosition(pos);
+      const d = pos.distanceToSquared(focus);
+      const range = light.distance || 100;
+      source.score = light.intensity / (1+d) * Math.min(1, range*range/(1+d));
+    }
+    sources.sort((a,b) => b.score - a.score);
+    for (let i=0; i<slots.length; i++) {
+      const {light,pos,score} = sources[i];
+      const slot = slots[i];
+      slot.position.copy(pos);
+      slot.color.copy(light.color);
+      slot.intensity = score > 0 ? light.intensity : 0;
+      slot.distance = light.distance;
+      slot.decay = light.decay;
+    }
+  };
+}

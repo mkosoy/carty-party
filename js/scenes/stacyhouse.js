@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { sfxChime, positionalLoop } from '../engine/sfx.js';
-import { makePerson, playerIdentity } from '../engine/character.js';
-import { FollowCam, PlayerController, Interactions, showObjective, setObjective, choice, GuideMarker } from '../engine/core.js';
-import { woodFloor, brickWall, carpet } from '../engine/textures.js';
+import { holidayWagon } from './wagon.js';
+import { surface } from '../engine/finish.js';
 
 // Stacy's house — 104 Prettyman Dr, Rockville. Brick colonial: walk in the
 // front door into the two-story foyer with the curved staircase and lantern
@@ -45,8 +43,7 @@ export async function stacyhouseScene(game) {
   scene.add(new THREE.AmbientLight(0xfff4e4, 1.35));
   const sun = new THREE.DirectionalLight(0xfff0d8, 0.9);
   sun.position.set(8, 14, 10);
-  sun.castShadow = true;
-  if (window.__keyLight) window.__keyLight.castShadow = false; // one shadow pass only
+  sun.castShadow = false;
   scene.add(sun);
 
   const ball = (r, m, x, y, z, parent) => {
@@ -65,20 +62,14 @@ export async function stacyhouseScene(game) {
   scene.add(ex);
 
   // lawn — bright green manicured grass with light snow dusting at edges
-  const lawnT = ctex(128, 128, (x) => {
-    x.fillStyle = '#4a7a3a'; x.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 300; i++) {
-      x.fillStyle = Math.random() < 0.5 ? '#54844' + '0' : '#446f34';
-      x.fillRect(Math.random() * 128, Math.random() * 128, 2, 3);
-    }
-  }, 8, 6);
+  const lawnT = surface('turf', 6, 4);
   const lawn = new THREE.Mesh(new THREE.BoxGeometry(34, 0.2, 18), new THREE.MeshStandardMaterial({ map: lawnT, roughness: 1 }));
   lawn.position.set(0, -0.1, 7);
   lawn.receiveShadow = true;
   ex.add(lawn);
 
   // street + sidewalk + driveway
-  const street = new THREE.Mesh(new THREE.BoxGeometry(40, 0.22, 5), mat(0x4a4a4e));
+  const street = new THREE.Mesh(new THREE.BoxGeometry(40, 0.22, 5), new THREE.MeshStandardMaterial({map:surface('asphalt_02',8,1)}));
   street.position.set(0, -0.09, 18.5);
   ex.add(street);
   const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(40, 0.24, 1.6), mat(0xb8b4ac));
@@ -89,26 +80,20 @@ export async function stacyhouseScene(game) {
   walk.position.set(0.6, -0.07, 8);
   ex.add(walk);
   // driveway along the garage wing (west)
-  const drive = new THREE.Mesh(new THREE.BoxGeometry(7, 0.22, 14), mat(0x6a6a6e));
+  const drive = new THREE.Mesh(new THREE.BoxGeometry(7, 0.22, 14), new THREE.MeshStandardMaterial({map:surface('asphalt_02',2,4)}));
   drive.position.set(-10.5, -0.08, 9.5);
   ex.add(drive);
   // black SUV in the driveway
   {
-    const suv = new THREE.Group();
-    box(1.9, 0.75, 4.4, 0x18181c, 0, 0.75, 0, suv);
-    box(1.7, 0.6, 2.6, 0x101014, 0, 1.4, 0.2, suv);
-    for (const [wx, wz] of [[-0.85, 1.4], [0.85, 1.4], [-0.85, -1.4], [0.85, -1.4]]) {
-      const w = cyl(0.34, 0.34, 0.22, 0x0a0a0a, wx, 0.34, wz, suv, 12);
-      w.rotation.z = Math.PI / 2;
-    }
+    const {car:suv} = holidayWagon(0x18181c);
     suv.position.set(-10.5, 0, 7);
     suv.rotation.y = Math.PI / 2 + 0.15;
     ex.add(suv);
-    wall(-12.6, -8.4, 4.8, 9.2);
+    wall(-12.8, -8.2, 5.63, 8.37);
   }
 
   // THE HOUSE — red brick colonial, grey hip roof, white trim
-  const brickT = brickWall('#8a4a38', 10, 4);
+  const brickT = surface('red_brick', 5, 2);
   const brickM = new THREE.MeshStandardMaterial({ map: brickT, roughness: 0.9 });
   // main two-story block: x -6..7, facade at z=0
   const main = new THREE.Mesh(new THREE.BoxGeometry(13, 6.4, 6), brickM);
@@ -142,16 +127,22 @@ export async function stacyhouseScene(game) {
   // white frieze board under the eaves
   box(13.2, 0.35, 6.1, 0xf2f2ee, 0.5, 6.45, -3, ex);
 
-  // windows with white shutters — two stories, symmetric colonial
+  // windows with black shutters — two stories, symmetric colonial
+  const glass = new THREE.MeshStandardMaterial({color:0x43576c,roughness:.18,metalness:.48});
   function windowUnit(wx, wy, shutters = true, parentG = ex, zoff = 0.06) {
     const wg = new THREE.Group();
     box(0.95, 1.35, 0.08, 0xf2f2ee, 0, 0, 0, wg); // white frame
-    box(0.8, 1.2, 0.09, 0x3a4a58, 0, 0, 0.005, wg); // dark glass
+    box(0.8, 1.2, 0.09, glass, 0, 0, 0.005, wg); // dark glass
     box(0.04, 1.2, 0.1, 0xf2f2ee, 0, 0, 0.01, wg); // mullion v
     box(0.8, 0.04, 0.1, 0xf2f2ee, 0, 0, 0.01, wg); // mullion h
     if (shutters) {
-      box(0.32, 1.35, 0.06, 0xd8d8d2, -0.66, 0, 0, wg);
-      box(0.32, 1.35, 0.06, 0xd8d8d2, 0.66, 0, 0, wg);
+      box(0.32, 1.35, 0.06, 0x242629, -0.66, 0, 0, wg);
+      box(0.32, 1.35, 0.06, 0x242629, 0.66, 0, 0, wg);
+    }
+    box(1.15,.095,.18,0xe9e0d5,0,-.72,.055,wg);
+    for(const side of [-1,1]) {
+      box(.8,.023,.12,0xfff7ef,0,side*.31,.01,wg);
+      for(let i=0; i<11; i++) box(.28,.025,.035,0x37383c,side*.66,i*.11-.55,.036,wg);
     }
     wg.position.set(wx, wy, zoff);
     parentG.add(wg);
@@ -162,29 +153,11 @@ export async function stacyhouseScene(game) {
   // lower floor windows flanking the portico
   for (const wx of [-4.2, -1.9, 2.9, 5.2]) windowUnit(wx, 1.8);
 
-  // THE PORTICO — white columns, entablature, black door, balcony above
+  // Entry surround
   {
     const pt = new THREE.Group();
-    // two round columns + square pilasters feel
-    for (const cx of [-0.85, 0.85]) {
-      cyl(0.11, 0.13, 2.9, 0xf4f4f0, cx, 1.45, 0.55, pt, 12);
-      box(0.3, 0.14, 0.3, 0xf4f4f0, cx, 0.07, 0.55, pt);
-      box(0.28, 0.12, 0.28, 0xf4f4f0, cx, 2.86, 0.55, pt);
-    }
-    // entablature beam over the columns
-    box(2.6, 0.35, 1.1, 0xf4f4f0, 0, 3.05, 0.45, pt);
-    // the balcony: white floor slab, decorative railing, finials
-    box(2.4, 0.12, 1.0, 0xf4f4f0, 0, 3.35, 0.45, pt);
-    for (let bx = -1.05; bx <= 1.06; bx += 0.21) {
-      cyl(0.025, 0.025, 0.65, 0xf4f4f0, bx, 3.75, 0.9, pt, 6);
-    }
-    box(2.35, 0.07, 0.07, 0xf4f4f0, 0, 4.08, 0.9, pt);
-    // urn finials at balcony corners — the little white ornaments in the photo
-    for (const fx of [-1.1, 1.1]) {
-      cyl(0.02, 0.09, 0.28, 0xf4f4f0, fx, 4.2, 0.45, pt, 8);
-    }
-    // black front door with brass handle + sidelights
-    box(1.05, 2.25, 0.1, 0x141416, 0, 1.15, 0.08, pt);
+    // red front door with brass handle + sidelights
+    box(1.05, 2.25, 0.1, 0xb40c22, 0, 1.15, 0.08, pt);
     box(0.06, 0.06, 0.06, 0xd0a030, 0.35, 1.1, 0.15, pt);
     box(0.28, 2.25, 0.08, 0x9ab8c8, -0.68, 1.15, 0.08, pt);
     box(0.28, 2.25, 0.08, 0x9ab8c8, 0.68, 1.15, 0.08, pt);
@@ -235,7 +208,7 @@ export async function stacyhouseScene(game) {
   wall(-20, 20, 15.8, 16.4); // don't cross into the street beyond sidewalk edge — actually keep player in yard
   wall(-20, -16.4, -2, 20);
   wall(16.4, 20, -2, 20);
-  wall(-16, 16, -0.6, 0.3); // the house face — except the door interaction happens before contact
+  wall(-20, 20, 0, 0.3); // the house face — except the door interaction happens before contact
   wall(-20, 20, 20.4, 21);
 
   // ============================================================
@@ -247,7 +220,7 @@ export async function stacyhouseScene(game) {
   const zz = (z) => z + Z0;
 
   // flooring: rich reddish-brown hardwood like the photos
-  const hardT = woodFloor('#8a5230', 6, 5);
+  const hardT = surface('wood_floor', 3, 3);
   const hardM = new THREE.MeshStandardMaterial({ map: hardT, roughness: 0.35, metalness: 0.05 });
 
   // ---- FOYER: x -4.2..4.2, z 94..102 (world zz) — two stories tall ----
@@ -260,7 +233,11 @@ export async function stacyhouseScene(game) {
   const cream = mat(0xe8e2d4);
   const creamWall = (w, h, d, x, y, z) => { const m = box(w, h, d, 0xe8e2d4, x, y, z, IN); return m; };
   // foyer walls — south wall holds the front door opening
-  creamWall(11, 7, 0.3, -3.75, 3.5, zz(4.2));   // south wall left of door
+  creamWall(7.6, 7, 0.3, -1.7, 3.5, zz(4.2));
+  box(1.75, 2.72, .11, 0x8d2423, .3, 1.36, zz(3.97), IN);
+  for(const x of [-.64,1.24]) box(.15,2.83,.17,0xfff9ef,x,1.41,zz(3.93),IN);
+  box(2.05,.2,.17,0xfff9ef,.3,2.79,zz(3.93),IN);
+  ball(.077,0xcda054,.92,1.12,zz(3.87),IN);
   creamWall(3.4, 7, 0.3, 3.8, 3.5, zz(4.2));   // south wall right of door (door gap x -0.5..0.9)
   creamWall(11, 7, 0.3, 0, 3.5, zz(-6.2));     // north (back) wall — staircase wall
   // west + east walls are SEGMENTED around the cased openings (door gap zz -1.2..1.2) —
@@ -332,7 +309,7 @@ export async function stacyhouseScene(game) {
     const railLen = Math.hypot(steps * run, steps * rise);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.09, 0.12), oak);
     rail.position.set(1.8 - (steps - 1) * run / 2, (steps * rise) / 2 + 1.05, zz(-4.85));
-    rail.rotation.z = Math.atan2(steps * rise, steps * run);
+    rail.rotation.z = -Math.atan2(steps * rise, steps * run);
     stair.add(rail);
     // newel posts — the chunky round oak posts at base and top (photo: big round bottom newel)
     cyl(0.11, 0.13, 1.15, 0x8a5a30, 1.95, 0.57, zz(-4.85), stair, 10);
@@ -353,7 +330,7 @@ export async function stacyhouseScene(game) {
     }
     box(7.6, 0.09, 0.12, oak, -0.6, landY + 1.55, zz(-5.8), stair);
     IN.add(stair);
-    wall(-2.6, 2.2, zz(-6.0), zz(-4.75)); // staircase is not climbable (decor) — collision block
+    wall(-2.72, 2.88, zz(-6.0), zz(-4.35));
   }
 
   // THE LANTERN CHANDELIER — hexagonal double-tier black iron lantern (the photo's

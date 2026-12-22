@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fabricWeave } from './textures.js';
 import { npcFace } from './textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Character builder v3 — quality-bar pass. Human-proportioned bodies with
 // layered clothing detail (collars, cuffs, hems, belts, boots), sculpted
@@ -30,6 +31,28 @@ function makeNameTag(name) {
   sp.scale.set(0.16, 0.04, 1);
   sp.renderOrder = 5;
   return sp;
+}
+
+// Bake rigid clothing into the local coordinates of each animated joint.
+// Vertex colors retain the seams, buttons and separate garment colors.
+function sew(group, exclude = []) {
+  const parts = group.children.filter(part => part.isMesh && part.material.isMeshStandardMaterial
+    && !exclude.includes(part));
+  if (parts.length < 2) return;
+  const surfaces = parts.map(part => {
+    part.updateMatrix();
+    const geometry = part.geometry.applyMatrix4(part.matrix);
+    const count = geometry.attributes.position.count;
+    const colors = new Float32Array(count * 3);
+    for (let i=0; i<count; i++) part.material.color.toArray(colors, i*3);
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geometry;
+  });
+  const material = parts[0].material.clone();
+  material.color.set(0xffffff);
+  material.vertexColors = true;
+  group.remove(...parts);
+  group.add(new THREE.Mesh(mergeGeometries(surfaces), material));
 }
 
 export function makePerson({
@@ -76,8 +99,11 @@ export function makePerson({
   blob.position.y = 0.015;
   blob.renderOrder = 1;
   g.add(blob);
-  const weave = fabricWeave(2, 2);
-  const mat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.0, map: weave, bumpMap: weave, bumpScale: 0.15 });
+  const weave = makePerson.weave ??= fabricWeave(2, 2);
+  const mobile = window.__lowPower;
+  const detail = mobile ? 14 : 24;
+  const rings = mobile ? 10 : 18;
+  const mat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.0, map: weave, bumpMap: mobile ? null : weave, bumpScale: 0.15 });
   const smoothMat = (c, rough = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.0 });
 
   const H = 1.78 * height;
@@ -88,7 +114,7 @@ export function makePerson({
   torso.position.y = 1.13 * u;
   torso.scale.z = 0.72;
   g.add(torso);
-  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.163 * u, 24, 18), mat(top));
+  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.163 * u, detail, rings), mat(top));
   shoulders.position.y = 1.44 * u;
   shoulders.scale.set(1, 0.55, 0.72);
   g.add(shoulders);
@@ -205,7 +231,7 @@ export function makePerson({
   }
 
   // hips + belt
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.155 * u, 24, 18), mat(bottom));
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.155 * u, detail, rings), mat(bottom));
   hips.position.y = 0.84 * u;
   hips.scale.set(1.05, 0.6, 0.8);
   g.add(hips);
@@ -216,14 +242,14 @@ export function makePerson({
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.095 * u, 0.82 * u, 0);
     const cloth = mat(bottom);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.081 * u, .305 * u, 5, 12), cloth);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.081 * u, .305 * u, mobile ? 3 : 5, mobile ? 8 : 12), cloth);
     thigh.position.y = -.207 * u;
     pivot.add(thigh);
     const knee = new THREE.Group();
     knee.position.y = -.41 * u;
     pivot.add(knee);
     pivot.userData.knee = knee;
-    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(.067 * u, .225 * u, 5, 12), cloth);
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(.067 * u, .225 * u, mobile ? 3 : 5, mobile ? 8 : 12), cloth);
     calf.position.y = -.147 * u;
     knee.add(calf);
     // boot: shaft + toe box
@@ -239,6 +265,7 @@ export function makePerson({
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.11 * u, 0.022 * u, 0.21 * u), mat(0x1a1a1a, 0.5));
     sole.position.set(0, -0.406 * u, 0.05 * u);
     knee.add(sole);
+    if (mobile) sew(knee);
     g.add(pivot);
     return pivot;
   }
@@ -253,7 +280,7 @@ export function makePerson({
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.06 * u, 10, 8), mat(top));
     pivot.add(cap);
     // upper arm: slightly tapered sleeve down to the elbow
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05 * u, 0.2 * u, 6, 14), mat(top));
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05 * u, 0.2 * u, mobile ? 3 : 6, mobile ? 8 : 14), mat(top));
     upper.position.y = -0.15 * u;
     pivot.add(upper);
     // elbow joint group so the forearm carries a natural slight bend
@@ -262,7 +289,7 @@ export function makePerson({
     pivot.add(elbow);
     const elbowBall = new THREE.Mesh(new THREE.SphereGeometry(0.042 * u, 8, 8), mat(top));
     elbow.add(elbowBall);
-    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042 * u, 0.2 * u, 6, 14), mat(top));
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042 * u, 0.2 * u, mobile ? 3 : 6, mobile ? 8 : 14), mat(top));
     forearm.position.y = -0.13 * u;
     elbow.add(forearm);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.047 * u, 0.047 * u, 0.04 * u, 8), mat(new THREE.Color(top).multiplyScalar(0.8).getHex()));
@@ -272,6 +299,10 @@ export function makePerson({
     hand.position.y = -0.31 * u;
     hand.scale.set(0.85, 1.2, 0.9);
     elbow.add(hand);
+    if (mobile) {
+      sew(pivot);
+      sew(elbow, [hand]);
+    }
     // natural relaxed bend at the elbow, slight outward hang
     elbow.rotation.x = -0.18;
     elbow.rotation.z = side * 0.05;
@@ -295,7 +326,7 @@ export function makePerson({
   g.add(headGroup);
 
   const headR = 0.14 * u;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 24, 18), mat(skin, 0.7));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(headR, detail, rings), mat(skin, 0.7));
   head.scale.set(0.9, 1.1, 0.95);
   headGroup.add(head);
   // ears
@@ -308,17 +339,17 @@ export function makePerson({
 
   // ---- face: portrait for cast, procedural for NPCs ----
   if (photo) {
-    texLoader.load(photo, (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.FrontSide });
-      // curved shell wrapping the front of the head instead of a floating plane.
-      // cylinder theta=0 sits at +z, so a segment centered there needs no rotation.
-      const wrap = 2.0; // radians of coverage
-      const geo = new THREE.CylinderGeometry(headR * 1.0, headR * 1.02, headR * 1.85, 18, 1, true, -wrap / 2, wrap);
-      const face = new THREE.Mesh(geo, faceMat);
-      face.position.set(0, -headR * 0.05, 0);
-      headGroup.add(face);
-    });
+    const tex = texLoader.load(photo);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, side: THREE.FrontSide });
+    // curved shell wrapping the front of the head instead of a floating plane.
+    // cylinder theta=0 sits at +z, so a segment centered there needs no rotation.
+    const wrap = 2.0; // radians of coverage
+    const geo = new THREE.CylinderGeometry(headR * 1.0, headR * 1.02, headR * 1.85, 18, 1, true, -wrap / 2, wrap);
+    const face = new THREE.Mesh(geo, faceMat);
+    face.position.set(0, -headR * 0.05, 0);
+    headGroup.add(face);
+
   } else {
     const skinCss = '#' + new THREE.Color(skin).getHexString();
     const female = hairStyle === 'long' || hairStyle === 'bun';
@@ -380,6 +411,10 @@ export function makePerson({
     }
   }
 
+  if (mobile) {
+    sew(g, [torso, shoulders, neck]);
+    sew(headGroup, [head]);
+  }
   g.scale.setScalar(scale);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = !party; } });
   if (name) {

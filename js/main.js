@@ -9,7 +9,8 @@ import { Input } from './engine/input.js';
 import { clearObjective, Dialogue } from './engine/core.js';
 import { contactPass, finishMaterials } from './engine/finish.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { airportScene } from './scenes/airport.js';
+import { localLighting, renderScale } from './engine/performance.js';
+import { saveInventory } from './engine/collectibles.js';
 import { Music } from './engine/music.js';
 import { initTitle } from './title.js';
 import { initMapScreen } from './mapscreen.js';
@@ -18,36 +19,38 @@ import './engine/sfx.js';
 const container = document.getElementById('game-container');
 
 window.__lowPower = (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 820) || (navigator.hardwareConcurrency || 8) <= 4;
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
+const renderer = new THREE.WebGLRenderer({ antialias: !window.__lowPower || devicePixelRatio <= 1 });
+const resolution = renderScale(renderer);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.__lowPower ? 1.4 : 1.75));
+
 renderer.shadowMap.enabled = !window.__lowPower;
 renderer.shadowMap.type = window.__lowPower ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
 // cinematic post pipeline: bloom for emissive/neon, vignette for focus
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 400);
-const composer = new EffectComposer(renderer);
+const composer = window.__lowPower ? null : new EffectComposer(renderer);
 const contacts = renderer.capabilities.isWebGL2 && !window.__lowPower ? contactPass(camera) : null;
 if (contacts) {
   for (const target of [composer.readBuffer, composer.writeBuffer]) {
     target.depthTexture = new THREE.DepthTexture(target.width, target.height);
   }
 }
-const antialias = new ShaderPass(FXAAShader);
+const antialias = composer && new ShaderPass(FXAAShader);
 function updateResolution() {
+  if (!composer) return;
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   antialias.uniforms.resolution.value.set(1 / size.x, 1 / size.y);
 }
 updateResolution();
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.__lowPower ? window.innerWidth / 2 : window.innerWidth, window.__lowPower ? window.innerHeight / 2 : window.innerHeight), 0.32, 0.55, 0.88);
-const vignettePass = new ShaderPass(VignetteShader);
-vignettePass.uniforms.offset.value = 0.92;
-vignettePass.uniforms.darkness.value = 0.85;
-const outputPass = new OutputPass();
+const bloomPass = composer && new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.88);
+const vignettePass = composer && new ShaderPass(VignetteShader);
+if (vignettePass) vignettePass.uniforms.offset.value = 0.92;
+if (vignettePass) vignettePass.uniforms.darkness.value = 0.85;
+const outputPass = composer && new OutputPass();
 function rebuildComposer() {
+  if (!composer) return;
   composer.passes = [];
   if (game.scene && window.__currentScene !== 'backyard') {
     composer.addPass(new RenderPass(game.scene, camera));
@@ -58,14 +61,18 @@ function rebuildComposer() {
     composer.addPass(antialias);
   }
 }
-window.addEventListener('resize', () => composer.setSize(window.innerWidth, window.innerHeight));
+
 
 window.__gameCamera = camera;
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  resolution.resize();
+  if (composer) {
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(innerWidth, innerHeight);
+  }
   updateResolution();
 });
 
@@ -109,7 +116,7 @@ fetch('assets/voice/manifest.json').then((r) => r.ok ? r.json() : null).then((m)
     'Olivia #2': f('olivia2'), 'Olivia??': f('olivia2'), 'Olivia?': f('olivia2'), 'Jim': f('jim'),
     'Mark': f('mark'), 'Kylie': f('kylie'), 'Kylie ❤️': f('kylie'), 'Tre': f('tre'),
     'The Pilot': f('pilot'), 'Dr. Fritz': f('fritz'),
-    'Jocelin': f('jocelin'), 'Mikey': f('mikey'),
+    'Jocelin': f('jocelin'), 'Mikey': f('mikey'), 'Carmen': f('carmen'), 'Hector': f('hector'),
   };
 }
 
@@ -131,7 +138,9 @@ const game = {
   faces: null,
   scene: null,
   sceneApi: null,
+  transition: 0,
   async switchScene(factory) {
+    const transition = ++this.transition;
     // stop all ambient positional loops from the previous scene — they must not bleed
     if (window.__activeLoops) {
       for (const l of window.__activeLoops) { try { l.stop(); } catch {} }
@@ -147,16 +156,19 @@ const game = {
     if (!veil) {
       veil = document.createElement('div');
       veil.id = 'scene-veil';
-      veil.style.cssText = 'position:fixed;inset:0;z-index:70;background:#04060e;opacity:0;pointer-events:none;transition:opacity .38s ease';
+      veil.style.cssText = 'position:fixed;inset:0;z-index:70;background:#04060e;opacity:0;pointer-events:none;transition:opacity .18s ease';
       document.body.appendChild(veil);
     }
     veil.style.opacity = '1';
-    await new Promise((r) => setTimeout(r, 400));
-    setTimeout(() => { veil.style.opacity = '0'; }, 900);
+    if (this.scene) await new Promise(resolve => setTimeout(resolve, 175));
+    if (this.transition !== transition) return;
+    input.reset();
+    document.getElementById('interact-prompt').classList.add('hidden');
+    window.__sceneHooks = null;
     if (factory.name !== 'backyardScene') {
       try { localStorage.setItem('cp-checkpoint', factory.name.replace('Scene','')); } catch {}
     }
-    try { const { saveInventory } = await import('./engine/collectibles.js'); saveInventory(); } catch {}
+    saveInventory();
     window.__sparkles = [];
     try { window.__radioStop?.(); } catch {}
     document.querySelectorAll('.scene-dom-extra').forEach((el) => el.remove());
@@ -173,18 +185,20 @@ const game = {
     // stuttering the longer you played. dispose() is safe even for shared
     // resources: three.js transparently re-uploads them on next use.
     if (this.scene) {
+      const resources = new Set();
       this.scene.traverse((o) => {
         o.shadow?.dispose();
         if (o.isInstancedMesh) o.dispose();
-        if (o.geometry) o.geometry.dispose();
+        if (o.geometry) resources.add(o.geometry);
         if (o.material) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           for (const m of mats) {
-            for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); }
-            m.dispose();
+            for (const k in m) { const v = m[k]; if (v && v.isTexture) resources.add(v); }
+            resources.add(m);
           }
         }
       });
+      for (const resource of resources) resource.dispose();
       if (this.scene.background && this.scene.background.isTexture) this.scene.background.dispose();
       if (this.scene.environment && this.scene.environment.isTexture) this.scene.environment.dispose();
     }
@@ -211,10 +225,21 @@ const game = {
     // Some chapters await dialogue before returning their update function.
     // Render the new set during that intro and retire the previous simulation.
     this.sceneApi = null;
+    this.updateLighting = null;
+    document.getElementById('phone-text-toast')?.remove();
+    clearTimeout(window.__ptTimer);
     rebuildComposer();
     const pending = factory(this);
     finishMaterials(this.scene);
-    this.sceneApi = await pending;
+    this.updateLighting = localLighting(this.scene);
+    // Intro dialogue can hold the factory promise open. Reveal the first
+    // rendered frame independently so the player can read and advance it.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (this.transition === transition) veil.style.opacity = '0';
+    }));
+    const api = await pending;
+    if (this.transition !== transition) return;
+    this.sceneApi = api;
     // chapter title card: scene name fades in/out on entry
     const titles = { airport: 'chapter 1 — dulles', drive: 'chapter 2 — the yo yogi run', house: "chapter 3 — olivia's", swap: 'chapter 4 — the baltimore swap', dc: 'chapter 5 — dc at night', dentist: "dr. fritz's office", miami: 'e11even miami', runclub: "kylie's run club", echostage: 'echostage — bar shift', shopping: "kylie's shopping run", museum: 'air & space museum', hopkins: 'hopkins field lab', yogi: 'yo yogi — closes at 9' };
     const sName = factory.name ? factory.name.replace('Scene', '') : '';
@@ -284,9 +309,13 @@ function loop() {
   };
   requestAnimationFrame(frame);
 }
+const shadowDirection = new THREE.Vector3();
 let fovTarget = 58;
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const delta = clock.getDelta();
+  if (document.hidden || document.body.classList.contains('map-open')) return;
+  if (game.sceneApi) resolution.sample(delta);
+  const dt = Math.min(delta, 0.05);
   // sprint FOV kick: widens while shift-sprinting, eases back — speed you can feel
   const sprinting = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') || window.__mobileSprint;
   const inDialogue = dialogue.active;
@@ -321,7 +350,7 @@ function tick() {
   if (game.sceneApi?.update) game.sceneApi.update(dt);
   const kl = window.__keyLight;
   if (kl && game.scene && kl.parent === game.scene) {
-    const fwd = new THREE.Vector3();
+    const fwd = shadowDirection;
     camera.getWorldDirection(fwd);
     const cx = camera.position.x + fwd.x * 7;
     const cz = camera.position.z + fwd.z * 7;
@@ -329,7 +358,8 @@ function tick() {
     kl.target.position.set(cx, 0, cz);
   }
   if (game.scene) {
-    if (composer.passes.length) composer.render();
+    game.updateLighting?.(camera);
+    if (composer?.passes.length) composer.render();
     else renderer.render(game.scene, camera);
   }
 }
@@ -356,49 +386,62 @@ const titleFx = initTitle();
   });
   paint(localStorage.getItem('cp-character') || 'christian');
 })();
+const chapters = {
+  airport:'Dulles', drive:'The Drive', house:'Olivia’s House', swap:'The Swap', dc:'DC Finale',
+  dentist:'Dr. Fritz’s Office', miami:'E11EVEN Miami', runclub:'Run Club', echostage:'Echostage',
+  shopping:'Shopping Run', museum:'Air & Space', hopkins:'Hopkins', yogi:'Yo Yogi',
+  stacyhouse:'Stacy’s House', bendavid:'Bensimon Casa', backyard:'Santa Shootout',
+};
+let loading = false;
 async function startGame(sceneName) {
-  sceneName = sceneName || 'airport';
-  window.__currentScene = sceneName;
+  if (loading) return;
+  if (!Object.hasOwn(chapters, sceneName)) sceneName = 'airport';
+  loading = true;
+  const status = document.getElementById('travel');
+  status.textContent = 'Loading ' + chapters[sceneName] + '…';
+  status.hidden = false;
+  document.getElementById('browse').close();
+  let factory;
+  try {
+    const chapter = await import('./scenes/' + sceneName + '.js');
+    factory = chapter[sceneName+'Scene'];
+    if (typeof factory !== 'function') throw new Error('Missing scene ' + sceneName);
+    game.faces ??= await loadFaces();
+  } catch (error) {
+    console.error(error);
+    status.textContent = 'Couldn’t load this chapter. Check your connection and try again.';
+    setTimeout(() => { if (!loading) status.hidden = true; }, 2600);
+    return;
+  } finally {
+    loading = false;
+    if (factory) status.hidden = true;
+  }
   (await titleFx).stop();
   document.getElementById('title-screen').style.display = 'none';
-  game.faces = await loadFaces();
-  const factories = {
-    backyard: (await import('./scenes/backyard.js')).backyardScene,
-    airport: airportScene,
-    drive: (await import('./scenes/drive.js')).driveScene,
-    house: (await import('./scenes/house.js')).houseScene,
-    swap: (await import('./scenes/swap.js')).swapScene,
-    dc: (await import('./scenes/dc.js')).dcScene,
-    dentist: (await import('./scenes/dentist.js')).dentistScene,
-    miami: (await import('./scenes/miami.js')).miamiScene,
-    runclub: (await import('./scenes/runclub.js')).runclubScene,
-    echostage: (await import('./scenes/echostage.js')).echostageScene,
-    shopping: (await import('./scenes/shopping.js')).shoppingScene,
-    museum: (await import('./scenes/museum.js')).museumScene,
-    hopkins: (await import('./scenes/hopkins.js')).hopkinsScene,
-    yogi: (await import('./scenes/yogi.js')).yogiScene,
-    stacyhouse: (await import('./scenes/stacyhouse.js')).stacyhouseScene,
-    bendavid: (await import('./scenes/bendavid.js')).bendavidScene,
-  };
-  music.play(sceneName || 'airport');
+  music.play(sceneName);
   loop();
-  await game.switchScene(factories[sceneName] || airportScene);
+  await game.switchScene(factory);
 }
 // save/continue: if a checkpoint exists the start button resumes there, and a fresh-start link appears
 const cp = localStorage.getItem('cp-checkpoint');
 const sb = document.getElementById('start-button');
-if (cp && cp !== 'airport') {
-  sb.textContent = `continue — ${cp}`;
-  const fresh = document.createElement('div');
+if (Object.hasOwn(chapters,cp) && cp !== 'airport') {
+  sb.textContent = `Continue · ${chapters[cp]}`;
+  const fresh = document.createElement('button');
   fresh.textContent = 'start over from the airport';
   fresh.style.cssText = 'cursor:pointer;opacity:.7;font-size:14px;margin-top:10px;text-decoration:underline';
-  fresh.addEventListener('click', () => { ['cp-checkpoint','cp-collected','cp-inventory'].forEach(k => localStorage.removeItem(k)); window.__inventory = null; startGame(); }, { once: true });
+  fresh.addEventListener('click', () => {
+    if (loading) return;
+    for (const key of ['cp-checkpoint','cp-collected','cp-inventory','cp-crystals']) localStorage.removeItem(key);
+    window.__inventory = null;
+    startGame();
+  });
   sb.after(fresh);
 }
 window.__startGame = startGame;
 initMapScreen();
 document.getElementById('home-map-btn')?.addEventListener('click', () => window.__showMap?.());
-sb.addEventListener('click', () => startGame(cp && cp !== 'airport' ? cp : undefined), { once: true });
+sb.addEventListener('click', () => startGame(cp));
 for (const btn of document.querySelectorAll('.mg-btn[data-scene]')) {
   btn.addEventListener('click', () => startGame(btn.dataset.scene));
 }

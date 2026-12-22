@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { glow, luminous, mesh, metal, ring } from './gigStage.js';
+import { gigEffects } from './gigEffects.js';
 
 const clamp = THREE.MathUtils.clamp;
-const waves = [3, 5, 7];
+const waves = [8, 9, 10];
+const waveHealth = [11, 10, 9];
 
 function wizard(parent, lane, color) {
   const body = new THREE.Group();
@@ -84,6 +86,7 @@ export function gigBattle(game, stage, hud, sound) {
   const world = new THREE.Group();
   scene.add(world);
   const enemies = [wizard(world,0,0x7136a2),wizard(world,-1,0x14676c),wizard(world,1,0x992554)];
+  const effects = gigEffects(scene,world,camera,enemies[0].body);
   const { gun, fins, flare } = microphone(world);
   const beam = mesh(world,new THREE.CylinderGeometry(.014,.024,1,8),luminous(0x87fff7));
   const coverBeam = mesh(world,new THREE.CylinderGeometry(.028,.046,1,8),luminous(0xffcd5e));
@@ -139,7 +142,7 @@ export function gigBattle(game, stage, hud, sound) {
     enemy.body.visible = true;
     enemy.hp.visible = true;
     enemy.orb.visible = enemy.impact.visible = false;
-    enemy.life = enemy.max = 5 + wave * 2;
+    enemy.life = enemy.max = waveHealth[wave];
     enemy.spawnedAt = elapsed;
     enemy.castAt = elapsed + 2.8 + (spawned % 3) * 1.4 - wave * .28;
     enemy.hitAt = -10;
@@ -180,7 +183,22 @@ export function gigBattle(game, stage, hud, sound) {
   function stop() {
     world.visible = false;
     hud.hidden = true;
+    effects.reset();
     release();
+  }
+  function finale(t,dt) {
+    world.visible = true;
+    beam.visible = coverBeam.visible = flare.visible = false;
+    for (const enemy of enemies) enemy.impact.visible = false;
+    gun.visible = t < 4.65;
+    if (gun.visible) {
+      const drop = clamp((t-3.96)/.59,0,1);
+      gun.position.set(.11-.18*drop,1.34+.04*Math.sin(t*2)-1.55*drop*drop,3.9-.87*drop);
+      gun.rotation.set(.17-3.4*drop,.22+drop,-.23-1.6*drop);
+    }
+    const push = THREE.MathUtils.smoothstep(t,0,4);
+    stage.frame('palace',dt,0,1.55,4.6-push*.75,Math.max(48,THREE.MathUtils.radToDeg(2*Math.atan(.36/camera.aspect))));
+    effects.finale(t,dt,stage);
   }
   function advance(enemy, dt, span, follow) {
     const { body, orb, staff, seal, impact, lane } = enemy;
@@ -222,8 +240,8 @@ export function gigBattle(game, stage, hud, sound) {
       orb.rotation.y += dt * 5;
       if (progress === 1) {
         orb.visible = false;
-        if (Math.abs(playerX - enemy.aimX) < .36) {
-          health = Math.max(0, health - 20);
+        if (Math.abs(playerX - enemy.aimX) < .36 && !inCoverShot()) {
+          health = Math.max(0, health - 15);
           lastHit = elapsed;
           sound(130,36,.28);
         } else sound(310,820,.15);
@@ -274,6 +292,10 @@ export function gigBattle(game, stage, hud, sound) {
     }
   }
 
+  function inCoverShot() {
+    return wave === 0 && elapsed >= 5.1 && elapsed < 7.26;
+  }
+
   function update(dt) {
     const tapTime = clamp(dodgeUntil - elapsed, 0, dt);
     elapsed += dt;
@@ -288,6 +310,10 @@ export function gigBattle(game, stage, hud, sound) {
     const portraitFov = THREE.MathUtils.radToDeg(2 * Math.atan(.35 / camera.aspect));
     const fov = Math.max(portraitFov, clamp(44 / camera.aspect, 46, 70));
     stage.frame('palace', dt, playerX, 1.55, 4.6, fov);
+    const cut = inCoverShot();
+    effects.insert(cut ? 'cover' : null,elapsed-5.1);
+    world.visible = !cut;
+    gun.visible = true;
     const halfWidth = Math.tan(fov * Math.PI / 360) * camera.aspect;
     // Reserve room for a full sidestep and the caster's silhouette.
     // On narrow screens the formation tracks part of the camera motion.
@@ -310,9 +336,9 @@ export function gigBattle(game, stage, hud, sound) {
     if (elapsed - lastHit > 5) health = Math.min(100, health + dt * 7);
     shield.value = health;
     hud.classList.toggle('hit', elapsed - lastHit < .24);
-    warning.hidden = !danger;
+    warning.hidden = !danger || cut;
     if (!health) return 'lost';
-    reticle.hidden = !target;
+    reticle.hidden = !target || cut;
     const unfold = clamp(elapsed * 1.7,0,1);
     const recoil = Math.max(0, cooldown - .08);
     gun.position.set(playerX + Math.min(.205, halfWidth * .32), 1.33 - .45 * (1-unfold), 4.03 + recoil * .39);
@@ -333,8 +359,8 @@ export function gigBattle(game, stage, hud, sound) {
     }
     coverFire(halfWidth);
     flare.visible = beam.visible = cooldown > .105;
-    reticle.classList.toggle('firing', beam.visible);
+    reticle.classList.toggle('firing', cooldown > .105);
     if (defeated === waves[wave]) return wave === waves.length - 1 ? 'won' : 'clear';
   }
-  return { raid, start, update, stop, release };
+  return { raid, start, update, stop, release, finale };
 }

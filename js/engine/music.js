@@ -334,6 +334,8 @@ export class Music {
           const oct = (si === 8 || si === 11) ? -12 : -24;
           this.wobble(N(root + oct), t, stepDur * (si === 8 ? 4.5 : 2.6), 0.34, si % 4 === 0 ? 5 : 8);
         }
+      }
+      if (pat.dubstep || sceneName === 'gigEncore') {
         // snare-ish noise click on the backbeat
         if (step % 8 === 4) {
           const nb = this.ctx.createBufferSource();

@@ -103,6 +103,17 @@ export function gigConcert({ scene, faces, camera }, stage) {
   const riser = new THREE.Group();
   show.add(riser);
   const deck = new THREE.MeshStandardMaterial({ color:0x211333, metalness:.45, roughness:.35 });
+  const drums = new THREE.Group();
+  riser.add(drums);
+  const kit = new THREE.TextureLoader().load('assets/gig-drums.webp');
+  kit.colorSpace = THREE.SRGBColorSpace;
+  mesh(drums,new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
+    map:kit,alphaTest:.4,toneMapped:false,
+  }),0,.485);
+  mesh(drums,new THREE.BoxGeometry(1.05,.37,.52),deck,0,-.185);
+  const strip = luminous(0xff389a);
+  mesh(drums,new THREE.BoxGeometry(1.06,.018,.53),strip,0,-.015);
+  const backlights = [-1,1].map(side => glow(drums,side>0 ? 0x53fff7 : 0xff1daf,.8,side*.39,.61,-.08));
   mesh(riser,new THREE.CylinderGeometry(1.56,1.61,.35,64),deck,0,-.175);
   ring(riser,1.57,.018,luminous(0x50dfff),0,-.025,0).rotation.x = Math.PI/2;
   ring(riser,1.6,.013,luminous(0xff398e),0,-.26,0).rotation.x = Math.PI/2;
@@ -116,11 +127,19 @@ export function gigConcert({ scene, faces, camera }, stage) {
     // Cut to a tracking shot of the front row before returning to the singer.
     const fans = cue === 1 && t < 6;
     riser.visible = !fans;
-    const x = fans ? THREE.MathUtils.lerp(-4.45, 4.45, t/6) : .18 * Math.sin(time * .85);
-    stage.frame('stadium',dt,x,fans ? .84 : .78, fans ? .68 : 4.9 + .28 * Math.cos(time), 43);
+    const x = fans ? THREE.MathUtils.lerp(-4.45, 4.45, t/6) : 0;
+    stage.frame('stadium',dt,x,fans ? .84 : .81, fans ? .68 : 4.9, 43);
     if (!fans) {
       stage.act(dt,'sing');
       const { hero } = stage;
+      const size = Math.min(1.88,camera.aspect*2.78);
+      drums.scale.setScalar(size);
+      drums.position.set(Math.min(1.35,camera.aspect*1.05),.5,-1.48);
+      hero.group.position.x = -Math.min(.42,camera.aspect*.76);
+      shadow.position.x = hero.group.position.x;
+      const kick = Math.pow(.5+.5*Math.cos(time*Math.PI*4),4);
+      strip.color.setHex(kick>.6 ? 0xb1ffff : 0xff389a);
+      backlights.forEach(light => { light.material.opacity = .45 + .55*kick; });
       const beat = Math.sin(time * Math.PI * 2);
       hero.torso.rotation.x = .065 + .045*beat;
       hero.torso.rotation.z = .065*Math.sin(time*3);

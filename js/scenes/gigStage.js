@@ -54,10 +54,10 @@ function particles(parent, count, color, size, spread) {
   return points;
 }
 
-function makePortal(scene) {
+export function makePortal(scene, compact = false) {
   const gate = new THREE.Group();
   scene.add(gate);
-  gate.position.set(0, 1.12, -1.75);
+  if (!compact) gate.position.set(0, 1.12, -1.75);
   const disk = mesh(gate, new THREE.CircleGeometry(1, 80), new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 } },
     vertexShader: `
@@ -83,14 +83,14 @@ function makePortal(scene) {
   const gold = luminous(0xffde78);
   ring(gate, 1, .035, gold);
   ring(gate, 1.09, .008, gold);
-  const sparks = particles(gate, 450, 0xffdf75, .027, 1);
+  const sparks = particles(gate, compact ? 125 : 450, 0xffdf75, .027, 1);
   const positions = sparks.geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
     const a = Math.random() * tau;
     const radius = .94 + Math.pow(Math.random(), 3) * .58;
     positions.setXYZ(i, radius * Math.cos(a), radius * Math.sin(a), Math.random() * .3);
   }
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 12; i += compact ? 6 : 1) {
     const a = i * tau / 12;
     glow(gate, 0xff9a28, .72, Math.cos(a), Math.sin(a), .04);
   }

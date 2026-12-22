@@ -1,6 +1,7 @@
 import { gigStage } from './gigStage.js';
 import { gigBattle } from './gigBattle.js';
 import { gigConcert } from './gigConcert.js';
+import { fightTracks, gigDialogue } from './gigDialogue.js';
 
 const track = 'https://music.apple.com/us/album/the-undertow/1747249159?i=1747249164';
 
@@ -68,6 +69,7 @@ export function gigScene(game) {
       </div>
       <button class="gig-fire" data-control="fire">Hold<br>fire</button>
     </div>
+    <div class="gig-subtitles" aria-live="polite" hidden><strong></strong><span></span></div>
     <section class="gig-panel">
       <img class="gig-portrait" src="assets/gig-guest.webp" alt="" hidden>
       <div aria-live="polite">
@@ -97,7 +99,9 @@ export function gigScene(game) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   fitGameViewport(controller.signal);
+  const dialogue = gigDialogue(music,find('.gig-subtitles'),controller.signal);
   let phase, time, wave = 0;
+  let outcome;
   let cue = 0, concert, showTime = 0;
 
   function sound(from, to, duration) {
@@ -125,6 +129,7 @@ export function gigScene(game) {
     action.onclick = next || null;
   }
   function change(next) {
+    dialogue.stop();
     time = 0;
     phase = next;
     root.dataset.phase = next;
@@ -142,6 +147,7 @@ export function gigScene(game) {
     music.ensure();
     music.play('gigBattle');
     change('fight');
+    outcome = null;
     battle.start(wave);
   }
   function ready() {
@@ -150,21 +156,23 @@ export function gigScene(game) {
   }
   function result(outcome) {
     battle.stop();
-    change(outcome);
+    change(outcome === 'won' ? 'finale' : outcome);
     if (outcome === 'lost') {
       card('Shield down', 'Dodge when the spell leaves the staff. Your shield recharges between hits.', 'Retry wave ' + (wave + 1), startWave);
     } else if (outcome === 'clear') {
       wave++;
       card('Wave ' + wave + ' clear', 'Shield recharged. The next rift is opening.', 'Start wave ' + (wave + 1), startWave);
     } else {
-      music.play('gig');
-      sound(100,1500,1.2);
-      card('Stage secured', 'Christian: “Wait. That was just the soundcheck?”', 'Play the stadium', encore);
+      music.stop();
     }
   }
   function encore() {
-    change('encore');
+    change('party');
+    music.stop();
     concert = gigConcert(game, stage);
+  }
+  function downbeat() {
+    change('encore');
     music.play('gigEncore');
     find('.gig-music').hidden = false;
     card('Pyongyang · May Day Stadium', 'Christian: “MoCo, how did you get front row?”', 'Bring in the crowd', nextCue);
@@ -202,12 +210,15 @@ export function gigScene(game) {
   function leave() { location.assign(location.pathname); }
   function interrupt() {
     battle.release();
-    if (phase === 'fight') {
+    if (phase === 'fight' || phase === 'finale' || phase === 'party') {
+      const resumePhase = phase;
+      const resumeTime = time;
       change('paused');
       find('.gig-fight').hidden = true;
-      card('Paused', 'Your wave is saved here.', 'Resume', () => {
-        change('fight');
-        find('.gig-fight').hidden = false;
+      card('Paused', 'Pick up where you left off.', 'Resume', () => {
+        change(resumePhase);
+        time = resumeTime;
+        find('.gig-fight').hidden = phase !== 'fight';
         music.ensure();
       });
     }
@@ -236,18 +247,35 @@ export function gigScene(game) {
   function update(dt) {
     time += dt;
     if (phase === 'fight') {
-      while (dt > 0) {
+      const spoken = dialogue.play(fightTracks[wave],time);
+      while (dt > 0 && !outcome) {
         const step = Math.min(.05, dt);
-        const outcome = battle.update(step);
-        if (outcome) {
-          result(outcome);
-          break;
-        }
+        outcome = battle.update(step);
         dt -= step;
       }
+      if (outcome && (outcome === 'lost' || spoken)) result(outcome);
       return;
     }
     if (phase === 'paused') return;
+    if (phase === 'finale') {
+      const finished = dialogue.play('finale',time);
+      battle.finale(time,dt);
+      flash.style.background = '#fff3cb';
+      flash.style.opacity = Math.max(0,.82-Math.abs(time-28.97)*1.65,.43-Math.abs(time-6.95)*2.5,.32-Math.abs(time-15.52)*2.2);
+      if (finished) {
+        battle.stop();
+        change('won');
+        music.play('gig');
+        card('Stage secured', 'Christian: “Wait. That was just the soundcheck?”', 'Play the stadium', encore);
+      }
+      return;
+    }
+    if (phase === 'party') {
+      const ready = dialogue.play('party',time);
+      concert.update(dt,0,time,time);
+      if (ready) downbeat();
+      return;
+    }
     if (phase === 'encore') {
       showTime += dt;
       concert.update(dt, cue, time, showTime);
@@ -264,7 +292,6 @@ export function gigScene(game) {
     }
     if (phase === 'clear' || phase === 'lost' || phase === 'won') {
       stage.frame('palace',dt,0,1.55,4.6,48);
-      if (phase === 'won') flash.style.opacity = Math.max(0,1-time);
       return;
     }
     stage.story(dt,phase,time);

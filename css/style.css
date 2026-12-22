@@ -244,6 +244,19 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
   padding: 0 14px max(4vh,env(safe-area-inset-bottom));
 }
 .gig [hidden] { display: none; }
+.gig-subtitles {
+  position: absolute; pointer-events: none; left: 50%; transform: translateX(-50%);
+  width: min(94%,550px); bottom: max(7%,env(safe-area-inset-bottom));
+  padding: 8px 12px; color: white; font-size: clamp(14px,1.95vh,18px);
+  text-align: center; text-wrap: balance; text-shadow: 0 1px 3px #000;
+  background: linear-gradient(90deg,transparent,#080819ec 12%,#080819ec 88%,transparent);
+}
+.gig-subtitles strong {
+  display: block; text-transform: uppercase; color: #ffda8f;
+  font-size: 11px; letter-spacing: .13em; margin-bottom: 2px;
+}
+.gig-subtitles.christian strong { color: #8efffe; }
+.gig[data-phase="fight"] .gig-subtitles { top: 15%; bottom: auto; }
 .gig button {
   min-height: 44px; cursor: pointer; font: inherit; border: 1px solid #f5c9ad77; color: white;
   border-radius: 24px; background: #0e0d20e6; touch-action: none;
@@ -319,7 +332,8 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
 .gig-player .gig-close { float: right; font: 24px Arial; width: 44px; border: none; }
 @media(max-width:640px) {
   .gig-stats,.gig-music { top: 64px; }
-  .gig-warning { top: 126px; }
+  .gig-warning { top: auto; bottom: calc(6vh + 87px); }
+  .gig[data-phase="fight"] .gig-subtitles { top: 120px; }
   .gig-panel { padding: 15px; font-size: 15px; }
 }
 @media(max-height:540px) and (orientation:landscape) {
@@ -329,7 +343,11 @@ body.playing-gig { transform-origin: top left; touch-action: none; }
   .gig-music { top: 8px; }
   .gig-player { width: min(340px,60vw); }
   .gig-stats { top: 6px; padding-block: 3px; left: calc(50% - 40px); }
-  .gig-warning { top: 58px; padding-block: 3px; }
+  .gig-warning { top: 58px; bottom: auto; padding-block: 3px; }
+  .gig[data-phase="fight"] .gig-subtitles {
+    top: auto; bottom: 6px; left: 52%; width: min(528px,52%); padding: 5px 8px;
+    font-size: 13px; border-radius: 12px; background: #080819d9;
+  }
   .gig-dodge,.gig .gig-fire { bottom: 12px; }
 }
 @media (max-width:360px), (max-height:540px) and (max-width:620px) {

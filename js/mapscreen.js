@@ -21,6 +21,8 @@ const PLACES = [
   { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is' },
   { id: 'bendavid', name: 'Bensimon Casa — Potomac', lng: -77.21, lat: 39.02, emoji: '🎄', sub: 'the annual christmas party' },
   { id: 'miami',    name: 'E11EVEN Miami',             lng: -76.55, lat: 38.86, emoji: '🌴', sub: 'the reward — very much not local' },
+  { id: 'gig', name: 'Satin Rabbit Holiday Gig', lng: -77.08, lat: 39.12, emoji: '🎧', sub: 'Defend Kim Jong Un’s palace' },
+  { id: 'reunion', name: 'Reunion', lng: -75.56, lat: 6.25, emoji: '🌴', sub: 'DJ with Christian or teach yoga as Stacy' },
 ];
 const CAST = [
   { id: 'christian', name: 'Christian' },

@@ -442,9 +442,108 @@ function living(kit) {
   fixture(-.45,-6.58,3.56);
 }
 
+function oliviaDecor(kit) {
+  const {box,oval,cyl,panel,rail,wood,linen,brass,ivory,glow} = kit;
+  const terracotta = 0x9e4934;
+  const sage = 0x689065;
+  const cotton = 0xeedbb8;
+  const wallZ = -9.79;
+
+  // Cotton wall hanging and two uneven columns of matted photographs.
+  const center = .18;
+  rail([-.35,2.65,wallZ],[.71,2.65,wallZ],.026,wood);
+  for (const side of [-1,1]) {
+    rail([center,3.16,wallZ],[center+side*.44,2.65,wallZ],.008,cotton);
+  }
+  for (let i=-14;i<=14;i++) {
+    const x = center+i*.03;
+    const y = .86 + .026*Math.abs(i) + .025*Math.cos(i*6);
+    box(x,(2.65+y)/2,wallZ,.028,2.65-y,.03,i%3 ? linen : cotton);
+    for (let j=0;j<3;j++) {
+      oval(x,2.18+.024*Math.abs(i)-j*.12,wallZ+.026,.046,.072,.036,cotton);
+    }
+  }
+  const pictures = ['bench-girls','wedding','halloween','bow-photo','fritz-team','swap-vintage'];
+  pictures.forEach((file,i) => {
+    const x = i<3 ? -.73 : 1.07;
+    const y = 2.48 - (i%3)*.64;
+    const w = [.5,.42,.47,.33,.31,.46][i];
+    const h = i===3 ? .39 : .52;
+    box(x,y,wallZ,w,h,.05,i%2 ? brass : wood);
+    box(x,y,wallZ+.03,w-.055,h-.055,.014,ivory);
+    const tex = new THREE.TextureLoader().load('assets/frames/'+file+'.jpg');
+    tex.colorSpace = THREE.SRGBColorSpace;
+    panel(x,y,wallZ+.041,w-.15,h-.18,new THREE.MeshBasicMaterial({map:tex}));
+    if (i===4) for(const s of [-1,1]) rail([x,y+.4,wallZ],[x+s*w/2,y+.24,wallZ],.006,brass);
+  });
+
+  const rug = new THREE.MeshStandardMaterial({map:surface('kilim',1,1)});
+  panel(-5.33,1.96,-6.24,1.49,2.24,rug).rotation.y = Math.PI/2;
+  rail([-5.34,3.08,-7.09],[-5.34,3.08,-5.39],.029,wood);
+  for (let i=0;i<46;i++) box(-5.33,.79,-6.96+i*.032,.019,.14,.021,cotton);
+  panel(-2.09,.014,-5.89,2.05,3.08,rug).rotation.set(-Math.PI/2,0,Math.PI/2);
+
+  // Bake the net as actual rope so the diamonds survive mobile downsampling.
+  const knots = 16;
+  function knot(i, row) {
+    const t = 2 * i / knots - 1;
+    const sag = 1 - t*t;
+    return [-3.11 + t*1.265, 2.54 - (.36 + row*.22)*sag, -9.41 + .23*sag];
+  }
+  for (let i=0; i<knots; i++) {
+    for (const row of [0,2]) {
+      rail(knot(i,row),knot(i+1,row),.021,cotton);
+      const even = i%2 === 0;
+      rail(knot(i,even ? row : 1),knot(i+1,even ? 1 : row),.013,ivory);
+    }
+  }
+  for (const i of [0,knots]) oval(...knot(i,0),.11,.11,.11,brass);
+
+  for (const [x,y,z] of [[-4.88,2.02,-9.15],[-2.46,2.46,-9.19]]) {
+    cyl(x,y,z,.212,.29,ivory,.18);
+    cyl(x,y+.15,z,.22,.044,terracotta);
+    cyl(x,y-.14,z,.19,.039,wood);
+    for (let i=0;i<4;i++) {
+      const a = i*Math.PI/2;
+      const sx = x+.225*Math.cos(a), sz = z+.225*Math.sin(a);
+      rail([x,3.44,z],[sx,y+.14,sz],.013,cotton);
+      rail([sx,y+.14,sz],[x,y-.18,z],.013,cotton);
+      oval(sx,y+.1,sz,.05,.055,.05,wood);
+    }
+    for (let i=0;i<6;i++) {
+      const a = i*2.4;
+      const sx = x+.22*Math.cos(a), sz = z+.22*Math.sin(a);
+      oval(x+.09*Math.cos(a),y+.19,z+.09*Math.sin(a),.23,.11,.19,spruce).rotation.z = a;
+      for(let j=0;j<5+i;j++) {
+        const leaf = oval(sx+.035*Math.sin(j*3),y+.16-j*.048,sz,.094,.138,.052,i%2 ? sage : spruce);
+        leaf.rotation.z = j%2 ? -.68 : .68;
+      }
+    }
+  }
+
+  // Faceted mineral points stay on the dresser, separate from quest pickups.
+  for (const [z,tint] of [[-8.48,0xa976db],[-9.46,0xecaa97]]) {
+    cyl(1.94,1.31,z,.26,.052,brass);
+    const crystal = new THREE.MeshStandardMaterial({color:tint,emissive:tint,emissiveIntensity:.21,flatShading:true,roughness:.14});
+    for (let i=0;i<7;i++) {
+      const x = 1.94+.14*Math.sin(i*2.4);
+      const dz = z+.13*Math.cos(i*2.4);
+      const h = .14+.038*i;
+      cyl(x,1.33+h/2,dz,.058,h,crystal,.076);
+      cyl(x,1.33+h+.057,dz,0,.114,crystal,.058);
+    }
+  }
+  for (let i=0;i<3;i++) {
+    const h = .13+i*.061, z = -8.78-i*.17;
+    cyl(1.79,1.28+h/2,z,.078,h,linen);
+    oval(1.79,1.32+h,z,.045,.092,.045,glow);
+  }
+}
+
 function bedrooms(kit) {
   const {box,oval,cyl,bed,bath,block,wood,ivory,brass,fixture,picture}=kit;
   bed(-2.08,-8.07,0x465f7d);
+  oliviaDecor(kit);
   bed(2.59,8.02,0x805036,-1);
   for(let i=0;i<4;i++) box(.11,.1+.12*i,-6.51,.82,.14,.65,[red,0x5b7642,0x4a669b,ivory][i],.06).rotation.y=i*.19;
   block(.11,-6.51,.88,.73);

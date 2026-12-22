@@ -23,6 +23,7 @@ export class FollowCam {
       const dragging = Math.abs(inp.camDX) > 0.0001 || Math.abs(inp.camDY) > 0.0001;
       if (dragging) {
         this.yaw += inp.camDX * 0.85;
+        if (inp.camDX) inp.steerThumbstick?.(this.yaw);
         this.pitch = Math.max(-0.4, Math.min(1.0, this.pitch + inp.camDY * 0.85));
         this.lastDragT = performance.now() / 1000;
       }
@@ -428,6 +429,8 @@ export class Pickups {
 export class PlayerController {
   constructor(person, input, bounds) {
     this.person = person;
+    // Leave the center of the view clear when inspecting objects up close.
+    if (person.nameTag) person.nameTag.visible = false;
     this.input = input;
     this.bounds = bounds || []; // {minX,maxX,minZ,maxZ}
     window.__playerBounds = this.bounds;
@@ -495,7 +498,7 @@ export class PlayerController {
       }
     }
     if (this.frozen) {
-      this.person.animateIdle(performance.now() / 1000);
+      this.person.animateIdle(performance.now() / 1000, dt);
       return;
     }
     const { x, z } = this.input.axes();
@@ -507,7 +510,8 @@ export class PlayerController {
     if (moving) {
       const targetAngle = Math.atan2(x, z);
       const joyMag = Math.hypot(this.input.joyX || 0, this.input.joyY || 0);
-      const sprint = (this.input.keys.has('ShiftLeft') || this.input.keys.has('ShiftRight') || joyMag > 0.82) ? 1.55 : 1;
+      const shift = this.input.keys.has('ShiftLeft') || this.input.keys.has('ShiftRight');
+      const sprint = shift ? 1.55 : 1 + .55 * THREE.MathUtils.smoothstep(joyMag,.72,1);
       tvx = Math.sin(targetAngle) * this.speed * len * sprint;
       tvz = Math.cos(targetAngle) * this.speed * len * sprint;
       // face movement direction with shortest-arc easing
@@ -547,26 +551,28 @@ export class PlayerController {
       }
     }
 
-    const accel = moving ? 14 : 11;
-    this.vel.x += (tvx - this.vel.x) * Math.min(1, accel * dt);
-    this.vel.z += (tvz - this.vel.z) * Math.min(1, accel * dt);
+    const response = 1 - Math.exp(-(moving ? 23 : 32) * dt);
+    this.vel.x += (tvx - this.vel.x) * response;
+    this.vel.z += (tvz - this.vel.z) * response;
     const spd = Math.hypot(this.vel.x, this.vel.z);
-    if (spd > 0.12) {
+    if (spd > 0.12 || !this.grounded) {
       const nx = g.position.x + this.vel.x * dt;
       const nz = g.position.z + this.vel.z * dt;
       // axis-separated collision: try x, then z
       if (!this.collides(nx, g.position.z)) g.position.x = nx; else this.vel.x = 0;
       if (!this.collides(g.position.x, nz)) g.position.z = nz; else this.vel.z = 0;
-      this.person.animateWalk(dt, Math.min(1, spd / this.speed) * 1.05);
+      const travel = Math.hypot(this.vel.x, this.vel.z);
+      const lift = this.grounded ? 0 : THREE.MathUtils.smoothstep(g.position.y, 0, .46);
+      this.person.animateWalk(dt, travel / 4.1, lift);
       // footsteps on each stride half-cycle
       const phase = this.person.walkPhase || 0;
-      if (this.__lastStepPhase !== undefined && Math.floor(phase / Math.PI) !== Math.floor(this.__lastStepPhase / Math.PI)) {
+      if (this.grounded && travel > .12 && this.__lastStepPhase !== undefined && Math.floor(phase / Math.PI) !== Math.floor(this.__lastStepPhase / Math.PI)) {
         try { sfxStep(spd > this.speed * 0.8); } catch {}
       }
       this.__lastStepPhase = phase;
     } else {
       this.vel.x = 0; this.vel.z = 0;
-      this.person.animateIdle(performance.now() / 1000);
+      this.person.animateIdle(performance.now() / 1000, dt);
     }
   }
   collides(x, z) {
@@ -667,7 +673,8 @@ export class Dialogue {
       let i = 0;
       const show = () => {
         const line = lines[i];
-        this.speakerEl.textContent = line.speaker || '';
+        this.speaker = line.speaker || '';
+        this.speakerEl.textContent = this.speaker;
         this.textEl.textContent = line.text;
         const portraitEl = document.getElementById('dialogue-portrait');
         if (portraitEl && this.faceMap) {

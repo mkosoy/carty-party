@@ -992,8 +992,8 @@ export async function miamiScene(game) {
       }
 
       // dj nods with the beat
-      djChar.group.position.y = 0.55 + Math.abs(Math.sin(t * 3.6)) * 0.05;
-      djChar.animateWalk(dt, 0.8);
+      djChar.group.position.y = .55;
+      djChar.animateDance(t*3.6);
       // haze shafts sway
       for (let i = 0; i < shafts.length; i++) {
         shafts[i].rotation.z = Math.sin(t * 0.9 + i * 1.7) * 0.28;

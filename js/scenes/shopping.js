@@ -739,7 +739,7 @@ export async function shoppingScene(game) {
         if (sh.p.group.position.x > sh.limit) sh.dir = -1;
         if (sh.p.group.position.x < -sh.limit) sh.dir = 1;
         sh.p.group.rotation.y = sh.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        sh.p.animateWalk(dt, sh.speed);
+        sh.p.animateWalk(dt, sh.speed / 4.1);
       }
       if (active) {
         if (input.consumeEscape()) {

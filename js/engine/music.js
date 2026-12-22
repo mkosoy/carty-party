@@ -165,6 +165,32 @@ export class Music {
     let step = 0;
     const N = (n) => 440 * Math.pow(2, (n - 9) / 12); // semitone number -> freq
     const patterns = {
+      reunion: {
+        chords: [[2,5,9,16], [0,4,7,14], [-2,2,5,9], [5,9,12,19]],
+        melody: [14,-1,-1,-1,-1,17,-1,-1,21,-1,-1,19,-1,-1,-1,-1],
+        stepDur: .36, bellVol: .27, padVol: .19, bassN: -24,
+      },
+      sunset: {
+        chords: [[2,5,9,12], [-2,2,5,9], [5,9,12,16], [0,4,7,14]],
+        melody: [14,-1,-1,21,-1,-1,17,-1,-1,14,-1,12,-1,-1,9,-1],
+        hats: true, stepDur: .125, bellVol: .32, padVol: .18, bassN: -22,
+      },
+      gig: {
+        chords: [[2,5,9,12], [-2,2,5,9], [0,4,7,11], [-5,2,5,9]],
+        melody: [14,-1,-1,21,-1,17,-1,-1,12,-1,14,-1,-1,-1,9,-1],
+        bellVol: .19, padVol: .13, bassN: -24, stepDur: .22,
+      },
+      gigBattle: {
+        chords: [[2,5,9], [2,5,12], [-2,2,5], [0,4,7]],
+        melody: [14,-1,14,17,-1,14,-1,9,12,-1,12,17,-1,14,9,-1],
+        dubstep: true, stepDur: .17, bellVol: .16, padVol: .12, bassN: -24,
+      },
+      gigEncore: {
+        chords: [[5,9,12,16], [0,4,7,14], [2,5,9,12], [-2,2,5,9]],
+        melody: [17,-1,21,24,-1,-1,21,-1,19,-1,17,-1,16,-1,-1,-1],
+        melody2: [24,-1,-1,26,24,-1,21,-1,19,-1,21,-1,17,-1,14,-1],
+        hats: true, stepDur: .125, bellVol: .45, padVol: .18, bassN: -24,
+      },
       airport: {
         chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-4, 0, 5]],
         melody: [12, -1, 7, -1, 10, -1, 7, -1, 12, -1, 15, -1, 10, -1, 7, -1],
@@ -269,6 +295,10 @@ export class Music {
     const tick = () => {
       if (!this.ctx) return;
       const t = this.ctx.currentTime + 0.06;
+      if ((sceneName === 'gigEncore' || sceneName === 'sunset') && step % 4 === 0) {
+        this.kick(t, .8);
+        if (sceneName === 'sunset' && step % 8 === 0) this.beatTime = t;
+      }
       // rotate up to three melody variants bar by bar so loops stay fresh
       const variant = Math.floor(step / 16) % 3;
       const melSeq = variant === 1 && pat.melody2 ? pat.melody2 : variant === 2 && pat.melody3 ? pat.melody3 : pat.melody;

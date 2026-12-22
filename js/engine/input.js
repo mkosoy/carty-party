@@ -207,6 +207,12 @@ export class Input {
     });
   }
 
+  // A deliberate camera drag steers a held stick. Automatic recentering
+  // stays independent so it cannot bend an otherwise straight walk.
+  steerThumbstick(yaw) {
+    if (this.joyX || this.joyY) this._frozenYaw = yaw;
+  }
+
   // Movement axes in screen space: x right, z toward camera-down.
   axes() {
     let x = this.joyX, z = this.joyY;

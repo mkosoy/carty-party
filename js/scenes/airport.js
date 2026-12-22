@@ -72,11 +72,11 @@ export async function airportScene(game) {
   const travelers = [];
   seatedSpots.slice(0, window.__lowPower ? 3 : 5).forEach(([rx, si], ti) => {
     const p = travelerPalettes[ti % travelerPalettes.length];
-    const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: ti % 2 ? 'short' : 'long', party: true });
+    const tr = makePerson({ top: p.top, bottom: p.bottom, hair: p.hair, skin: p.skin, hairStyle: ti % 2 ? 'short' : 'long', outfit: ti % 2 ? 'shirt' : 'sweater', party: true });
     tr.group.position.set(rx + si * .76, 0, -7);
     tr.group.rotation.y = Math.PI;
     scene.add(tr.group);
-    tr.sit(.51);
+    tr.sit(.4,0);
     travelers.push({ tr, ph: ti * 1.7, seated: true });
   });
   // two standing travelers chatting near the kiosk
@@ -94,14 +94,14 @@ export async function airportScene(game) {
     const width = count * .76;
     for (let i = 0; i < count; i++) {
       const x = cx + (i - (count - 1) / 2) * .76;
-      detail(upholstery, x, .45, cz, .67, .12, .64);
-      detail(upholstery, x, .81, cz - .31 * facing, .67, .69, .095, -.13 * facing);
+      detail(upholstery, x, .34, cz, .67, .12, .56);
+      detail(upholstery, x, .71, cz - .28 * facing, .67, .69, .095, -.13 * facing);
       for (const dx of [-.33, .33]) {
         detail(steelParts, x + dx, .65, cz, .045, .047, .57);
         detail(steelParts, x + dx, .49, cz + .23, .045, .3, .05);
       }
     }
-    detail(steelParts, cx, .34, cz, width - .1, .1, .18);
+    detail(steelParts, cx, .27, cz, width - .1, .1, .18);
     for (const side of [-1, 1]) {
       const x = cx + side * (width / 2 - .43);
       detail(steelParts, x, .18, cz, .11, .36, .13);
@@ -119,14 +119,14 @@ export async function airportScene(game) {
   // bags holding seats — the most airport detail there is
   for (const [bx, bz, bc] of [[-2.76, 4.75, 0x8a4a3a], [5.24, 5.65, 0x3a3a44], [-14.24, -7.5, 0x6a5a3a]]) {
     const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.24), new THREE.MeshStandardMaterial({ color: bc, roughness: 0.7 }));
-    bag.position.set(bx, 0.75, bz);
+    bag.position.set(bx, .65, bz);
     scene.add(bag);
   }
   // one dozing traveler mid-concourse
   const dz = makePerson({ top: 0x5a6a7a, bottom: 0x3a3a44, hair: 0x2a1a10, skin: 0xc89878, hairStyle: 'short', party: true });
   dz.group.position.set(6.76, 0, 5.65);
   scene.add(dz.group);
-  dz.sit(.51);
+  dz.sit(.4,0);
   travelers.push({ tr: dz, ph: 2.2, seated: true });
   // overhead wayfinding sign — the big yellow-on-black airport classic
   const wfC = document.createElement('canvas');
@@ -1002,14 +1002,14 @@ export async function airportScene(game) {
       jet.position.set(-40 + jt * 95, 2 + jt * jt * 26, -20 - jt * 6);
       jet.rotation.z = 0.12 + jt * 0.2;
       for (const tw of travelers) {
-        if (!tw.seated) tw.tr.animateIdle(elapsed + tw.ph);
+        tw.tr.animateIdle(elapsed + tw.ph,dt);
       }
       for (const w of walkers) {
         w.tr.group.position.x += w.dir * w.speed * dt;
         if (w.tr.group.position.x > 22) w.dir = -1;
         if (w.tr.group.position.x < -22) w.dir = 1;
         w.tr.group.rotation.y = w.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        w.tr.animateWalk(dt, 0.9);
+        w.tr.animateWalk(dt, w.speed / 4.1);
         // suitcase trails a step behind with a little lag sway
         const back = w.dir > 0 ? -0.55 : 0.55;
         w.caseM.position.set(w.tr.group.position.x + back + Math.sin(elapsed * 3 + w.ph) * 0.04, 0.26, w.lane);
@@ -1030,7 +1030,7 @@ export async function airportScene(game) {
         if (n.p.group.position.x > 25) n.dir = -1;
         if (n.p.group.position.x < -17) n.dir = 1;
         n.p.group.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        n.p.animateWalk(dt, 0.7);
+        n.p.animateWalk(dt, n.speed / 4.1);
       }
 
       // tv refresh a few times a second

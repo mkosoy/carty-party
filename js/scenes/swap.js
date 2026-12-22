@@ -1620,12 +1620,11 @@ export async function swapScene(game) {
             n.p.group.position.x += dx / dd * dt * 1.6;
             n.p.group.position.z += dz / dd * dt * 1.6;
             n.p.group.rotation.y = Math.atan2(dx, dz);
-            n.p.animateWalk(dt, 1.0);
+            n.p.animateWalk(dt, 1.6 / 4.1);
           } else {
             // dancing in place facing the booth
             n.p.group.rotation.y = Math.atan2(13.4 - n.p.group.position.x, 4.6 - n.p.group.position.z);
-            n.p.group.position.y = Math.abs(Math.sin(n.t * 4.4 + ni * 1.7)) * 0.12;
-            n.p.animateWalk(dt, 1.3);
+            n.p.animateDance(n.t * 4.4 + ni * 1.7);
           }
           continue;
         }
@@ -1647,7 +1646,7 @@ export async function swapScene(game) {
             n.p.group.position.x += dx / d * dt * 0.8;
             n.p.group.position.z += dz / d * dt * 0.8;
             n.p.group.rotation.y = Math.atan2(dx, dz);
-            n.p.animateWalk(dt, 0.5);
+            n.p.animateWalk(dt, .8 / 4.1);
           } else {
             n.p.group.rotation.y = Math.PI;
             n.p.animateIdle(n.t);
@@ -1655,7 +1654,7 @@ export async function swapScene(game) {
         }
       }
       // dj grooving
-      dj.animateWalk(dt, 0.4);
+      dj.animateDance(performance.now() * .003);
       stacy.animateIdle(performance.now() / 1000);
 
       let best = null, bestD = Infinity;

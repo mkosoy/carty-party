@@ -1109,12 +1109,12 @@ export async function bendavidScene(game) {
     return p;
   }
   // guests — the crew, faces included
-  const carmenP = npc({ ...playerIdentity(faces), photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 15.55, -16.65, Math.PI);
-  const hectorP = npc({ ...playerIdentity(faces), photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 16.65, -18.98, 0);
-  const stacyP = npc({ ...playerIdentity(faces), photo: faces.stacy, hairStyle: 'long' }, -18.4, -.8, 0.8);
-  const oliviaP = npc({ ...playerIdentity(faces), photo: faces.olivia, hairStyle: 'bun' }, -17.25, -1.4, -0.6);
-  const kylieP = npc({ ...playerIdentity(faces), photo: faces.kylie, hairStyle: 'long', top: 0xc02828 }, 7.36, -2.22, -1.2);
-  const treP = npc({ ...playerIdentity(faces), photo: faces.tre }, -8.85, 1.84, Math.PI * 0.75);
+  const carmenP = npc({ name: 'Carmen', photo: faces.carmen, skin: 0xc89878, hair: 0x2a1e14, hairStyle: 'long', top: 0x6a1a2a, bottom: 0x2a2a30, outfit: 'dress' }, 15.55, -16.65, Math.PI);
+  const hectorP = npc({ name: 'Hector', photo: faces.hector, skin: 0xc08858, hair: 0x1a1210, top: 0x5a1a1a, bottom: 0x2c2c34, outfit: 'shirt' }, 16.65, -18.98, 0);
+  const stacyP = npc({ name: 'Stacy', photo: faces.stacy, outfit:'dress', top:0x155447 }, -18.4, -.8, 0.8);
+  const oliviaP = npc({ name: 'Olivia', photo: faces.olivia, outfit:'jacket', top:0xbb805b, bottom:0x38252a }, -17.25, -1.4, -0.6);
+  const kylieP = npc({ name: 'Kylie', photo: faces.kylie, outfit:'sweater', top:0xa52f37 }, 7.36, -2.22, -1.2);
+  const treP = npc({ name: 'Tre', photo: faces.tre }, -8.85, 1.84, Math.PI * 0.75);
 
   const interactions = new Interactions(scene);
   const guide = new GuideMarker(scene);
@@ -1171,7 +1171,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      mikeyP.group.rotation.y = Math.atan2(hero.group.position.x - mikeyP.group.position.x, hero.group.position.z - mikeyP.group.position.z);
       if (!mikeyGreeted && !quest.started) {
         mikeyGreeted = true;
         await dialogue.play([
@@ -1223,7 +1222,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      hectorP.group.rotation.y = Math.atan2(hero.group.position.x - hectorP.group.position.x, hero.group.position.z - hectorP.group.position.z);
       if (!quest.started) {
         quest.started = true;
         await dialogue.play([
@@ -1266,7 +1264,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      carmenP.group.rotation.y = Math.atan2(hero.group.position.x - carmenP.group.position.x, hero.group.position.z - carmenP.group.position.z);
       await dialogue.play(quest.done ? [
         { speaker: 'Carmen', text: 'Martini? Of course I learned bartending — after the fourth year of Hector "confirming" vendors, a wife learns things. Sit. Drink. Merry Christmas, mijo.' },
       ] : [
@@ -1325,7 +1322,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      stacyP.group.rotation.y = Math.atan2(hero.group.position.x - stacyP.group.position.x, hero.group.position.z - stacyP.group.position.z);
       await dialogue.play([
         { speaker: 'Stacy', text: 'This tree is FIVE METERS. I measured with my eyes. The Bensimons do not mess around — there is a BALCONY inside their living room. My family\'s whole basement could fit in this one room.' },
       ]);
@@ -1337,7 +1333,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      oliviaP.group.rotation.y = Math.atan2(hero.group.position.x - oliviaP.group.position.x, hero.group.position.z - oliviaP.group.position.z);
       await dialogue.play([
         { speaker: 'Olivia', text: 'I counted the ornaments. Twenty-six on the tree, nine presents, four stockings. The wood paneling is original 1979. This house is a MUSEUM of tasteful money and I am here for it.' },
       ]);
@@ -1351,7 +1346,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      kylieP.group.rotation.y = Math.atan2(hero.group.position.x - kylieP.group.position.x, hero.group.position.z - kylieP.group.position.z);
       await dialogue.play([
         { speaker: 'Kylie', text: 'The horse painting?? Over the sofa??? OBSESSED. This is exactly the energy I want at thirty. Marble fireplace, giant horse, no notes. Also the fire is REAL fire — the Bensimons went full winter.' },
       ]);
@@ -1360,14 +1354,13 @@ export async function bendavidScene(game) {
   });
 
   // Jocelin by the marble fire, Mikey at the front door.
-  const jocelinP = npc({ photo: faces.jocelin, skin: 0xd8a882, hair: 0x14100e, hairStyle: 'long', top: 0x2a4a3a, bottom: 0x2a2a30, outfit: 'dress' }, 10.38, 2.1, 2.2);
-  const mikeyP = npc({ photo: faces.mikey, skin: 0xc89870, hair: 0x1a1410, hairStyle: 'short', top: 0x8a8a8e, bottom: 0x2c2c34, outfit: 'sweater' }, 1.05, 3.33, Math.PI);
+  const jocelinP = npc({ name: 'Jocelin', photo: faces.jocelin, skin: 0xd8a882, hair: 0x14100e, hairStyle: 'long', top: 0x2a4a3a, bottom: 0x2a2a30, outfit: 'dress' }, 10.38, 2.1, 2.2);
+  const mikeyP = npc({ name: 'Mikey', photo: faces.mikey, skin: 0xc89870, hair: 0x1a1410, hairStyle: 'short', top: 0x8a8a8e, bottom: 0x2c2c34, outfit: 'sweater' }, 1.05, 3.33, Math.PI);
   interactions.add({
     pos: new THREE.Vector3(10.38, 0, 2.1), radius: 1.9, label: 'Talk to Jocelin',
     action: async () => {
       player.frozen = true;
       sfxChime();
-      jocelinP.group.rotation.y = Math.atan2(hero.group.position.x - jocelinP.group.position.x, hero.group.position.z - jocelinP.group.position.z);
       await dialogue.play([
         { speaker: 'Jocelin', text: 'Hey! Yes — Stacy is my sister, the tall one doing laps of the Christmas tree. The kids are with grandma tonight. BOTH kids. All night. Do you understand what that means? It means I am standing next to a fire with a drink and NOBODY is pulling my sleeve.' },
         { speaker: 'Jocelin', text: 'Mikey has not stopped smiling since we parked. We have two hours before someone\'s grandma sends the first photo of bedtime going wrong. Until then — we are exactly this: two people standing by a fire like fancy adults.' },
@@ -1382,7 +1375,6 @@ export async function bendavidScene(game) {
     action: async () => {
       player.frozen = true;
       sfxChime();
-      treP.group.rotation.y = Math.atan2(hero.group.position.x - treP.group.position.x, hero.group.position.z - treP.group.position.z);
       await dialogue.play([
         { speaker: 'Tre', text: 'Eight chairs, one table, zero empty plates. Jocelin told me the china cabinet is older than the house. I am guarding it. Someone has to guard the china. This is important work.' },
       ]);
@@ -1923,7 +1915,21 @@ export async function bendavidScene(game) {
 
       const pos = hero.group.position;
       player.update(dt);
-      followCam.update(dt, hero.group.position);
+      // Only cut to nearby speakers. Offscreen comments during minigames
+      // and item pickups should leave the camera on the action.
+      const speaker = dialogue.active && guests.find(guest =>
+        guest.name === dialogue.speaker && guest.group.position.distanceTo(pos) < 5);
+      if (speaker && !activeRound) {
+        followCam.frameSpeaker(speaker.group, pos, guests);
+      } else {
+        followCam.update(dt, pos);
+      }
+      for (const guest of guests) guest.nameTag.visible = !dialogue.active;
+      if (dialogue.active) {
+        for (const item of interactions.items) {
+          if (item.sparkle) item.sparkle.visible = false;
+        }
+      }
       player.updateVisibility(false);
       // The upper floors and basement are separate spaces. Mark their
       // return stairs until the player is back on the quest's floor.
@@ -1938,6 +1944,7 @@ export async function bendavidScene(game) {
         this.savedTarget=null;
       }
       if (pos.z < 40 && guide.target?.z > 40) guide.clear();
+      guide.group.visible = !!guide.target && !dialogue.active;
       guide.update(dt, hero.group.position);
       const t = performance.now() / 1000;
       // idle animations — living party
@@ -1947,6 +1954,8 @@ export async function bendavidScene(game) {
       oliviaP.animateIdle(t + 0.8);
       kylieP.animateIdle(t + 1.2);
       treP.animateIdle(t + 0.6);
+      mikeyP.animateIdle(t + 0.9);
+      jocelinP.animateIdle(t + 1.1);
       // snow drift
       {
         const pos = snow.geometry.attributes.position;

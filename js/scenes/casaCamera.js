@@ -45,6 +45,40 @@ export class CasaCamera extends FollowCam {
     this.place(target, dt);
   }
 
+  frameSpeaker(speaker, player, guests) {
+    const {x,z} = speaker.position;
+    const facing = Math.atan2(player.x - x, player.z - z);
+    speaker.rotation.y = facing;
+    // Prefer the player's sight line. Try either shoulder if another
+    // guest or a wall would get between the speaker and the lens.
+    const ideal = this.camera.aspect < .75 ? 1.12 : 1.36;
+    let distance = 0;
+    let angle = facing;
+    for (const offset of [0, .52, -.52, 1, -1]) {
+      const dx = Math.sin(facing + offset), dz = Math.cos(facing + offset);
+      let limit = this.clearance(x,z,dx,dz,ideal);
+      for (const {group} of guests) {
+        if (group === speaker) continue;
+        const rx = group.position.x - x, rz = group.position.z - z;
+        const along = rx*dx + rz*dz;
+        if (along > 0 && Math.abs(rx*dz - rz*dx) < .38) limit = Math.min(limit, along - .4);
+      }
+      if (limit > distance) {
+        distance = limit;
+        angle = facing + offset;
+      }
+      if (distance === ideal) break;
+    }
+    if (distance < .65) {
+      this.place(player, 0);
+      return;
+    }
+    this.camera.position.set(x + distance*Math.sin(angle), 1.68, z + distance*Math.cos(angle));
+    this.camera.lookAt(x, 1.51, z);
+    // Use the existing first-person fade without changing the walking orbit.
+    window.__camDistXZ = 0;
+  }
+
   place(target, dt) {
     const {x,z} = target;
     const room = this.rooms.find(r => x >= r.l && x <= r.r && z >= r.n && z <= r.s);

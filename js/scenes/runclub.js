@@ -462,7 +462,7 @@ export async function runclubScene(game) {
     const height = jumpTime > 0 ? Math.max(0, jumpTime * (5.6 - 7.5 * jumpTime)) : 0;
     onTrack(pos, theta, 0, height);
     kylie.group.rotation.y = tangentAngle(theta);
-    if (running) kylie.animateWalk(dt, 3);
+    if (running) kylie.animateWalk(dt, 1.6, THREE.MathUtils.smoothstep(height,0,.46));
     else kylie.animateIdle(elapsed);
 
     // Look into the bend. The smooth analytic path follows ground level,

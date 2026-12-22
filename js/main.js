@@ -17,6 +17,7 @@ import { initMapScreen } from './mapscreen.js';
 import './engine/sfx.js';
 
 const container = document.getElementById('game-container');
+const bonusLevels = new Set(['backyard','gig','reunion']);
 
 window.__lowPower = (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 820) || (navigator.hardwareConcurrency || 8) <= 4;
 const renderer = new THREE.WebGLRenderer({ antialias: !window.__lowPower || devicePixelRatio <= 1 });
@@ -52,7 +53,7 @@ const outputPass = composer && new OutputPass();
 function rebuildComposer() {
   if (!composer) return;
   composer.passes = [];
-  if (game.scene && window.__currentScene !== 'backyard') {
+  if (game.scene && !bonusLevels.has(window.__currentScene)) {
     composer.addPass(new RenderPass(game.scene, camera));
     if (contacts) composer.addPass(contacts);
     composer.addPass(bloomPass);
@@ -111,12 +112,14 @@ fetch('assets/voice/manifest.json').then((r) => r.ok ? r.json() : null).then((m)
 }).catch(() => {});
 {
   const f = (n) => 'assets/faces2/' + n + '.png';
+  const portrait = (name) => 'assets/portraits/' + name + '.png';
   dialogue.faceMap = {
-    'Christian': f('christian'), 'Stacy': f('stacy'), 'Olivia': f('olivia'),
+    'Christian': portrait('christian'), 'Stacy': portrait('stacy'), 'Olivia': portrait('olivia'),
     'Olivia #2': f('olivia2'), 'Olivia??': f('olivia2'), 'Olivia?': f('olivia2'), 'Jim': f('jim'),
-    'Mark': f('mark'), 'Kylie': f('kylie'), 'Kylie ❤️': f('kylie'), 'Tre': f('tre'),
+    'Mark': portrait('mark'), 'Kylie': portrait('kylie'), 'Kylie ❤️': portrait('kylie'), 'Tre': f('tre'),
     'The Pilot': f('pilot'), 'Dr. Fritz': f('fritz'),
-    'Jocelin': f('jocelin'), 'Mikey': f('mikey'), 'Carmen': f('carmen'), 'Hector': f('hector'),
+    'Jocelin': portrait('jocelin'), 'Mikey': portrait('mikey'),
+    'Carmen': portrait('carmen'), 'Hector': portrait('hector'),
   };
 }
 
@@ -129,6 +132,7 @@ async function loadFaces() {
     olivia: f('olivia'), jim: f('jim'), mark: f('mark'),
     tre: f('tre'), olivia2: f('olivia2'), pilot: f('pilot'),
     carmen: f('carmen'), hector: f('hector'), jocelin: f('jocelin'), mikey: f('mikey'),
+    ginny: f('ginny'),
   };
 }
 
@@ -165,7 +169,7 @@ const game = {
     input.reset();
     document.getElementById('interact-prompt').classList.add('hidden');
     window.__sceneHooks = null;
-    if (factory.name !== 'backyardScene') {
+    if (!bonusLevels.has(factory.name.replace('Scene',''))) {
       try { localStorage.setItem('cp-checkpoint', factory.name.replace('Scene','')); } catch {}
     }
     saveInventory();
@@ -177,7 +181,8 @@ const game = {
     const mb = document.getElementById('menu-button');
     if (mb) mb.classList.remove('hidden');
     window.__game = this;
-    setTimeout(() => { try { const n = factory.name.replace('Scene',''); if (music.scene !== n) music.play(n); } catch {} }, 50);
+    const sceneName = factory.name.replace('Scene','');
+    if (music.scene !== sceneName) music.play(sceneName);
     if (this.sceneApi?.dispose) this.sceneApi.dispose();
     // deep-dispose the old scene: geometries, materials, textures all hold GPU
     // memory that is NEVER freed by dropping references — without this every
@@ -315,7 +320,10 @@ function tick() {
   const delta = clock.getDelta();
   if (document.hidden || document.body.classList.contains('map-open')) return;
   if (game.sceneApi) resolution.sample(delta);
-  const dt = Math.min(delta, 0.05);
+  // Both performance levels have no walking physics. Keep their camera cuts
+  // on real time, with small simulation steps for the incoming spells.
+  const performanceScene = window.__currentScene === 'gig' || window.__currentScene === 'reunion';
+  const dt = Math.min(delta, performanceScene ? .5 : .05);
   // sprint FOV kick: widens while shift-sprinting, eases back — speed you can feel
   const sprinting = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') || window.__mobileSprint;
   const inDialogue = dialogue.active;
@@ -329,7 +337,7 @@ function tick() {
   const hintEl = document.getElementById('controls-hint');
   if (hintEl) hintEl.style.visibility = inDialogue ? 'hidden' : '';
   fovTarget += (fovGoal - fovTarget) * Math.min(1, dt * 5);
-  if (window.__currentScene !== 'backyard' && Math.abs(camera.fov - fovTarget) > 0.05) {
+  if (!bonusLevels.has(window.__currentScene) && Math.abs(camera.fov - fovTarget) > 0.05) {
     camera.fov += (fovTarget - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
   }
@@ -391,6 +399,7 @@ const chapters = {
   dentist:'Dr. Fritz’s Office', miami:'E11EVEN Miami', runclub:'Run Club', echostage:'Echostage',
   shopping:'Shopping Run', museum:'Air & Space', hopkins:'Hopkins', yogi:'Yo Yogi',
   stacyhouse:'Stacy’s House', bendavid:'Bensimon Casa', backyard:'Santa Shootout',
+  gig:'Satin Rabbit Holiday Gig', reunion:'Reunion',
 };
 let loading = false;
 async function startGame(sceneName) {

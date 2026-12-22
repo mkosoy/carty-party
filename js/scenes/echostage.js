@@ -972,8 +972,8 @@ export async function echostageScene(game) {
         c.group.position.y = Math.abs(Math.sin(t * 2.6 + c.off)) * 0.14;
         c.group.rotation.y += Math.sin(t * 1.3 + c.off) * dt * 0.4;
       }
-      performer.group.position.y = 1.0 + Math.abs(Math.sin(t * 2.6)) * 0.18;
-      performer.animateWalk(dt, 0.5);
+      performer.group.position.y = 1;
+      performer.animateDance(t*2.6);
       // lasers scan the crowd in slow crossing fans
       for (const lz of lasers) {
         lz.pivot.rotation.z = Math.sin(t * lz.speed + lz.off) * 0.75;

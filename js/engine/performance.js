@@ -13,7 +13,7 @@ export function renderScale(renderer) {
     elapsed = frames = 0;
   }
   function sample(dt) {
-    if (!window.__lowPower || dt <= 0) return;
+    if ((!window.__lowPower && window.__currentScene !== 'gig' && window.__currentScene !== 'reunion') || dt <= 0) return;
     // A single tab resume shouldn't trigger a resize, but a sustained
     // series of very slow frames still needs a lower resolution.
     elapsed += Math.min(dt, .25);

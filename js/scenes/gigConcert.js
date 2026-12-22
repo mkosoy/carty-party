@@ -15,6 +15,7 @@ const doubles = [
   { name:'mark', guest:4, line:'“How come he got the jacket?”' },
   { name:'kylie', guest:5, line:'“Okay. Let’s see if she knows the dance.”' },
 ];
+const reactionDuration = doubles.length * 2;
 
 // Keep the faces textured. Bake clothing and raised arms into one draw per
 // background friend. Keep the three featured friends articulated.
@@ -200,7 +201,7 @@ export function gigConcert({ scene, faces, camera }, stage, allies) {
   mesh(runway,new THREE.BoxGeometry(2.24,.013,.035),luminous(0xfb477a),0,-.21,3.89);
   function update(dt, cue, t, time, chorus, hits = 0) {
     show.visible = true;
-    const fans = cue === 1 && t < doubles.length*2;
+    const fans = cue === 1 && t < reactionDuration;
     const pair = fans && doubles[Math.floor(t/2)];
     const dancing = cue >= 1 && !fans;
     riser.visible = !fans;
@@ -208,7 +209,8 @@ export function gigConcert({ scene, faces, camera }, stage, allies) {
     wings.visible = dancing;
     const narrow = camera.aspect < 1;
     const zoom = Math.min(1, camera.aspect/.78);
-    const spacing = Math.min(1.09,camera.aspect*(6.25/zoom+1.28)*(narrow ? .143 : .086));
+    const wideShot = 6.25/zoom;
+    const spacing = Math.min(1.09,camera.aspect*(wideShot+1.28)*(narrow ? .143 : .086));
     balcony.visible = narrow;
     rail.position.y = dancing ? (narrow ? 1.94 : 1.04) : 0;
     rail.position.z = dancing && narrow ? -1.3 : 0;
@@ -219,9 +221,11 @@ export function gigConcert({ scene, faces, camera }, stage, allies) {
       const push = .19*THREE.MathUtils.smoothstep(t%2,.68,.94);
       stage.frame('stadium',dt,0,narrow ? 1.16 : 1.29,Math.max(2.48,2.68/camera.aspect)-push,43);
     } else {
-      const z = dancing ? 6.25/zoom : 4.9;
-      const y = narrow ? 1.47 : 1.12;
-      stage.frame('stadium',dt,.07*Math.sin(time*.83),dancing ? y : .81,z+distance,43);
+      // Cut back to the singer, then pull out over four beats to reveal both rows.
+      const reveal = cue === 1 ? THREE.MathUtils.smoothstep(t,reactionDuration,reactionDuration+2) : 1;
+      const z = dancing ? THREE.MathUtils.lerp(3.65,wideShot,reveal) : 4.9;
+      const y = dancing ? THREE.MathUtils.lerp(.97,narrow ? 1.47 : 1.12,reveal) : .81;
+      stage.frame('stadium',dt,.07*Math.sin(time*.83),y,z+distance,43);
     }
     runway.visible = Boolean(chorus) || cue === 3;
     if (!fans) {
@@ -266,13 +270,17 @@ export function gigConcert({ scene, faces, camera }, stage, allies) {
       friend.group.rotation.set(0,0,0);
       friend.animateDance(time*Math.PI*2);
     }
+    // Fit the outer fans in the final frame, keeping them in place during the pullback.
+    const halfRow = (row.children.length-1)/2;
+    const rowWidth = (wideShot-row.position.z+2.7)*Math.tan(camera.fov*Math.PI/360)*camera.aspect;
+    const fanSpacing = dancing ? Math.min(.89,(rowWidth-.38)/halfRow) : .89;
     row.children.forEach((person,i) => {
       if (fans) {
         person.visible = person === friends.get(pair.name).group;
         return;
       }
       person.visible = true;
-      person.position.x = (i-5)*(narrow && dancing ? .69 : .89);
+      person.position.x = (i-halfRow)*fanSpacing;
       person.position.z = -2.7;
       person.position.y = -.63 + (.04 + .13 * Math.min(1,cue)) * Math.sin(time * 6.28 + i);
       if (chorus && Number(i>=5) === chorus.side) {
@@ -307,5 +315,5 @@ export function gigConcert({ scene, faces, camera }, stage, allies) {
     rockets.visible = cue >= 3 || Boolean(chorus && chorus.cheer < .35);
     if (rockets.visible) burst(t,camera.aspect,chorus?.hits ?? hits);
   }
-  return { update, doubles };
+  return { update, doubles, reactionDuration };
 }

@@ -205,7 +205,6 @@ export function gigScene(game) {
   function downbeat() {
     change('encore');
     music.play('gigEncore');
-    find('.gig-music').hidden = false;
     card('Pyongyang · May Day Stadium', 'Christian: “MoCo, how did you get front row?”', 'Bring in the crowd', nextCue);
   }
   function startChorus() {
@@ -388,11 +387,16 @@ export function gigScene(game) {
     }
     if (phase === 'encore') {
       showTime += dt;
+      // Let the greeting play for four beats, or cut early on a tap.
+      if (cue === 0 && time >= 2) nextCue();
       concert.update(dt, cue, time, showTime, null, hits);
-      if (cue === 1 && time < concert.doubles.length*2) {
+      if (cue === 1 && time < concert.reactionDuration) {
         const pair = concert.doubles[Math.floor(time/2)];
         if (line.textContent !== pair.line) card(pair.name[0].toUpperCase()+pair.name.slice(1),pair.line);
+      } else if (cue === 1 && time < concert.reactionDuration + 5) {
+        panel.hidden = true;
       } else if (cue === 1 && action.hidden) {
+        find('.gig-music').hidden = false;
         card('Christian', '“I was told this was a solo gig.”', 'Cue the duet', nextCue);
       } else if (cue === 2 && time > 2 && time < 4) {
         card('Kim Jong Un', '“I’ve been rehearsing all year. One, two…”');
@@ -409,6 +413,7 @@ export function gigScene(game) {
     }
     if (phase === 'won') {
       stage.story(dt,phase,time);
+      if (time >= 4) encore();
       return;
     }
     if (phase === 'call') dialogue.play('call',0);

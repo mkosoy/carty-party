@@ -99,6 +99,11 @@ export function gigScene(game) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   fitGameViewport(controller.signal);
+  // WebKit can interrupt the context independently of a visibility change.
+  const recoverSound = () => {
+    if (!music.muted && music.ctx.state !== 'running') music.ensure();
+  };
+  root.addEventListener('pointerup', recoverSound, options);
   const dialogue = gigDialogue(music,find('.gig-subtitles'),controller.signal);
   let phase, time, wave = 0;
   let outcome;
@@ -106,7 +111,7 @@ export function gigScene(game) {
 
   function sound(from, to, duration) {
     const context = music.ctx;
-    if (!context || !player.hidden) return;
+    if (context.state !== 'running' || !player.hidden) return;
     const now = context.currentTime;
     const osc = context.createOscillator();
     const gain = context.createGain();
@@ -128,9 +133,10 @@ export function gigScene(game) {
     action.textContent = label || '';
     action.onclick = next || null;
   }
-  function change(next) {
-    dialogue.stop();
-    time = 0;
+  function change(next, elapsed = 0) {
+    // The portal and landing share one continuous voice track.
+    if (next !== 'arrival' && next !== 'raid') dialogue.stop();
+    time = elapsed;
     phase = next;
     root.dataset.phase = next;
     input.reset();
@@ -167,6 +173,7 @@ export function gigScene(game) {
     }
   }
   function encore() {
+    music.ensure();
     change('party');
     music.stop();
     concert = gigConcert(game, stage);
@@ -213,21 +220,26 @@ export function gigScene(game) {
     if (phase === 'fight' || phase === 'finale' || phase === 'party') {
       const resumePhase = phase;
       const resumeTime = time;
+      if (phase === 'fight') music.stop();
       change('paused');
       find('.gig-fight').hidden = true;
       card('Paused', 'Pick up where you left off.', 'Resume', () => {
-        change(resumePhase);
-        time = resumeTime;
+        change(resumePhase, resumeTime);
         find('.gig-fight').hidden = phase !== 'fight';
-        music.ensure();
+        if (phase === 'fight') music.play('gigBattle');
+        else music.ensure();
       });
     }
   }
   window.addEventListener('blur', interrupt, options);
   window.addEventListener('orientationchange', interrupt, options);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt(); }, options);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) interrupt();
+    else recoverSound();
+  }, options);
   window.addEventListener('keydown', event => {
     if (event.repeat) return;
+    if (event.code !== 'KeyM' && event.code !== 'Escape') recoverSound();
     if (event.code === 'Escape') {
       if (!player.hidden) find('.gig-close').click();
       else leave();
@@ -294,29 +306,33 @@ export function gigScene(game) {
       stage.frame('palace',dt,0,1.55,4.6,48);
       return;
     }
+    if (phase === 'call') dialogue.play('call',0);
+    if (phase === 'jump') dialogue.play('intro',time);
+    if (phase === 'arrival') dialogue.play('intro',time+3.05);
+    if (phase === 'raid') dialogue.play('intro',time+7.17);
     stage.story(dt,phase,time);
-    if (phase === 'raid' || phase === 'ready') battle.raid(phase === 'raid' ? time : time + 2.3);
+    if (phase === 'raid' || phase === 'ready') battle.raid(phase === 'raid' ? time : time + 2.83);
     if (phase === 'jump') {
-      if (time >= 1 && heading.textContent === 'Agent') {
-        card('Christian · Call ended', '“I’m in!”');
+      if (time >= 1.54 && heading.textContent === 'Agent') {
+        card('Christian · Call ended', '“Count me in!”');
         sound(100,1300,1.8);
       }
       flash.style.opacity = Math.max(0,(time-2.67)*3);
       if (time >= 3.05) {
-        change('arrival');
+        change('arrival',time-3.05);
         card('Pyongyang · North Korea', 'Christian: “Kim Jong Un’s palace? Okay… check, one, two—”');
       }
     } else if (phase === 'arrival') {
       flash.style.opacity = Math.max(0,1-time*2);
-      if (time > 4) {
-        change('raid');
+      if (time >= 4.12) {
+        change('raid',time-4.12);
         flash.style.background = '#ce7aff';
         sound(165,29,.85);
         card('Kim Jong Un', '“Not again. You take the mic. I’ll cover you.”');
       }
     } else if (phase === 'raid') {
       flash.style.opacity = Math.max(0,.8-time);
-      if (time > 2.3) ready();
+      if (time >= 2.83) ready();
     }
   }
 

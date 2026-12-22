@@ -235,6 +235,24 @@ body:is(.playing-gig,.playing-reunion) :is(#world-map, #touch-controls, #control
   .retreat { width: 42vw; max-height: 100%; overflow: auto; }
   .retreat-actions { gap: 5px; }
 }
+#sound-toggle {
+  position: fixed; top: 10px; left: 12px; z-index: 70;
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(15,20,35,.65); border: 1.5px solid rgba(255,255,255,.25);
+  font: 600 18px Arial; color: white; cursor: pointer;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+body.playing-gig #sound-toggle {
+  width: auto; border-radius: 24px;
+  font-size: 0; padding-inline: 10px;
+}
+body.playing-gig #sound-toggle::after {
+  content: attr(data-sound); font: 700 12px "DM Sans",Arial,sans-serif;
+}
+body.playing-gig #sound-toggle:not([data-sound="Sound on"]) {
+  color: #211334; background: #ffda8f;
+}
 body.playing-gig { transform-origin: top left; touch-action: none; }
 .gig {
   position: fixed; inset: 0; z-index: 45; touch-action: none; user-select: none;

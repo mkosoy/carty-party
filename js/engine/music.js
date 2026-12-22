@@ -2,20 +2,45 @@
 // All WebAudio, no assets. Each scene gets a mood: airport=calm piano bells,
 // drive=upbeat arp, house=warm/quiet, swap=party groove, dc=slow waltz bells.
 export class Music {
-  constructor() {
+  constructor(muted = false) {
+    this.muted = muted;
+    this.gig = false;
     this.ctx = null;
     this.nodes = [];
     this.timer = null;
     this.scene = null;
   }
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.master) this.master.gain.value = muted ? 0 : .11;
+    // On supported mobile browsers route the voiced gig as media playback.
+    // Release the session on mute and when returning to other chapters.
+    const session = navigator.audioSession;
+    if (session) {
+      try {
+        if (this.gig && !muted) {
+          this.previousType ??= session.type;
+          session.type = 'playback';
+        } else if (this.previousType != null) {
+          session.type = this.previousType;
+          this.previousType = null;
+        }
+      } catch { /* Web Audio still works without session controls. */ }
+    }
+    this.onStateChange?.();
+  }
   ensure() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.11;
+      this.master.gain.value = this.muted ? 0 : .11;
+      this.ctx.addEventListener('statechange', () => this.onStateChange?.());
+      this.onStateChange?.();
       this.master.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (!this.muted && ['suspended','interrupted'].includes(this.ctx.state)) {
+      this.ctx.resume().catch(() => this.onStateChange?.());
+    }
   }
   stop() {
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
@@ -156,6 +181,11 @@ export class Music {
   }
 
   play(sceneName) {
+    const gig = sceneName.startsWith('gig');
+    if (gig !== this.gig) {
+      this.gig = gig;
+      this.setMuted(this.muted);
+    }
     this.ensure();
     if (this.scene === sceneName) return;
     this.stop();
@@ -293,7 +323,8 @@ export class Music {
     stepDur = pat.stepDur || stepDur;
     let bar = 0;
     const tick = () => {
-      if (!this.ctx) return;
+      // Do not queue a burst of notes while the audio clock is frozen.
+      if (this.ctx.state !== 'running') return;
       const t = this.ctx.currentTime + 0.06;
       if ((sceneName === 'gigEncore' || sceneName === 'sunset') && step % 4 === 0) {
         this.kick(t, .8);

@@ -79,31 +79,34 @@ window.addEventListener('resize', () => {
 
 const input = new Input();
 window.__gameInput = input;
-const music = new Music();
+const music = new Music(localStorage.getItem('cp-muted') === '1');
 window.__music = music;
 
 // persistent sound toggle — mobile players have no M key
 (function() {
   const sb = document.createElement('button');
   sb.id = 'sound-toggle';
-  let muted = localStorage.getItem('cp-muted') === '1';
-  const paint = () => { sb.textContent = muted ? '♫ ×' : '♫'; sb.title = muted ? 'Turn music on' : 'Mute music'; };
-  sb.setAttribute('aria-label', 'Toggle music');
-  sb.style.cssText = 'position:fixed;top:10px;left:12px;z-index:70;width:38px;height:38px;border-radius:50%;background:rgba(15,20,35,.55);border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font:600 18px Arial;color:white;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation';
-  paint();
-  const applyMute = () => {
-    if (music.master) music.master.gain.value = muted ? 0 : 0.11;
+  const blocked = () => music.ctx && music.ctx.state !== 'running';
+  const paint = () => {
+    const enable = music.muted || blocked();
+    sb.textContent = enable ? '♫ ×' : '♫';
+    sb.dataset.sound = music.muted ? 'Unmute' : blocked() ? 'Tap for sound' : 'Sound on';
+    sb.title = enable ? 'Turn sound on' : 'Mute sound';
+    sb.setAttribute('aria-label', sb.title);
   };
+  music.onStateChange = paint;
+  paint();
   sb.addEventListener('click', () => {
-    muted = !muted;
-    localStorage.setItem('cp-muted', muted ? '1' : '0');
-    paint();
-    applyMute();
+    // A blocked context needs a gesture to resume. The first tap should
+    // enable sound even when the saved preference already says it is on.
+    music.setMuted(!music.muted && !blocked());
+    localStorage.setItem('cp-muted', music.muted ? '1' : '0');
+    if (!music.muted) {
+      music.ensure();
+      music.bell(660, music.ctx.currentTime, .8, .32);
+    }
   });
   document.body.appendChild(sb);
-  // honor saved mute state whenever music (re)starts
-  const origPlay = music.play.bind(music);
-  music.play = (s) => { origPlay(s); applyMute(); };
 })();
 window.__renderer = renderer;
 const dialogue = new Dialogue(input);
@@ -406,6 +409,8 @@ async function startGame(sceneName) {
   if (loading) return;
   if (!Object.hasOwn(chapters, sceneName)) sceneName = 'airport';
   loading = true;
+  // Start Web Audio inside the title button's gesture, before async imports.
+  if (navigator.userActivation?.isActive && !music.muted) music.ensure();
   const status = document.getElementById('travel');
   status.textContent = 'Loading ' + chapters[sceneName] + '…';
   status.hidden = false;

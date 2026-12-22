@@ -56,15 +56,25 @@ export function gigDialogue(music, captions, signal) {
   const buffers = {};
   const context = music.ctx;
   const voices = context.createGain();
-  voices.gain.value = 5.6;
+  // Leave headroom for the combined shout on the .11 master gain.
+  voices.gain.value = 7;
   voices.connect(music.master);
-  for (const name of Object.keys(script)) {
-    fetch('assets/gig-' + name + '.mp3', { signal })
-      .then(response => response.arrayBuffer())
-      .then(data => context.decodeAudioData(data))
-      .then(buffer => { buffers[name] = buffer; })
-      .catch(() => {}); // Captions still follow the fight on a slow connection.
+  // Retry transient failures once without blocking the timed captions.
+  async function load(name) {
+    for (const cache of ['default', 'reload']) {
+      if (signal.aborted) return;
+      try {
+        const response = await fetch('assets/gig-' + name + '.mp3', { signal, cache });
+        if (!response.ok) continue;
+        buffers[name] = await context.decodeAudioData(await response.arrayBuffer());
+        return;
+      } catch {
+        if (signal.aborted) return;
+      }
+    }
+    console.warn('Voice track unavailable:', name);
   }
+  for (const name of ['call','intro',...Object.keys(script)]) load(name);
   let source, current, line, startedAt;
   function stop() {
     source?.stop();
@@ -82,13 +92,19 @@ export function gigDialogue(music, captions, signal) {
       current = name;
     }
     const buffer = buffers[name];
+    const audible = !music.muted && context.state === 'running';
+    // The agent waits on the phone until the first audible frame.
+    if (name === 'call') {
+      if (source) return;
+      time = 0;
+    }
     // Re-sync after long frames or an interrupted AudioContext on mobile.
     if (source && Math.abs(context.currentTime - startedAt - time) > .25) {
       source.stop();
       source.disconnect();
       source = null;
     }
-    if (!source && buffer && time < buffer.duration) {
+    if (!source && audible && buffer && time < buffer.duration) {
       source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(voices);
@@ -96,6 +112,7 @@ export function gigDialogue(music, captions, signal) {
       source.start(0,time);
     }
     const cues = script[name];
+    if (!cues) return;
     const cue = cues.findLast(entry => entry[0] <= time);
     if (cue !== line) {
       line = cue;

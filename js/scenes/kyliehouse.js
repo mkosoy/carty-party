@@ -5,6 +5,7 @@ import { sfxChime } from '../engine/sfx.js';
 import { CasaCamera } from './casaCamera.js';
 import { buildHome } from './kylieHome.js';
 import { dinnerActivities } from './kylieGames.js';
+import { range } from './kylieKitchen.js';
 
 // Route gold arrows through the openings instead of pointing through walls.
 function route(player, target) {
@@ -12,7 +13,7 @@ function route(player, target) {
     [0,2.25],[0,-1.25],[-3.65,-1.25],[-3.84,-4.84],[-7.41,-4.77],
     [-7.4,-7.69],[-2.26,-7.68],[-2.29,-10],[.33,-6.39],[.31,-9.74],
     [3,-9.76],[5.59,-10.37],[2.67,-2.36],[4.09,-2.97],[4.11,-4.5],
-    [7,-4.25],[4.46,2.65],[9,8],[0,9],
+    [7,-4.25],[4.46,2.65],[9,8],[0,9],[7.66,-11.89],[7.55,-15.94],[4.34,-15.83],
   ].map(([x,z])=>({x,z}));
   function clear(a,b) {
     const steps = Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.25);
@@ -67,7 +68,7 @@ export function kyliehouseScene(game) {
   const hero=makePerson({photo:faces.christian,...playerIdentity(faces)});
   scene.add(hero.group);
   const player=new PlayerController(hero,input,home.bounds);
-  const rooms=[{l:-9,r:9,n:-13,s:0}];
+  const rooms=[{l:-9,r:9,n:-13,s:0},{l:1.6,r:9,n:-16.9,s:-13}];
   const followCam=new CasaCamera(camera,home.bounds,rooms);
   const prompt=document.getElementById('interact-prompt');
   const guide=new GuideMarker(scene);
@@ -96,7 +97,7 @@ export function kyliehouseScene(game) {
     return person;
   }
   const kylie=guest('Kylie',faces.kylie,0xa7203a,-6.9,-4.44,.97);
-  const susan=guest('Susan','assets/faces2/susan.webp',0x324978,3.4,-11.34,.78);
+  const susan=guest('Susan','assets/faces2/susan.webp',0x324978,4.13,-8.86,2.29);
   const gavin=guest('Gavin','assets/faces2/gavin.webp',0x272936,6.9,-4.9,-.94);
   const guests=[susan,kylie,gavin];
   function setTable() {
@@ -128,7 +129,7 @@ export function kyliehouseScene(game) {
   });
   const tasks=[
     {id:'fire',x:-4.89,z:-5.03,label:'Toss the logs',goal:'Throw three logs into the fireplace in the TV room.'},
-    {id:'kitchen',x:5.6,z:-10.82,label:'Cook with Susan',goal:'Help Susan finish three dishes in the kitchen.'},
+    {id:'kitchen',x:range.x,z:range.z-1.53,label:'Cook with Susan',goal:'Help Susan finish three dishes in the kitchen.'},
     {id:'arcade',x:4.47,z:-4.6,label:'Play Gavin’s game',goal:'Beat Gavin’s sled score in the den.'},
   ];
   function station(x,z,radius,label,action,upper=false) {

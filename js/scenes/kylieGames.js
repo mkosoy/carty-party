@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { logToss } from './kylieFire.js';
 import { sledRun } from './kylieArcade.js';
 import { interior } from './interiors.js';
+import { range, panX } from './kylieKitchen.js';
 
 function stove(room,{camera,readout,finish,chime},buttons) {
   const pans=buttons.map((button,i)=>{
     const dish=new THREE.Group();
-    dish.position.set(4.82+i*.78,1.39,-12.2);
+    dish.position.set(panX(i),1.39,range.z);
     room.add(dish);
     const filling=new THREE.Mesh(new THREE.CylinderGeometry(.28,.24,.04,24),
       new THREE.MeshStandardMaterial({color:[0xe3af61,0xbd2441,0x49944c][i],roughness:.38}));
@@ -64,8 +65,8 @@ function stove(room,{camera,readout,finish,chime},buttons) {
   }
   function update(dt) {
     const d=Math.max(1.55,1.37/camera.aspect)/Math.tan(camera.fov*Math.PI/360);
-    camera.position.set(5.6,Math.min(3.24,1.4+d*.56),-12.24+d*.88);
-    camera.lookAt(5.6,1.36,-12.24);
+    camera.position.set(range.x,Math.min(3.19,1.4+d*.56),range.z-d*.88);
+    camera.lookAt(range.x,1.36,range.z);
     time+=dt;
     for(const p of pans) {
       if(p.done) continue;

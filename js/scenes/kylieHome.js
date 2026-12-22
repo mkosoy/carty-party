@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { interior } from './interiors.js';
 import { surface } from '../engine/finish.js';
 import { holidayWagon } from './wagon.js';
+import { kitchen } from './kylieKitchen.js';
 
 const fir = 0x174534, cranberry = 0x932332, honey = 0x98522e, ink = 0x202334;
 const steel = new THREE.MeshStandardMaterial({color:0xa9b4c2, roughness:.3, metalness:.73});
@@ -344,51 +345,6 @@ function dining(k,glass) {
   k.lamp(-1.04,-12.39,1.06);
 }
 
-function kitchen(k,glass) {
-  const {box,oval,cyl,rail,block,wood,brass,ivory}=k;
-  windowFrame(k,3.08,-12.84,glass);
-  box(5.25,.51,-12.34,7.16,1.02,1.12,wood);
-  box(5.25,1.04,-12.34,7.27,.13,1.22,mapped('terrazzo_tiles',4,1),.04);
-  block(5.25,-12.34,7.27,1.24);
-  for(let i=0;i<8;i++) {
-    const x=2.13+i*.89;
-    const dishwasher=i===2;
-    box(x,.53,-11.75,.86,.9,.11,dishwasher?steel:honey,.034);
-    if(!dishwasher) box(x,.53,-11.68,.72,.75,.045,wood,.02);
-    box(x,.82,-11.63,.38,.047,.091,brass);
-    if(i<3) continue;
-    box(x,2.5,-12.48,.88,1.34,.73,honey,.035);
-    box(x,2.5,-12.1,.74,1.13,.08,wood,.032);
-    cyl(x-.31,2.15,-12.01,.025,.26,brass);
-  }
-  box(3,1.11,-12.22,1.17,.046,.62,steel,.02);
-  box(3,1.135,-12.22,1,.015,.46,ink);
-  rail([3,1.1,-12.62],[3,1.59,-12.62],.04,steel);
-  rail([3,1.59,-12.62],[3,1.59,-12.27],.04,steel);
-  box(5.6,1.125,-12.22,2.54,.065,.93,ink,.03);
-  for(const x of [4.82,5.6,6.38]) {
-    cyl(x,1.17,-12.2,.31,.042,steel);
-    cyl(x,1.29,-12.2,.309,.22,0x363439,.252);
-    box(x,1.36,-11.75,.083,.08,.43,ink,.024);
-  }
-  box(8.16,1.31,-10.58,1.32,2.62,1.62,steel,.09);
-  for(const z of [-10.97,-10.19]) {
-    box(7.46,1.33,z,.14,2.51,.75,steel,.04);
-    cyl(7.31,1.34,z+Math.sign(-10.58-z)*.28,.039,.88,ink);
-  }
-  block(8,-10.58,1.56,1.62,true);
-  box(5.87,.51,-8.16,3.45,1.02,1.14,wood,.04);
-  box(5.87,1.053,-8.16,3.61,.13,1.3,ivory,.05);
-  block(5.87,-8.16,3.65,1.3);
-  for(const x of [4.8,6.84]) {
-    cyl(x,2.91,-8.16,.024,1,brass);
-    cyl(x,2.46,-8.16,.093,.32,k.glow,.32);
-  }
-  cyl(5.69,1.22,-8.16,.38,.18,cranberry,.22);
-  for(let i=0;i<7;i++) oval(5.69+.21*Math.sin(i),1.36,-8.16+.21*Math.cos(i),.19,.21,.19,i%2 ? 0xee9923 : cranberry);
-  k.fixture(5.3,-10.38);
-}
-
 function den(k,glass) {
   const {box,oval,cyl,block,wood,brass,linen}=k;
   windowFrame(k,5.26,-6.85,glass);
@@ -461,9 +417,9 @@ export function buildHome(scene) {
   const {box,wall,partition,ivory}=k;
   box(0,-.09,-6.5,18,.18,13,mapped('wood_floor',7,5,0xbb8059,.41));
   box(0,3.55,-6.5,18,.2,13,ivory);
-  wall(0,-13,18,.16);
+  wall(-3.7,-13,10.6,.16);
   wall(-9,-6.5,.16,13);
-  wall(9,-6.5,.16,13);
+  wall(9,-3.5,.16,7);
   partition('x',0,-9,9,[[-1.1,1.1]]);
   partition('z',-2.85,-7,0,[[-2.21,-.31]]);
   partition('z',1.6,-13,0,[[-10.92,-8.35],[-3.51,-1.36]]);

@@ -1,0 +1,236 @@
+import * as THREE from 'three';
+import { makePerson, playerIdentity } from '../engine/character.js';
+import { PlayerController, GuideMarker, Interactions, setObjective, showObjective } from '../engine/core.js';
+import { sfxChime } from '../engine/sfx.js';
+import { CasaCamera } from './casaCamera.js';
+import { buildHome } from './kylieHome.js';
+import { dinnerActivities } from './kylieGames.js';
+
+// Route gold arrows through the openings instead of pointing through walls.
+function route(player, target) {
+  const points = [
+    [0,2.25],[0,-1.25],[-3.65,-1.25],[-3.84,-4.84],[-7.41,-4.77],
+    [-7.4,-7.69],[-2.26,-7.68],[-2.29,-10],[.33,-6.39],[.31,-9.74],
+    [3,-9.76],[5.59,-10.37],[2.67,-2.36],[4.09,-2.97],[4.11,-4.5],
+    [7,-4.25],[4.46,2.65],[9,8],[0,9],
+  ].map(([x,z])=>({x,z}));
+  function clear(a,b) {
+    const steps = Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.25);
+    for(let i=1;i<steps;i++) {
+      if (player.collides(a.x+(b.x-a.x)*i/steps,a.z+(b.z-a.z)*i/steps)) return false;
+    }
+    return true;
+  }
+  const distance = (a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+  const visited = [target];
+  const cost = new Map([[target,0]]);
+  while(visited.length) {
+    visited.sort((a,b)=>cost.get(b)-cost.get(a));
+    const next = visited.pop();
+    for(const p of points) {
+      const candidate = cost.get(next)+distance(next,p);
+      if(candidate < (cost.get(p) ?? Infinity) && clear(p,next)) {
+        cost.set(p,candidate);
+        visited.push(p);
+      }
+    }
+  }
+  return pos => {
+    if (clear(pos,target)) return target;
+    let nearest=target, best=Infinity;
+    for(const [p,remaining] of cost) {
+      const score=remaining+distance(pos,p);
+      if(score < best && clear(pos,p)) {
+        nearest=p;
+        best=score;
+      }
+    }
+    return nearest;
+  };
+}
+
+export function kyliehouseScene(game) {
+  const {scene,camera,input,faces}=game;
+  scene.background=new THREE.Color(0x88b4e4);
+  scene.fog=new THREE.Fog(0xb7cfe4,29,70);
+  scene.add(new THREE.AmbientLight(0xfff1e2,1.16));
+  const home=buildHome(scene);
+  function warm(x,y,z,intensity) {
+    const light=new THREE.PointLight(0xffc184,intensity,7);
+    light.position.set(x,y,z);
+    home.downstairs.add(light);
+  }
+  warm(-5,2.45,-10,10);
+  warm(-7.35,1.86,-1.73,6);
+  warm(-5.2,2.56,-4,6);
+  warm(0,2.45,1.7,5);
+  const hero=makePerson({photo:faces.christian,...playerIdentity(faces)});
+  scene.add(hero.group);
+  const player=new PlayerController(hero,input,home.bounds);
+  const rooms=[{l:-9,r:9,n:-13,s:0}];
+  const followCam=new CasaCamera(camera,home.bounds,rooms);
+  const prompt=document.getElementById('interact-prompt');
+  const guide=new GuideMarker(scene);
+  const interactions=new Interactions(scene);
+  const pos=hero.group.position;
+  let time=0, upstairs=false, logs=false, served=false, path, reroute=0;
+  const cleared=new Set();
+
+  function arrive(x,z,facing) {
+    pos.set(x,0,z);
+    hero.group.rotation.y=facing;
+    player.vel.set(0,0,0);
+    player.vy=0;
+    player.grounded=true;
+    input.reset();
+    followCam.snap(pos,facing);
+    reroute=0;
+  }
+  arrive(8.8,17.4,-2.8);
+
+  function guest(name,photo,top,x,z,yaw) {
+    const person=makePerson({photo,top,name,bottom:0x283040,outfit:'sweater'});
+    person.group.position.set(x,0,z);
+    person.group.rotation.y=yaw;
+    home.downstairs.add(person.group);
+    return person;
+  }
+  const kylie=guest('Kylie',faces.kylie,0xa7203a,-6.9,-4.44,.97);
+  const susan=guest('Susan','assets/faces2/susan.webp',0x324978,3.4,-11.34,.78);
+  const gavin=guest('Gavin','assets/faces2/gavin.webp',0x272936,6.9,-4.9,-.94);
+  const guests=[susan,kylie,gavin];
+  function setTable() {
+    if(served) return;
+    served=true;
+    for(const [i,person] of guests.entries()) {
+      person.group.position.set(-6.33+i*1.33,0,-11.19);
+      person.group.rotation.y=0;
+      person.sit(.61,0);
+      person.nameTag.visible=false;
+    }
+    localStorage.setItem('cp-done-kyliehouse','1');
+  }
+
+  const games=dinnerActivities(game,home.downstairs,hero, {
+    win(name) {
+      cleared.add(name);
+      if(name==='fire') games.bundle.visible=false;
+    },
+    leave() {
+      input.reset();
+      player.vel.set(0,0,0);
+      hero.group.visible=wasVisible;
+      gavin.group.visible=true;
+      for(const item of interactions.items) item.sparkle.material.visible=true;
+      followCam.place(pos,1);
+      mission();
+    },
+  });
+  const tasks=[
+    {id:'fire',x:-4.89,z:-5.03,label:'Toss the logs',goal:'Throw three logs into the fireplace in the TV room.'},
+    {id:'kitchen',x:5.6,z:-10.82,label:'Cook with Susan',goal:'Help Susan finish three dishes in the kitchen.'},
+    {id:'arcade',x:4.47,z:-4.6,label:'Play Gavin’s game',goal:'Beat Gavin’s sled score in the den.'},
+  ];
+  function station(x,z,radius,label,action,upper=false) {
+    return interactions.add({pos:new THREE.Vector3(x,0,z),radius,label,action,upper});
+  }
+  const wood=station(2.7,1.9,2.28,'Pick up firewood',()=>{
+    logs=true;
+    games.bundle.visible=true;
+    sfxChime();
+    mission();
+  });
+  let wasVisible;
+  function play(name) {
+    player.vel.set(0,0,0);
+    input.reset();
+    guide.clear();
+    guide.update(0,pos);
+    prompt.classList.add('hidden');
+    wasVisible=hero.group.visible;
+    hero.group.visible=false;
+    gavin.group.visible=name!=='arcade';
+    for(const item of interactions.items) item.sparkle.material.visible=false;
+    games.open(name);
+  }
+  for(const task of tasks) {
+    station(task.x,task.z,1.96,task.label,()=>{
+      if(task.id==='fire' && !logs) {
+        showObjective('The log rack is just outside the front door.',3200);
+        return;
+      }
+      play(task.id);
+    });
+  }
+  const dinner=station(-2.27,-9.95,1.96,'Call everyone to dinner',()=>{
+    setTable();
+    play('dinner');
+  });
+  function changeFloor(upper) {
+    upstairs=upper;
+    home.upstairs.visible=upstairs;
+    home.downstairs.visible=!upstairs;
+    home.outside.visible=!upstairs;
+    player.bounds=followCam.bounds=upstairs?home.upperBounds:home.bounds;
+    window.__playerBounds=player.bounds;
+    if (upstairs) arrive(0,-4.55,Math.PI);
+    else arrive(-1.53,-1.53,0);
+    mission();
+  }
+  station(-1.62,-1.94,1.18,'Go upstairs',()=>changeFloor(true));
+  station(0,-4.45,1.24,'Go downstairs',()=>changeFloor(false),true);
+
+  function mission() {
+    for(const item of interactions.items) item.hidden=item.upper!==upstairs;
+    wood.hidden=upstairs||logs;
+    dinner.hidden=upstairs||cleared.size!==tasks.length;
+    const next=tasks.find(task=>!cleared.has(task.id));
+    guide.clear();
+    path=null;
+    if(upstairs) return setObjective('Upstairs · Return to the landing to go downstairs.');
+    if(served) {
+      dinner.label='Join the table';
+      return setObjective('Dinner is served! Explore the house or replay any game.');
+    }
+    const target=!logs?wood.pos:next||dinner.pos;
+    setObjective(!logs ? 'Christmas dinner at Kylie’s · Collect firewood by the front door.'
+      : next ? next.goal : 'Dinner’s ready! Call everyone to the dining room.');
+    path=route(player,target);
+    reroute=0;
+  }
+  mission();
+  const canReach=(a,b)=>followCam.clearance(a.x,a.z,b.x-a.x,b.z-a.z,1,true)===1;
+  const api={
+    update(dt) {
+      time+=dt;
+      for (const [i,person] of guests.entries()) {
+        person.animateIdle(time+i,dt);
+        person.nameTag.visible=!served&&!games.active;
+      }
+      games.update(dt);
+      if(games.active) return;
+      player.update(dt);
+      followCam.update(dt,pos);
+      player.updateVisibility(false);
+      home.outside.visible=!upstairs&&(pos.z>-.2||camera.position.z>-.2);
+      const near=interactions.nearest(pos,canReach);
+      prompt.classList.toggle('hidden',!near);
+      if(near) prompt.textContent=('ontouchstart' in window?'Tap · ':'E · ')+near.label;
+      reroute-=dt;
+      if(path && reroute<=0) {
+        const p=path(pos);
+        guide.setTarget(p.x,p.z);
+        reroute=.18;
+      }
+      guide.update(dt,pos);
+      if(input.consumeInteract() && near) near.action();
+    },
+    dispose() {
+      games.dispose();
+      guide.clear();
+      guide.edgeEl.remove();
+    },
+  };
+  window.__sceneHooks={interactions,player,christian:hero,followCam,guide,scene};
+  return api;
+}

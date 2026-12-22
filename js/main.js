@@ -89,6 +89,7 @@ fetch('assets/voice/manifest.json').then((r) => r.ok ? r.json() : null).then((m)
     'The Pilot': f('pilot'), 'Dr. Fritz': f('fritz'),
     'Jocelin': portrait('jocelin'), 'Mikey': portrait('mikey'),
     'Carmen': portrait('carmen'), 'Hector': portrait('hector'),
+    'Susan': 'assets/faces2/susan.webp', 'Gavin': 'assets/faces2/gavin.webp',
   };
 }
 
@@ -378,6 +379,7 @@ const chapters = {
   dentist:'Dr. Fritz’s Office', miami:'E11EVEN Miami', runclub:'Run Club', echostage:'Echostage',
   shopping:'Shopping Run', museum:'Air & Space', hopkins:'Hopkins', yogi:'Yo Yogi',
   stacyhouse:'Stacy’s House', bendavid:'Bensimon Casa', backyard:'Santa Shootout',
+  kyliehouse:'Christmas dinner at Kylie’s',
   gig:'Satin Rabbit Holiday Gig', reunion:'Reunion',
 };
 let loading = false;

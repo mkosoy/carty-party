@@ -38,7 +38,7 @@ export function surface(name, rx, ry, normal = false) {
 // Radiance panoramas for the diffuse and GGX lobes and frees the PMREM
 // target on the source texture's dispose event.
 function environment(chapter) {
-  if (['house','swap','yogi','reunion','shopping','dentist'].includes(chapter)) return 'christmas_photo_studio_01';
+  if (['house','kyliehouse','swap','yogi','reunion','shopping','dentist'].includes(chapter)) return 'christmas_photo_studio_01';
   if (['drive','stacyhouse','backyard','hopkins','airport','museum'].includes(chapter)) return 'modern_buildings_2';
   return 'shanghai_bund';
 }
@@ -46,7 +46,7 @@ function environment(chapter) {
 const relief = {
   red_brick:.7, wood_floor:.45, asphalt_02:.38, turf:.52, flagstone:.52,
   terrazzo_tiles:.15, kilim:.38, snow:.26, weave:.22, satin:.12, frost:.16,
-  terracotta:.55, subway_tile:.5,
+  terracotta:.55, subway_tile:.5, painted_brick:.6, slate:.55, hearth:.45, bark:.66,
 };
 
 export async function loadEnvironment(chapter, hdr) {

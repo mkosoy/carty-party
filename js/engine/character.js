@@ -59,6 +59,14 @@ function sew(group, exclude = []) {
 // Each portrait crop is aligned at the eyes and chin. The model supplies
 // depth for the bridge, cheeks and jaw when the camera turns.
 const portraitModels = {
+  'assets/faces2/gavin.webp': {
+    skin: 0xc59070, jaw: .42, cut: 'swept',
+    colors: [0x634732, 0x947359, 0x815e40, 0xb28d66],
+  },
+  'assets/faces2/susan.webp': {
+    skin: 0xd2a38a, jaw: .47, cut: 'waves',
+    colors: [0xb99477, 0xd9b89e, 0xc4a488, 0xe8c7a8],
+  },
   'assets/gig-kim.webp': {
     skin: 0xb87557, jaw: .25, cut: 'fade', breadth: 1.1,
     colors: [0x17141a],

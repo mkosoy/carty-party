@@ -193,6 +193,57 @@ body.backyard :is(#world-map, #touch-controls, #controls-hint, #chapter-card) { 
 body.backyard #menu-button { font: 600 13px "DM Sans", Arial, sans-serif; }
 
 body:is(.playing-gig,.playing-reunion) :is(#world-map, #touch-controls, #controls-hint) { display: none; }
+body.kylie-playing :is(#objective-banner,#controls-hint,#world-map,#touch-controls,#interact-prompt,#menu-button,#sound-toggle) { display:none; }
+.kylie-game {
+  position:fixed; inset:0; z-index:65; color:#fff7e6; text-align:center;
+  font:600 clamp(13px,1.75vmin,18px)/1.35 "DM Sans",sans-serif; touch-action:none;
+  background:linear-gradient(#06152580,transparent 25%,transparent 72%,#071723b8);
+}
+.kylie-game[hidden], .kylie-game [hidden] { display:none; }
+.kylie-game button {
+  font:inherit; color:#201708; background:#ffd793; border:1px solid #ffebb5; border-radius:14px;
+  min-height:44px; padding:.6em 1em; box-shadow:0 4px 16px #0004; cursor:pointer;
+}
+.kylie-game header, .kylie-game .kg-footer {
+  position:absolute; left:50%; transform:translateX(-50%); width:max-content;
+  background:#0a2029ed; border:1px solid #ffeab745; border-radius:18px;
+  padding:10px 18px; max-width:min(94%,630px); pointer-events:none;
+}
+.kylie-game header { display:flex; align-items:center; gap:10px; top:max(12px,env(safe-area-inset-top)); max-width:calc(100% - 210px); }
+.kylie-game header img { width:2.9em; height:2.9em; border-radius:50%; object-fit:cover; border:1px solid #ffdd9d; }
+.kylie-game h2 { margin:0; font:bold clamp(18px,3.3vmin,36px) Georgia,serif; color:#ffdd9d; }
+.kylie-game .kg-leave {
+  position:absolute; left:max(9px,env(safe-area-inset-left)); top:max(12px,env(safe-area-inset-top));
+  color:white; background:#0a2029ed; border-color:#fff5; padding:8px 12px;
+}
+.kylie-game .kg-footer { bottom:max(14px,env(safe-area-inset-bottom)); }
+.kylie-game p { margin:3px 0; }
+.kylie-game .kg-hint { color:#ffda94; }
+.kg-pans { display:flex; gap:6px; margin:6px 0; pointer-events:auto; }
+.kg-pans button {
+  padding:7px 4px; flex:1; min-width:0; color:white; border-color:#fff6;
+  background:linear-gradient(to right,#ac492e var(--heat),#364653 var(--heat));
+}
+.kg-pans .ready { background:#ffe180; color:#212411; box-shadow:0 0 18px #ffbd6a77; }
+.kg-pans .served { background:#266652; }
+.kg-pans small { display:block; font-size:1em; }
+.kg-result {
+  position:absolute; left:50%; bottom:8%; transform:translateX(-50%); width:max-content; max-width:94%;
+  background:#0a2029f5; padding:18px; border:1px solid #ffdf9f73; border-radius:19px;
+}
+.kg-result button { margin:10px 3px 0; }
+.kg-result .kg-retry { background:#234550; color:#fff; border-color:#fff6; }
+@media(max-width:540px) {
+  .kylie-game header { left:auto; right:9px; transform:none; max-width:calc(100% - 114px); }
+  .kylie-game .kg-footer { padding:8px; width:94%; }
+}
+@media(max-height:500px) {
+  .kylie-game header { top:5px; padding:4px 15px; }
+  .kylie-game h2 { font-size:17px; }
+  .kylie-game .kg-footer { bottom:4px; padding:3px 12px; }
+  .kg-pans { margin:0; }
+  .kg-pans button { padding:2px 9px; }
+}
 .reunion {
   position: fixed; inset: 0; z-index: 45; display: grid; justify-items: center;
   align-items: end; padding: 0 12px max(3vh,env(safe-area-inset-bottom));

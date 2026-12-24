@@ -20,7 +20,7 @@ const PLACES = [
   { id: 'museum',   name: 'Air & Space — the Mall',      lng: -77.02, lat: 38.888, emoji: '🚀', sub: "mark's cathedral of flight" },
   { id: 'stacyhouse', name: "Stacy's House — Rockville", lng: -77.20, lat: 39.06, emoji: '🏡', sub: 'carmen + hector. the basement is where the fun is' },
   { id: 'bendavid', name: 'Bensimon Casa — Potomac', lng: -77.21, lat: 39.02, emoji: '🎄', sub: 'the annual christmas party' },
-  { id: 'christianhouse', name: 'Christian’s Game', lng: -77.25, lat: 39.09, emoji: '🏡', sub: 'Meet Meg and Rico and bring the piano tune to the basement' },
+  { id: 'christianhouse', name: 'Carty casa', lng: -77.25, lat: 39.09, emoji: '🏡', sub: 'Meet Meg and Rico and bring the piano tune to the basement' },
   { id: 'kyliehouse', name: 'Christmas dinner at Kylie’s', lng: -77.18, lat: 39.10, emoji: '🏠', sub: 'Light the fire, help Susan cook and beat Gavin in the den' },
   { id: 'miami',    name: 'E11EVEN Miami',             lng: -76.55, lat: 38.86, emoji: '🌴', sub: 'the reward — very much not local' },
   { id: 'gig', name: 'Satin Rabbit Holiday Gig', lng: -77.08, lat: 39.12, emoji: '🎧', sub: 'Defend Kim Jong Un’s palace' },

@@ -381,7 +381,7 @@ const chapters = {
   shopping:'Shopping Run', museum:'Air & Space', hopkins:'Hopkins', yogi:'Yo Yogi',
   stacyhouse:'Stacy’s House', bendavid:'Bensimon Casa', backyard:'Santa Shootout',
   kyliehouse:'Christmas dinner at Kylie’s',
-  christianhouse:'Christian’s Game',
+  christianhouse:'Carty casa',
   gig:'Satin Rabbit Holiday Gig', reunion:'Reunion',
 };
 let loading = false;

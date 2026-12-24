@@ -120,9 +120,9 @@ export function christianhouseScene(game) {
     reroute=0;
     guide.clear();
     path=null;
-    if(won) return setObjective('Christian’s Game complete · Explore the house or replay either song.');
+    if(won) return setObjective('Carty casa complete · Explore the house or replay either song.');
     let goal=learned?down:keys;
-    let message=learned?'Past the console, turn left for the basement stairs.':'Christian’s Game · Learn the tune at the living room piano.';
+    let message=learned?'Past the console, turn left for the basement stairs.':'Carty casa · Learn the tune at the living room piano.';
     let waypoints=groundPath;
     if(level===1) {
       goal=landing;

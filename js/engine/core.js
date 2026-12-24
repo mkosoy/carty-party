@@ -282,9 +282,9 @@ export class GuideMarker {
     this.edgeEl = el;
     this._pv = new THREE.Vector3();
   }
-  setTarget(x, z) {
+  setTarget(x, z, elevation = 0) {
     window.__guideTarget = { x, z };
-    this.group.position.set(x, 0, z);
+    this.group.position.set(x, elevation, z);
     this.group.visible = true;
     this.target = { x, z };
   }
@@ -322,7 +322,7 @@ export class GuideMarker {
           const a = this.arrows[i];
           a.visible = dist > 0.5;
           if (a.visible) {
-            a.position.set(playerPos.x + ux * dist, 0.07, playerPos.z + uz * dist);
+            a.position.set(playerPos.x + ux * dist, this.group.position.y + 0.07, playerPos.z + uz * dist);
             a.rotation.set(0, ang, 0);
             a.material.opacity = 0.95 - (i / this.arrows.length) * 0.4;
             // never paint one onto the camera lens — when the target is behind
@@ -338,7 +338,7 @@ export class GuideMarker {
       // screen-edge arrow when target is offscreen
       const cam = window.__gameCamera;
       if (cam && this.target && d > 2.5) {
-        this._pv.set(this.target.x, 1.2, this.target.z).project(cam);
+        this._pv.set(this.target.x, this.group.position.y + 1.2, this.target.z).project(cam);
         const nx = this._pv.x, ny = this._pv.y, nz = this._pv.z;
         const onscreen = nz < 1 && Math.abs(nx) < 0.82 && Math.abs(ny) < 0.8;
         if (onscreen) {

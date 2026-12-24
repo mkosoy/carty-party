@@ -38,7 +38,7 @@ export function surface(name, rx, ry, normal = false) {
 // Radiance panoramas for the diffuse and GGX lobes and frees the PMREM
 // target on the source texture's dispose event.
 function environment(chapter) {
-  if (['house','kyliehouse','swap','yogi','reunion','shopping','dentist'].includes(chapter)) return 'christmas_photo_studio_01';
+  if (['house','kyliehouse','christianhouse','swap','yogi','reunion','shopping','dentist'].includes(chapter)) return 'christmas_photo_studio_01';
   if (['drive','stacyhouse','backyard','hopkins','airport','museum'].includes(chapter)) return 'modern_buildings_2';
   return 'shanghai_bund';
 }

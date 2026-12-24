@@ -71,6 +71,14 @@ const portraitModels = {
     skin: 0xb87557, jaw: .25, cut: 'fade', breadth: 1.1,
     colors: [0x17141a],
   },
+  'assets/faces2/meg.webp': {
+    skin: 0xe9b397, jaw: .48, cut: 'waves',
+    colors: [0x9e6844, 0xc68c62, 0x99603f, 0xd8a27b],
+  },
+  'assets/faces2/rico.webp': {
+    skin: 0xd39c89, jaw: .32, cut: 'brushed', breadth: 1.04,
+    colors: [0x453531, 0x7a6966, 0x514743, 0x897672],
+  },
   'assets/faces2/christian.png': {
     skin: 0xc99578, jaw: .30, cut: 'swept', breadth: .98,
     colors: [0x39231a, 0x533729, 0x493028, 0x604130],

@@ -234,6 +234,18 @@ body.kylie-playing :is(#objective-banner,#controls-hint,#world-map,#touch-contro
 }
 .kg-result button { margin:10px 3px 0; }
 .kg-result .kg-retry { background:#234550; color:#fff; border-color:#fff6; }
+.music-game .kg-footer { width:min(94%,480px); }
+.music-game .kg-pans button { background:ivory; color:#222; font-size:1.15em; min-height:clamp(48px,10vh,84px); }
+.music-game .kg-pans .ready { background:#ffce71; transform:translateY(3px); }
+.score-roll { color:#ffda94; font: bold 1.4em Georgia,serif; letter-spacing:.16em; min-height:1.3em; }
+.score-roll.falling {
+  position:relative; overflow:hidden; height:clamp(90px,30vh,290px); border-bottom:4px solid #ffce71;
+  background:repeating-linear-gradient(90deg,#fff1 0,transparent 1px,transparent 25%);
+}
+.score-roll span {
+  position:absolute; top:-30%; width:20%; background:#8ce7da; color:#102837;
+  transform:translate(-50%,-50%); border-radius:8px; letter-spacing:0;
+}
 @media(max-width:540px) {
   .kylie-game header { left:auto; right:9px; transform:none; max-width:calc(100% - 114px); }
   .kylie-game .kg-footer { padding:8px; width:94%; }

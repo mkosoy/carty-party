@@ -334,7 +334,7 @@ export class Music {
         bellVol: 0.17, padVol: 0.05, bassN: -12,
       },
     };
-    const pat = patterns[sceneName] || patterns.airport;
+    const pat = sceneName === 'christianhouse' ? patterns.kyliehouse : patterns[sceneName] || patterns.airport;
     stepDur = pat.stepDur || stepDur;
     if (sceneName === 'gigBattle' || sceneName === 'gigEncore') this.gigPeriod = stepDur * 4;
     let bar = 0;

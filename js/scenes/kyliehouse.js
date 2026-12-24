@@ -6,61 +6,20 @@ import { CasaCamera } from './casaCamera.js';
 import { buildHome, diningTable, hearth, stairs } from './kylieHome.js';
 import { dinnerActivities } from './kylieGames.js';
 import { range } from './kylieKitchen.js';
+import { houseRoute } from './houseRoute.js';
 
 const stairX=-1.89;
 const inFlight=(x,z)=>x>stairs.left && x<stairs.right && z<stairs.foot && z>stairs.head;
 
-// Route gold arrows through the openings instead of pointing through walls.
-function route(player, target) {
-  const points = [
-    [0,2.25],[0,-1.25],[-2.58,-1.5],[-3.44,-1.54],[-3.47,-2.65],[-4.38,-2.65],[-7.93,-2.65],
-    [-7.95,-4.1],[-7.92,-6.15],[-7.97,-8.76],[-6.58,-9.83],[-3.37,-9.83],
-    [-2.24,-9.83],[.33,-6.39],[.31,-9.74],[-2.35,-11.04],[1.1,-11.04],
-    [-2.35,-16.36],[1.1,-16.36],
-    [3,-9.76],[5.59,-10.37],[2.67,-2.36],[4.09,-2.97],[4.11,-4.5],
-    [7,-4.25],[4.46,2.65],[9,8],[0,9],
-    [6.25,-11.94],[7.66,-11.94],[7.55,-15.94],[4.34,-15.83],
-  ].map(([x,z])=>({x,z}));
-  function clear(a,b) {
-    const steps = Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.18);
-    let prevX=a.x,prevZ=a.z;
-    for(let i=1;i<=steps;i++) {
-      const x=a.x+(b.x-a.x)*i/steps, z=a.z+(b.z-a.z)*i/steps;
-      // Keyboard steering can take either axis first at a door jamb.
-      if(inFlight(x,z) || player.collides(x,z) ||
-         player.collides(x,prevZ) || player.collides(prevX,z)) return false;
-      prevX=x;
-      prevZ=z;
-    }
-    return true;
-  }
-  const distance = (a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
-  const visited = [target];
-  const cost = new Map([[target,0]]);
-  while(visited.length) {
-    visited.sort((a,b)=>cost.get(b)-cost.get(a));
-    const next = visited.pop();
-    for(const p of points) {
-      const candidate = cost.get(next)+distance(next,p);
-      if(candidate < (cost.get(p) ?? Infinity) && clear(p,next)) {
-        cost.set(p,candidate);
-        visited.push(p);
-      }
-    }
-  }
-  return pos => {
-    if (clear(pos,target)) return target;
-    let nearest=target, best=Infinity;
-    for(const [p,remaining] of cost) {
-      const score=remaining+distance(pos,p);
-      if(score < best && clear(pos,p)) {
-        nearest=p;
-        best=score;
-      }
-    }
-    return nearest;
-  };
-}
+const waypoints = [
+  [0,2.25],[0,-1.25],[-2.58,-1.5],[-3.44,-1.54],[-3.47,-2.65],[-4.38,-2.65],[-7.93,-2.65],
+  [-7.95,-4.1],[-7.92,-6.15],[-7.97,-8.76],[-6.58,-9.83],[-3.37,-9.83],
+  [-2.24,-9.83],[.33,-6.39],[.31,-9.74],[-2.35,-11.04],[1.1,-11.04],
+  [-2.35,-16.36],[1.1,-16.36],
+  [3,-9.76],[5.59,-10.37],[2.67,-2.36],[4.09,-2.97],[4.11,-4.5],
+  [7,-4.25],[4.46,2.65],[9,8],[0,9],
+  [6.25,-11.94],[7.66,-11.94],[7.55,-15.94],[4.34,-15.83],
+];
 
 export function kyliehouseScene(game) {
   const {scene,camera,input,faces}=game;
@@ -274,7 +233,7 @@ export function kyliehouseScene(game) {
     const target=!logs?wood.pos:next||dinner.pos;
     setObjective(!logs ? 'Christmas dinner at Kylie’s · Collect firewood by the front door.'
       : next ? next.goal : 'Dinner’s ready! Call everyone to the dining room.');
-    path=route(player,target);
+    path=houseRoute(player,target,waypoints,inFlight);
     reroute=0;
   }
   mission();
